@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useDemoStore } from "@/hooks/use-demo-store";
-import { formatDate, formatDateTime, formatUsd } from "@/lib/format";
+import { formatBountyReward, formatDate, formatDateTime } from "@/lib/format";
 import { nextAction, timelineSteps } from "@/lib/status";
 import { DemoBadge } from "@/components/shared/DemoBadge";
 import { StatusBadge } from "@/components/shared/StatusBadge";
@@ -144,7 +144,7 @@ export default function BountyDetailPage() {
               Fixed reward
             </div>
             <div className="font-mono text-2xl font-semibold text-[#91E7C0]">
-              {formatUsd(bounty.rewardCents)}
+              {formatBountyReward(bounty)}
             </div>
           </div>
         </div>
@@ -372,7 +372,10 @@ export default function BountyDetailPage() {
           )}
 
           {/* Fiber Payment Panel */}
-          <FiberPaymentPanel invoice={bounty.invoice} />
+          <FiberPaymentPanel
+            invoice={bounty.invoice}
+            isLive={bounty.source === "live"}
+          />
 
           {/* Activity timeline */}
           <div className="rounded-2xl border border-[rgba(160,200,180,0.12)] bg-[#18241F] p-6">

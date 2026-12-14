@@ -47,6 +47,8 @@ export interface NewBountyInput {
   issueUrl: string | null;
   issueBody: string;
   rewardCents: number;
+  amountCkb?: string;
+  amountShannons?: string;
   deadline: string;
   requireMerge: boolean;
   requiredChecks: string[];
@@ -240,6 +242,9 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
       issueUrl: input.issueUrl?.trim() || null,
       issueBody: input.issueBody.trim(),
       rewardCents: input.rewardCents,
+      amountShannons: input.amountShannons,
+      displayCkb: input.amountCkb,
+      currency: input.amountShannons ? "CKB" : "USD_DEMO",
       deadline: input.deadline,
       status: isDraft ? "draft" : "awaiting_funding",
       maintainer: demoPeople.elena,

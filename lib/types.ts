@@ -32,6 +32,7 @@ export interface Person {
 
 export interface Acceptance {
   requireMerge: boolean;
+  baseBranch?: string;
   requiredChecks: string[];
   protectedPaths: string[];
   snapshotNote: string;
@@ -59,14 +60,42 @@ export interface FiberInvoice {
   id: string;
   paymentHash: string;
   amountCents: number;
+  amountShannons?: string;
+  displayCkb?: string;
   currencyNote: string;
   state: InvoiceFixtureState;
+  rpcStatus?: string | null;
+  network?: "testnet" | "devnet" | "demo";
   createdAt: string;
   expiresAt: string | null;
   fundingConfirmed: boolean;
   settlementObserved: boolean;
   invoiceString?: string | null;
   note: string;
+}
+
+export type PayoutStatus =
+  | "not_requested"
+  | "awaiting_invoice"
+  | "queued"
+  | "in_flight"
+  | "paid"
+  | "failed";
+
+export interface ContributorPayout {
+  id: string;
+  bountyId: string;
+  contributorId: string;
+  amountShannons: string;
+  displayCkb: string;
+  network: "testnet" | "devnet";
+  payoutInvoice: string | null;
+  paymentHash: string | null;
+  idempotencyKey: string;
+  status: PayoutStatus;
+  errorMessage: string | null;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface BountyTimeline {
@@ -86,6 +115,9 @@ export interface Bounty {
   issueUrl: string | null;
   issueBody: string;
   rewardCents: number;
+  amountShannons?: string;
+  displayCkb?: string;
+  currency?: "CKB" | "USD_DEMO";
   deadline: string;
   status: BountyStatus;
   maintainer: Person;
@@ -140,7 +172,7 @@ export interface VerificationRecord {
   requiredWorkflow: string;
   checks: CiCheck[];
   snapshot: SnapshotResult;
-  outcome: "passed" | "failed" | "in_progress" | "not_started";
+  outcome: "passed" | "failed" | "mismatched" | "in_progress" | "not_started";
   settlement: "not_authorized" | "authorized";
   timestamp: string | null;
   steps: VerificationStep[];
@@ -150,9 +182,10 @@ export interface VerificationRecord {
 export interface Receipt {
   id: string;
   source: DataSource;
+  version?: number;
   bountyId: string;
   verificationId: string | null;
-  verificationResult: "passed" | "failed" | "not_run";
+  verificationResult: "passed" | "failed" | "mismatched" | "not_run";
   paymentState: string;
   timestamp: string;
   fiberReference: string | null;

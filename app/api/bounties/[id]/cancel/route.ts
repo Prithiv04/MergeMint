@@ -1,10 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getCurrentSession } from "@/lib/server/auth";
-import {
-  cancelLiveBountyInvoice,
-  ServiceError,
-} from "@/lib/server/bounty-service";
-import { getServerEnv } from "@/lib/server/env";
+import { requireAuthenticatedSession } from "@/lib/server/auth";
+import { cancelLiveBountyInvoice } from "@/lib/server/bounty-service";
 import { handleApiError } from "@/lib/server/http";
 
 export async function POST(
@@ -12,17 +8,9 @@ export async function POST(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
-    const env = getServerEnv();
-    const session = await getCurrentSession();
-    if (env.isGitHubOAuthConfigured && !session) {
-      throw new ServiceError(
-        "Sign in with GitHub before requesting cancellation.",
-        401,
-        "UNAUTHORIZED"
-      );
-    }
+    const session = await requireAuthenticatedSession();
     const { id } = await context.params;
-    const bounty = await cancelLiveBountyInvoice(id);
+    const bounty = await cancelLiveBountyInvoice(id, session.userId);
     return NextResponse.json({ bounty });
   } catch (err) {
     return handleApiError(err);

@@ -14,7 +14,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { useDemoStore } from "@/hooks/use-demo-store";
-import { formatDateTime, formatUsd } from "@/lib/format";
+import { formatBountyReward, formatDateTime } from "@/lib/format";
 import type { ReceiptBundle } from "@/lib/types";
 import { CopyButton } from "@/components/shared/CopyButton";
 import { DemoBadge } from "@/components/shared/DemoBadge";
@@ -208,7 +208,7 @@ export default function PublicReceiptPage() {
                 <dt className="text-[#66766E]">Bounty ID & reward</dt>
                 <dd className="flex items-center gap-2 font-mono text-xs font-medium text-[#123B32]">
                   <span>
-                    {bounty.id} · {formatUsd(bounty.rewardCents)}
+                    {bounty.id} · {formatBountyReward(bounty)}
                   </span>
                   <CopyButton value={bounty.id} theme="light" />
                 </dd>
@@ -334,8 +334,10 @@ export default function PublicReceiptPage() {
               MergeMint&apos;s backend records the GitHub pull request, CI check
               outcomes, and acceptance snapshot evaluation alongside the Fiber
               hold-invoice state. Payment preimages are never included in
-              receipts. This page displays illustrative demo fixture data and
-              does not represent an on-chain or live Fiber network confirmation.
+              receipts.{" "}
+              {receipt.source === "live"
+                ? "This record reflects backend-evaluated evidence stored in MergeMint's database."
+                : "This page displays illustrative demo fixture data and does not represent an on-chain or live Fiber network confirmation."}
             </div>
           </div>
         </article>

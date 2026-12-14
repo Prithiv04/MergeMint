@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { ArrowUpDown, FolderGit2, Plus, Search } from "lucide-react";
 import { useDemoStore } from "@/hooks/use-demo-store";
 import { demoRepositories } from "@/lib/demo-data";
-import { daysUntil, formatDate, formatUsd } from "@/lib/format";
+import { daysUntil, formatBountyReward, formatDate } from "@/lib/format";
 import { statusLabel, statusOrder } from "@/lib/status";
 import type { BountyStatus } from "@/lib/types";
 import { DemoBadge } from "@/components/shared/DemoBadge";
@@ -288,7 +288,7 @@ function BountiesContent() {
 
                 <div className="flex items-center justify-between gap-4 sm:flex-col sm:items-end">
                   <div className="font-mono text-lg font-semibold text-[#91E7C0]">
-                    {formatUsd(b.rewardCents)}
+                    {formatBountyReward(b)}
                   </div>
                   <StatusBadge status={b.status} theme="dark" />
                 </div>

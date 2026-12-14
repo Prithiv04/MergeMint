@@ -1,4 +1,4 @@
-import { getServerEnv } from "@/lib/server/env";
+import { getServerEnv, type FiberNetwork } from "@/lib/server/env";
 
 export type FiberRpcInvoiceStatus =
   | "Open"
@@ -7,12 +7,14 @@ export type FiberRpcInvoiceStatus =
   | "Cancelled"
   | "Expired";
 
+export type FiberPaymentStatus = "Created" | "Inflight" | "Success" | "Failed";
+
 export interface FiberNodeInfoResult {
   node_id?: string;
   node_name?: string | null;
   version?: string;
   chain_hash?: string;
-  open_channel_auto_accept_min_ckb_funding_amount?: string;
+  simulated?: boolean;
 }
 
 export interface FiberInvoiceResult {
@@ -25,12 +27,53 @@ export interface FiberInvoiceResult {
       payment_hash: string;
     };
   };
+  simulated?: boolean;
 }
 
 export interface FiberGetInvoiceResult {
   invoice_address: string;
   status: FiberRpcInvoiceStatus;
   invoice?: FiberInvoiceResult["invoice"];
+  simulated?: boolean;
+}
+
+export interface FiberSendPaymentResult {
+  payment_hash: string;
+  status: FiberPaymentStatus;
+  fee?: string;
+  failed_error?: string | null;
+  simulated?: boolean;
+}
+
+export interface FiberParsedInvoice {
+  currency: string;
+  amountHex: string | null;
+  paymentHash: string;
+  network: FiberNetwork;
+}
+
+export interface FiberClient {
+  readonly isSimulated: boolean;
+  getNodeInfo(): Promise<FiberNodeInfoResult>;
+  createHoldInvoice(input: {
+    amountHex: string;
+    currency?: string;
+    description: string;
+    expirySeconds: number;
+    paymentHash: string;
+  }): Promise<FiberInvoiceResult>;
+  getInvoice(paymentHash: string): Promise<FiberGetInvoiceResult>;
+  settleInvoice(
+    paymentHash: string,
+    paymentPreimage: string
+  ): Promise<{ status?: string; simulated?: boolean }>;
+  cancelInvoice(
+    paymentHash: string
+  ): Promise<{ status?: string; simulated?: boolean }>;
+  sendPayment(input: {
+    invoice: string;
+    requestId: string;
+  }): Promise<FiberSendPaymentResult>;
 }
 
 export class FiberRpcError extends Error {
@@ -40,6 +83,27 @@ export class FiberRpcError extends Error {
     this.name = "FiberRpcError";
     this.code = code;
   }
+}
+
+export function validateFiberInvoiceFormat(
+  invoiceString: string,
+  expectedNetwork: FiberNetwork
+): { network: FiberNetwork } {
+  const trimmed = invoiceString.trim().toLowerCase();
+  if (trimmed.startsWith("fibb")) {
+    throw new FiberRpcError(
+      "Mainnet Fiber invoices (fibb...) are disallowed in this MVP.",
+      "MAINNET_DISALLOWED"
+    );
+  }
+  const expectedPrefix = expectedNetwork === "devnet" ? "fibd" : "fibt";
+  if (!trimmed.startsWith(expectedPrefix) || trimmed.length < 32) {
+    throw new FiberRpcError(
+      `Expected a valid ${expectedNetwork} Fiber invoice starting with '${expectedPrefix}'.`,
+      "INVALID_INVOICE_FORMAT"
+    );
+  }
+  return { network: expectedNetwork };
 }
 
 async function rpcCall<T>(method: string, params: unknown[]): Promise<T> {
@@ -83,9 +147,14 @@ async function rpcCall<T>(method: string, params: unknown[]): Promise<T> {
     }
 
     const json = (await res.json()) as {
+      jsonrpc?: string;
       result?: T;
       error?: { code?: number; message?: string };
     };
+
+    if (!json || typeof json !== "object") {
+      throw new FiberRpcError("Invalid JSON-RPC response payload.", "BAD_RPC");
+    }
 
     if (json.error) {
       throw new FiberRpcError(
@@ -110,23 +179,21 @@ async function rpcCall<T>(method: string, params: unknown[]): Promise<T> {
   }
 }
 
-export const fiberRpc = {
+export const fiberRpc: FiberClient = {
+  isSimulated: false,
+
   async getNodeInfo() {
     return rpcCall<FiberNodeInfoResult>("node_info", []);
   },
 
-  async createHoldInvoice(input: {
-    amountHex: string;
-    currency?: string;
-    description: string;
-    expirySeconds: number;
-    paymentHash: string;
-  }) {
-    const { fiberCurrency } = getServerEnv();
+  async createHoldInvoice(input) {
+    const { fiberCurrency, fiberNetwork } = getServerEnv();
+    const defaultCurrency =
+      fiberNetwork === "devnet" ? "Fibd" : fiberCurrency || "Fibt";
     return rpcCall<FiberInvoiceResult>("new_invoice", [
       {
         amount: input.amountHex,
-        currency: input.currency || fiberCurrency,
+        currency: input.currency || defaultCurrency,
         description: input.description,
         expiry: `0x${Math.max(60, input.expirySeconds).toString(16)}`,
         payment_hash: input.paymentHash,
@@ -135,13 +202,13 @@ export const fiberRpc = {
     ]);
   },
 
-  async getInvoice(paymentHash: string) {
+  async getInvoice(paymentHash) {
     return rpcCall<FiberGetInvoiceResult>("get_invoice", [
       { payment_hash: paymentHash },
     ]);
   },
 
-  async settleInvoice(paymentHash: string, paymentPreimage: string) {
+  async settleInvoice(paymentHash, paymentPreimage) {
     return rpcCall<{ status?: string }>("settle_invoice", [
       {
         payment_hash: paymentHash,
@@ -150,9 +217,20 @@ export const fiberRpc = {
     ]);
   },
 
-  async cancelInvoice(paymentHash: string) {
+  async cancelInvoice(paymentHash) {
     return rpcCall<{ status?: string }>("cancel_invoice", [
       { payment_hash: paymentHash },
+    ]);
+  },
+
+  async sendPayment(input) {
+    const { fiberNetwork } = getServerEnv();
+    validateFiberInvoiceFormat(input.invoice, fiberNetwork);
+    return rpcCall<FiberSendPaymentResult>("send_payment", [
+      {
+        invoice: input.invoice,
+        request_id: input.requestId,
+      },
     ]);
   },
 };

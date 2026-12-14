@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireAuthenticatedSession } from "@/lib/server/auth";
 import { syncLiveInvoice } from "@/lib/server/bounty-service";
 import { handleApiError } from "@/lib/server/http";
 
@@ -7,8 +8,9 @@ export async function POST(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
+    const session = await requireAuthenticatedSession();
     const { id } = await context.params;
-    const bounty = await syncLiveInvoice(id);
+    const bounty = await syncLiveInvoice(id, session.userId);
     return NextResponse.json({ bounty });
   } catch (err) {
     return handleApiError(err);

@@ -15,9 +15,9 @@ import {
   WifiOff,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { parseCkbToShannons, shannonsToCkbString } from "@/lib/ckb";
 import { useDemoStore } from "@/hooks/use-demo-store";
 import { demoRepositories } from "@/lib/demo-data";
-import { formatUsd } from "@/lib/format";
 import { DemoBadge } from "@/components/shared/DemoBadge";
 
 const wizardSteps = [
@@ -51,7 +51,7 @@ export default function CreateBountyWizardPage() {
     "Ensure the polling loop aborts cleanly when the deadline passes and emits a structured timeout event without dropping state."
   );
 
-  const [rewardDollars, setRewardDollars] = useState("150.00");
+  const [amountCkb, setAmountCkb] = useState("10");
   const [requireMerge, setRequireMerge] = useState(true);
   const [requiredChecksText, setRequiredChecksText] = useState(
     "ci/unit-tests, lint/typecheck"
@@ -67,7 +67,17 @@ export default function CreateBountyWizardPage() {
     "Contributors may add unit tests under src/poller/__tests__."
   );
 
-  const parsedRewardCents = Math.round(Number(rewardDollars) * 100);
+  let parsedShannons: string | null = null;
+  let ckbValidationError: string | null = null;
+  try {
+    parsedShannons = parseCkbToShannons(amountCkb);
+  } catch (err) {
+    ckbValidationError =
+      err instanceof Error ? err.message : "Invalid CKB amount.";
+  }
+  const normalizedCkb = parsedShannons
+    ? shannonsToCkbString(parsedShannons)
+    : "0";
   const parsedChecks = requiredChecksText
     .split(",")
     .map((s) => s.trim())
@@ -95,8 +105,8 @@ export default function CreateBountyWizardPage() {
       }
     }
     if (step === 2 && targetStep > 2) {
-      if (!Number.isFinite(parsedRewardCents) || parsedRewardCents < 500) {
-        setError("Sample reward must be at least $5.00.");
+      if (!parsedShannons || ckbValidationError) {
+        setError(ckbValidationError || "Enter a valid positive CKB amount.");
         return false;
       }
     }
@@ -123,13 +133,13 @@ export default function CreateBountyWizardPage() {
     if (!validateStep(4)) return;
     setSubmitting(true);
     setError(null);
-    const payload = {
+    const livePayload = {
       repo,
       issueNumber: Number(issueNumber),
       issueTitle,
       issueUrl: issueUrl || null,
       issueBody,
-      rewardCents: parsedRewardCents,
+      amountCkb: normalizedCkb,
       deadline: new Date(`${deadline}T23:59:00.000Z`).toISOString(),
       requireMerge,
       requiredChecks: parsedChecks,
@@ -139,11 +149,17 @@ export default function CreateBountyWizardPage() {
       mode,
     };
 
+    const demoPayload = {
+      ...livePayload,
+      rewardCents: 0,
+      amountShannons: parsedShannons ?? undefined,
+    };
+
     try {
       const res = await fetch("/api/bounties", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+        body: JSON.stringify(livePayload),
       });
 
       if (res.ok) {
@@ -157,7 +173,7 @@ export default function CreateBountyWizardPage() {
 
       if (res.status === 503 || res.status === 401) {
         // Fallback cleanly to local demo record when live Fiber/OAuth isn't configured
-        const created = createLocalBounty(payload);
+        const created = createLocalBounty(demoPayload);
         setCreatedSource("demo");
         setCreatedMode(mode);
         setCreatedId(created.id);
@@ -169,7 +185,7 @@ export default function CreateBountyWizardPage() {
       } | null;
       setError(errData?.error || "Unable to create bounty.");
     } catch {
-      const created = createLocalBounty(payload);
+      const created = createLocalBounty(demoPayload);
       setCreatedSource("demo");
       setCreatedMode(mode);
       setCreatedId(created.id);
@@ -382,21 +398,20 @@ export default function CreateBountyWizardPage() {
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <label className="block text-xs font-medium text-[#F2F7F3]">
-                  Fixed reward amount (USD-equivalent demo)
+                  Fixed reward amount (Native CKB)
                 </label>
                 <input
-                  type="number"
-                  min={5}
-                  step="0.01"
-                  value={rewardDollars}
-                  onChange={(e) => setRewardDollars(e.target.value)}
+                  type="text"
+                  inputMode="decimal"
+                  value={amountCkb}
+                  onChange={(e) => setAmountCkb(e.target.value)}
+                  placeholder="10"
                   className="mt-1.5 h-10 w-full rounded-xl border border-[rgba(160,200,180,0.16)] bg-[#151F1B] px-3 font-mono text-sm text-[#91E7C0] focus:border-[#20B985] focus:outline-none"
                 />
                 <p className="mt-1 text-[11px] text-[#A0ADA6]">
-                  Preview:{" "}
-                  {Number.isFinite(parsedRewardCents)
-                    ? formatUsd(parsedRewardCents)
-                    : "$0.00"}
+                  {parsedShannons
+                    ? `${normalizedCkb} CKB (${parsedShannons} Shannons)`
+                    : ckbValidationError || "Invalid CKB amount"}
                 </p>
               </div>
 
@@ -405,7 +420,7 @@ export default function CreateBountyWizardPage() {
                   Settlement asset / rail
                 </label>
                 <div className="mt-1.5 rounded-xl border border-[rgba(160,200,180,0.14)] bg-[#151F1B] px-3 py-2.5 text-xs text-[#A0ADA6]">
-                  Illustrative Fiber Hold Invoice (no live asset integration)
+                  Native CKB via Fiber Hold Invoice (1 CKB = 100,000,000 Shannons)
                 </div>
               </div>
             </div>
@@ -525,7 +540,9 @@ export default function CreateBountyWizardPage() {
               <div className="flex justify-between gap-4 py-3">
                 <dt className="text-[#A0ADA6]">Fixed reward</dt>
                 <dd className="font-mono font-semibold text-[#91E7C0]">
-                  {formatUsd(parsedRewardCents)}
+                  {parsedShannons
+                    ? `${normalizedCkb} CKB (${parsedShannons} Shannons)`
+                    : "Invalid"}
                 </dd>
               </div>
               <div className="flex justify-between gap-4 py-3">

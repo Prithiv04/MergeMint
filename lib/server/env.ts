@@ -1,5 +1,9 @@
 import path from "path";
 
+export const MIN_SECRET_LENGTH = 32;
+
+export type FiberNetwork = "testnet" | "devnet";
+
 export function getServerEnv() {
   const appUrl = (process.env.APP_URL || "http://localhost:3000").replace(
     /\/+$/,
@@ -21,9 +25,21 @@ export function getServerEnv() {
   );
   const githubWebhookSecret = process.env.GITHUB_WEBHOOK_SECRET || "";
 
-  const fiberRpcUrl = process.env.FIBER_RPC_URL || "";
+  const fiberRpcUrl = (process.env.FIBER_RPC_URL || "").trim();
   const fiberRpcToken = process.env.FIBER_RPC_TOKEN || "";
+  const rawNetwork = (process.env.FIBER_NETWORK || "testnet").toLowerCase();
+  const fiberNetwork: FiberNetwork =
+    rawNetwork === "devnet" ? "devnet" : "testnet";
+  if (rawNetwork === "mainnet") {
+    throw new Error(
+      "FIBER_NETWORK=mainnet is explicitly disallowed in this MVP."
+    );
+  }
   const fiberCurrency = process.env.FIBER_CURRENCY || "Fibt";
+
+  const hasValidSessionSecret = sessionSecret.length >= MIN_SECRET_LENGTH;
+  const hasValidPreimageKey =
+    preimageEncryptionKey.length >= MIN_SECRET_LENGTH;
 
   return {
     appUrl,
@@ -37,11 +53,30 @@ export function getServerEnv() {
     githubWebhookSecret,
     fiberRpcUrl,
     fiberRpcToken,
+    fiberNetwork,
     fiberCurrency,
-    isGitHubOAuthConfigured: Boolean(githubClientId && githubClientSecret),
+    hasValidSessionSecret,
+    hasValidPreimageKey,
+    isGitHubOAuthConfigured: Boolean(
+      githubClientId && githubClientSecret && hasValidSessionSecret
+    ),
     isGitHubAppConfigured: Boolean(githubAppId && githubPrivateKey),
     isGitHubWebhookConfigured: Boolean(githubWebhookSecret),
     isFiberConfigured: Boolean(fiberRpcUrl),
-    isPreimageCustodyConfigured: Boolean(preimageEncryptionKey),
+    isPreimageCustodyConfigured: hasValidPreimageKey,
   };
+}
+
+export function assertLiveSecuritySecrets() {
+  const env = getServerEnv();
+  if (!env.hasValidSessionSecret) {
+    throw new Error(
+      `SESSION_SECRET must be set and at least ${MIN_SECRET_LENGTH} characters in live mode.`
+    );
+  }
+  if (!env.hasValidPreimageKey) {
+    throw new Error(
+      `PREIMAGE_ENCRYPTION_KEY must be set and at least ${MIN_SECRET_LENGTH} characters in live mode.`
+    );
+  }
 }

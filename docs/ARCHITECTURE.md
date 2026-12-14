@@ -1,0 +1,75 @@
+# MergeMint — Phase 1 Technical Architecture & Operations Guide
+
+## 1. Architecture Overview
+MergeMint separates public demo/illustrative state from live backend persistence and external integrations:
+- **Frontend UI (Frozen):** Next.js App Router (`app/page.tsx` light landing page, `app/app/*` dark developer workspace, `app/receipt/[id]/page.tsx` public evidence viewer).
+- **Backend Services (`lib/server/*`, `app/api/*`):**
+  - `db.ts`: SQLite (`node:sqlite` `DatabaseSync`) with versioned migrations and `BEGIN IMMEDIATE` transactional state updates.
+  - `crypto.ts`: Backend-only 32-byte preimage generation, SHA-256 payment hashing, AES-256-GCM preimage encryption, HMAC-SHA256 webhook signature verification, and signed session cookies.
+  - `fiber-rpc.ts`: JSON-RPC 2.0 client for Nervos Fiber (`node_info`, `new_invoice`, `get_invoice`, `settle_invoice`, `cancel_invoice`, `send_payment`).
+  - `github.ts`: GitHub OAuth sign-in, RS256 GitHub App JWT installation token exchange, PR/check-run/commit-status inspection, and branch SHA + protected file SHA-256 lookups.
+  - `bounty-service.ts`: Deterministic verification, incoming hold-invoice settlement, and separate outbound contributor payout orchestration.
+
+## 2. Authentication & Authorization
+All live mutation endpoints unconditionally require a valid HMAC-signed HTTP-only `mergemint_session` cookie (`requireAuthenticatedSession()`):
+- `POST /api/bounties`: Authenticated user becomes `bounty.maintainer`.
+- `POST /api/bounties/[id]/claim`: Atomic SQLite transaction (`WHERE status = 'funded' AND contributor_json IS NULL`). Maintainers are blocked from self-claiming (`403`).
+- `POST /api/bounties/[id]/cancel`: Maintainer-only (`bounty.maintainer.id === session.userId`).
+- `POST /api/bounties/[id]/verify`: Allowed for maintainer, assigned contributor, or trusted `POST /api/webhooks/github` (verified via `X-Hub-Signature-256` + `webhook_deliveries` idempotency).
+- `POST /api/bounties/[id]/sync-invoice` & `POST /api/bounties/[id]/payout`: Restricted to bounty maintainer or assigned contributor.
+- `POST /api/bounties/[id]/payout-invoice`: Restricted to the assigned contributor (`bounty.contributor.id === session.userId`).
+
+Startup live-mode secrets require `SESSION_SECRET` and `PREIMAGE_ENCRYPTION_KEY` of at least 32 characters. `encrypted_preimage` is never selected in public queries, logs, or API responses.
+
+## 3. Verification Rules
+`verifyLiveBountyContribution` evaluates:
+1. PR references `#<issueNumber>` in title/body (or is already bound to the bounty) and belongs to `bounty.repo`.
+2. PR targets the configured `baseBranch` (`pr.base.ref === acceptance.baseBranch`, default `main`).
+3. PR is merged with a valid `merge_commit_sha` (when `requireMerge` is true).
+4. Every check in `acceptance.requiredChecks` passed on `merge_commit_sha` via GitHub Check Runs, falling back to GitHub Commit Statuses (`statuses/{sha}`). Missing checks fail verification.
+5. Every file in `acceptance.protectedPaths` matches its recorded baseline SHA-256 digest captured at `acceptance_snapshots.base_commit_sha`. Missing baselines, deleted files, or modified files mark verification `failed`/`mismatched` and block settlement.
+6. Repeated verifications preserve the original `receipts.id` and increment `receipts.version`.
+
+## 4. Native CKB-to-Shannons Conversion
+Shared utility: `lib/ckb.ts` (`1 CKB = 100,000,000 Shannons`).
+- User-facing CKB amounts are parsed from decimal strings (up to 8 decimal places) using pure `BigInt` math—never floating-point arithmetic.
+- Canonical integer Shannons strings (`amount_shannons`) are stored in SQLite (`bounties`, `fiber_invoices`, `contributor_payouts`) and converted to hex (`shannonsToHex`) for Fiber RPC.
+- Zero, negative, scientific-notation, >8 decimal, and >100M CKB values are rejected.
+
+## 5. Fiber RPC Configuration
+MergeMint does **not** default to mainnet and explicitly disallows `FIBER_NETWORK=mainnet`.
+Required environment variables for a real Fiber testnet node:
+- `FIBER_RPC_URL`: HTTP JSON-RPC endpoint of your MergeMint-controlled Fiber testnet node (e.g., `http://127.0.0.1:8227`).
+- `FIBER_RPC_TOKEN`: Optional Bearer token if your Fiber RPC proxy enforces authentication.
+- `FIBER_NETWORK`: `testnet` (default) or `devnet`.
+- `FIBER_CURRENCY`: `Fibt` (testnet) or `Fibd` (devnet).
+- `SESSION_SECRET` & `PREIMAGE_ENCRYPTION_KEY`: Minimum 32-character secrets.
+
+## 6. Incoming Hold Invoice vs. Contributor Payout Model
+Settling an incoming hold invoice and paying a contributor are **two separate operations**:
+1. **Incoming Hold Invoice:** MergeMint generates a 32-byte `preimage`, stores `encryptPreimage(preimage)` in SQLite, and creates a fixed-amount hold invoice (`new_invoice` with `payment_hash`) on MergeMint's Fiber node.
+2. **Funding:** Maintainer pays the `invoice_address` from an external Fiber wallet/node. MergeMint detects `Received` via `get_invoice` (`sync-invoice`).
+3. **Verification & Hold Settlement:** After PR merge + CI + snapshot pass, MergeMint decrypts `preimage` and calls `settle_invoice`. Funds now reside on MergeMint's Fiber node (`settlementObserved = true`).
+4. **Separate Contributor Payout:** The contributor submits their own testnet/devnet Fiber invoice (`POST /api/bounties/[id]/payout-invoice`). MergeMint validates the invoice network/format (rejecting `fibb` mainnet invoices) and calls `send_payment` with `request_id = payout-<bountyId>` (`POST /api/bounties/[id]/payout`).
+5. **Custody & Failure Recovery:**
+   - MergeMint's backend holds custody of the incoming hold preimage and settled balance until outbound `send_payment` completes; MergeMint is **not** a trustless smart-contract escrow.
+   - If `settle_invoice` succeeds on-node but DB write fails, `sync-invoice` reconciles `Settled` from `get_invoice`.
+   - If outbound `send_payment` fails or times out, `contributor_payouts.status` is marked `failed` or `in_flight` and can be safely retried using the unique `idempotency_key` (`payout-<bountyId>`), preventing double-payment.
+
+## 7. Demo vs. Live Behavior
+- **Demo mode:** Uses static fixtures in `lib/demo-data.ts` + browser `localStorage` (`DemoStoreProvider`). Clearly badged `DEMO`. Never claims live Fiber or GitHub confirmations.
+- **Live mode:** Persisted in SQLite (`source: "live"`), strictly gated by authentication and real RPC/GitHub responses.
+
+## 8. Local Development & SQLite Backup / Restore
+1. Copy `.env.example` to `.env.local` and configure secrets (`SESSION_SECRET`, `PREIMAGE_ENCRYPTION_KEY`, GitHub App/OAuth, `FIBER_RPC_URL`).
+2. Install & run:
+   ```powershell
+   npm install
+   npm test
+   npm run typecheck
+   npm run lint
+   npm run dev
+   ```
+3. **SQLite Backup & Restore (`.data/mergemint.db`):**
+   - Stop the server or run SQLite online backup (`VACUUM INTO 'backup.db'`), or copy `.data/mergemint.db` + `-wal`/`-shm` together while the server is stopped.
+   - Restore by stopping the server and copying the backup file back to `.data/mergemint.db`.

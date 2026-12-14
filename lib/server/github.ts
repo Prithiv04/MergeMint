@@ -11,6 +11,60 @@ export class GitHubIntegrationError extends Error {
   }
 }
 
+export interface GitHubIssueData {
+  number: number;
+  title: string;
+  body: string | null;
+  html_url: string;
+  state: string;
+}
+
+export interface GitHubPrData {
+  number: number;
+  title: string;
+  body?: string | null;
+  state: "open" | "closed";
+  merged: boolean;
+  merge_commit_sha: string | null;
+  head: { sha: string };
+  base: { ref: string; sha: string };
+  user: { login: string; id: number; avatar_url?: string } | null;
+}
+
+export interface GitHubCheckRun {
+  id: number;
+  name: string;
+  status: "queued" | "in_progress" | "completed";
+  conclusion: string | null;
+  html_url?: string;
+}
+
+export interface GitHubCommitStatus {
+  context: string;
+  state: "pending" | "success" | "failure" | "error";
+  description?: string | null;
+}
+
+export type FileDigestLookup =
+  | { status: "ok"; sha256: string }
+  | { status: "missing" }
+  | { status: "error"; message: string };
+
+export interface GitHubVerificationProvider {
+  getBranchHeadSha(repo: string, branch: string): Promise<string>;
+  getPullRequest(repo: string, prNumber: number): Promise<GitHubPrData>;
+  getCheckRunsForCommit(repo: string, commitSha: string): Promise<GitHubCheckRun[]>;
+  getCommitStatuses(
+    repo: string,
+    commitSha: string
+  ): Promise<GitHubCommitStatus[]>;
+  getFileSha256AtRef(
+    repo: string,
+    filePath: string,
+    ref: string
+  ): Promise<FileDigestLookup>;
+}
+
 function createAppJwt(): string {
   const { githubAppId, githubPrivateKey } = getServerEnv();
   if (!githubAppId || !githubPrivateKey) {
@@ -63,7 +117,7 @@ async function githubFetch<T>(
     const body = await res.text().catch(() => "");
     throw new GitHubIntegrationError(
       `GitHub API ${res.status}: ${body || res.statusText}`,
-      "API_ERROR"
+      res.status === 404 ? "NOT_FOUND" : "API_ERROR"
     );
   }
 
@@ -86,33 +140,6 @@ export async function getRepoInstallationToken(repo: string): Promise<string> {
   return tokenResp.token;
 }
 
-export interface GitHubIssueData {
-  number: number;
-  title: string;
-  body: string | null;
-  html_url: string;
-  state: string;
-}
-
-export interface GitHubPrData {
-  number: number;
-  title: string;
-  state: "open" | "closed";
-  merged: boolean;
-  merge_commit_sha: string | null;
-  head: { sha: string };
-  base: { ref: string; sha: string };
-  user: { login: string; id: number; avatar_url?: string } | null;
-}
-
-export interface GitHubCheckRun {
-  id: number;
-  name: string;
-  status: "queued" | "in_progress" | "completed";
-  conclusion: string | null;
-  html_url?: string;
-}
-
 export async function fetchIssueForRepo(
   repo: string,
   issueNumber: number
@@ -122,6 +149,18 @@ export async function fetchIssueForRepo(
     `https://api.github.com/repos/${repo}/issues/${issueNumber}`,
     token
   );
+}
+
+export async function fetchBranchHeadSha(
+  repo: string,
+  branch: string
+): Promise<string> {
+  const token = await getRepoInstallationToken(repo);
+  const resp = await githubFetch<{ commit: { sha: string } }>(
+    `https://api.github.com/repos/${repo}/branches/${encodeURIComponent(branch)}`,
+    token
+  );
+  return resp.commit.sha;
 }
 
 export async function fetchPullRequestForRepo(
@@ -161,11 +200,25 @@ export async function fetchCheckRunsForCommit(
   return collected;
 }
 
+export async function fetchCommitStatuses(
+  repo: string,
+  commitSha: string
+): Promise<GitHubCommitStatus[]> {
+  const token = await getRepoInstallationToken(repo);
+  const resp = await githubFetch<{
+    statuses: GitHubCommitStatus[];
+  }>(
+    `https://api.github.com/repos/${repo}/commits/${commitSha}/status`,
+    token
+  );
+  return resp.statuses ?? [];
+}
+
 export async function fetchFileSha256AtRef(
   repo: string,
   filePath: string,
   ref: string
-): Promise<string | null> {
+): Promise<FileDigestLookup> {
   const token = await getRepoInstallationToken(repo);
   const encodedPath = filePath
     .split("/")
@@ -185,17 +238,31 @@ export async function fetchFileSha256AtRef(
     );
 
     if (file.type !== "file" || typeof file.content !== "string") {
-      return null;
+      return { status: "missing" };
     }
     const rawBuffer =
       file.encoding === "base64"
         ? Buffer.from(file.content.replace(/\n/g, ""), "base64")
         : Buffer.from(file.content, "utf8");
-    return sha256Hex(rawBuffer);
-  } catch {
-    return null;
+    return { status: "ok", sha256: sha256Hex(rawBuffer) };
+  } catch (err) {
+    if (err instanceof GitHubIntegrationError && err.code === "NOT_FOUND") {
+      return { status: "missing" };
+    }
+    return {
+      status: "error",
+      message: err instanceof Error ? err.message : "Failed to fetch file.",
+    };
   }
 }
+
+export const liveGitHubProvider: GitHubVerificationProvider = {
+  getBranchHeadSha: fetchBranchHeadSha,
+  getPullRequest: fetchPullRequestForRepo,
+  getCheckRunsForCommit: fetchCheckRunsForCommit,
+  getCommitStatuses: fetchCommitStatuses,
+  getFileSha256AtRef: fetchFileSha256AtRef,
+};
 
 export function buildGitHubOAuthUrl(state: string): string {
   const { appUrl, githubClientId } = getServerEnv();

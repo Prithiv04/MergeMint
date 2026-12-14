@@ -34,20 +34,25 @@ export async function POST(req: NextRequest) {
     }
 
     const eventName = req.headers.get("x-github-event") || "unknown";
-    const deliveryId =
-      req.headers.get("x-github-delivery") || `del-${Date.now()}`;
-
-    const db = getDb();
-    const existing = db
-      .prepare("SELECT delivery_id FROM webhook_deliveries WHERE delivery_id = ?")
-      .get(deliveryId);
-    if (existing) {
-      return NextResponse.json({ ok: true, deduplicated: true });
+    const deliveryId = req.headers.get("x-github-delivery");
+    if (!deliveryId || deliveryId.length > 128) {
+      return NextResponse.json(
+        { error: "Missing or invalid X-GitHub-Delivery header.", code: "BAD_DELIVERY_ID" },
+        { status: 400 }
+      );
     }
 
-    db.prepare(
-      "INSERT INTO webhook_deliveries (delivery_id, event_name, received_at) VALUES (?, ?, ?)"
-    ).run(deliveryId, eventName, new Date().toISOString());
+    const db = getDb();
+    // Atomic idempotent delivery registration
+    const insertDelivery = db
+      .prepare(
+        "INSERT OR IGNORE INTO webhook_deliveries (delivery_id, event_name, received_at) VALUES (?, ?, ?)"
+      )
+      .run(deliveryId, eventName, new Date().toISOString());
+
+    if (insertDelivery.changes === 0) {
+      return NextResponse.json({ ok: true, deduplicated: true });
+    }
 
     const payload = JSON.parse(rawBody) as {
       action?: string;
@@ -81,7 +86,6 @@ export async function POST(req: NextRequest) {
     if (eventName === "pull_request" && payload.pull_request) {
       const pr = payload.pull_request;
       const bodyText = `${pr.title}\n${pr.body ?? ""}`;
-      // Match bounty linked by PR number or `#issueNumber` reference
       const matched = liveBounties.filter(
         (b) =>
           b.pullRequest?.number === pr.number ||
@@ -90,7 +94,11 @@ export async function POST(req: NextRequest) {
 
       for (const bounty of matched) {
         db.prepare(
-          `UPDATE bounties SET pull_request_json = ?, status = CASE WHEN status IN ('funded', 'claimed') THEN 'pr_submitted' ELSE status END, updated_at = ? WHERE id = ?`
+          `UPDATE bounties
+           SET pull_request_json = ?,
+               status = CASE WHEN status IN ('funded', 'claimed') THEN 'pr_submitted' ELSE status END,
+               updated_at = ?
+           WHERE id = ?`
         ).run(
           JSON.stringify({
             number: pr.number,
@@ -111,8 +119,14 @@ export async function POST(req: NextRequest) {
           statusLabel: pr.merged ? "PR merged" : "PR updated",
         });
 
-        if (env.isGitHubAppConfigured && (pr.merged || payload.action === "synchronize")) {
-          await verifyLiveBountyContribution(bounty.id, pr.number);
+        if (
+          env.isGitHubAppConfigured &&
+          (pr.merged || payload.action === "synchronize")
+        ) {
+          await verifyLiveBountyContribution(bounty.id, {
+            trustedWebhook: true,
+            prNumberOverride: pr.number,
+          });
         }
       }
     }
@@ -128,10 +142,10 @@ export async function POST(req: NextRequest) {
       const prNumbers = new Set(prs.map((p) => p.number));
       for (const bounty of liveBounties) {
         if (bounty.pullRequest && prNumbers.has(bounty.pullRequest.number)) {
-          await verifyLiveBountyContribution(
-            bounty.id,
-            bounty.pullRequest.number
-          );
+          await verifyLiveBountyContribution(bounty.id, {
+            trustedWebhook: true,
+            prNumberOverride: bounty.pullRequest.number,
+          });
         }
       }
     }

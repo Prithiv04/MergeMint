@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getLiveBountyById } from "@/lib/server/db";
+import {
+  getContributorPayout,
+  getLiveBountyById,
+  listPaymentEvents,
+} from "@/lib/server/db";
 import { handleApiError } from "@/lib/server/http";
+import { assertValidId } from "@/lib/server/validation";
 
 export async function GET(
   _req: NextRequest,
@@ -8,11 +13,14 @@ export async function GET(
 ) {
   try {
     const { id } = await context.params;
+    assertValidId(id, "bountyId");
     const bounty = getLiveBountyById(id);
     if (!bounty) {
       return NextResponse.json({ error: "Bounty not found." }, { status: 404 });
     }
-    return NextResponse.json({ bounty });
+    const payout = getContributorPayout(id);
+    const paymentEvents = listPaymentEvents(id);
+    return NextResponse.json({ bounty, payout, paymentEvents });
   } catch (err) {
     return handleApiError(err);
   }

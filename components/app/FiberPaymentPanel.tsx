@@ -2,6 +2,7 @@ import React from "react";
 import { AlertTriangle, CheckCircle2, Clock, WifiOff } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { formatDateTime, formatUsd, shortId } from "@/lib/format";
+import { formatCkbFromShannons } from "@/lib/ckb";
 import { invoiceStateLabel } from "@/lib/status";
 import type { FiberInvoice } from "@/lib/types";
 import { CopyButton } from "@/components/shared/CopyButton";
@@ -15,8 +16,10 @@ const lifecycleStages = [
 
 export function FiberPaymentPanel({
   invoice,
+  isLive = false,
 }: {
   invoice: FiberInvoice | null;
+  isLive?: boolean;
 }) {
   if (!invoice) {
     return (
@@ -51,16 +54,32 @@ export function FiberPaymentPanel({
             <h3 className="text-sm font-semibold text-[#F2F7F3]">
               Fiber Payment Lifecycle
             </h3>
-            <DemoBadge label="DEMO FIXTURE" theme="dark" />
+            <DemoBadge
+              label={isLive ? "LIVE FIBER INVOICE" : "DEMO FIXTURE"}
+              theme="dark"
+            />
           </div>
           <p className="mt-0.5 text-xs text-[#A0ADA6]">
             Fixed-amount hold invoice · Full-invoice settlement only
           </p>
         </div>
 
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/25 bg-amber-300/10 px-2.5 py-1 font-mono text-[11px] text-amber-200">
-          <WifiOff className="h-3 w-3" />
-          No live node
+        <span
+          className={cn(
+            "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[11px]",
+            isLive && invoice.fundingConfirmed
+              ? "border-[#20B985]/35 bg-[#20B985]/15 text-[#91E7C0]"
+              : "border-amber-300/25 bg-amber-300/10 text-amber-200"
+          )}
+        >
+          {isLive && invoice.fundingConfirmed ? (
+            <CheckCircle2 className="h-3 w-3" />
+          ) : (
+            <WifiOff className="h-3 w-3" />
+          )}
+          {isLive
+            ? invoice.rpcStatus || "Live node tracked"
+            : "No live node"}
         </span>
       </div>
 
@@ -106,9 +125,21 @@ export function FiberPaymentPanel({
         <div className="flex items-center justify-between gap-2 py-2.5 text-xs">
           <dt className="text-[#A0ADA6]">Fixed amount</dt>
           <dd className="font-mono font-semibold text-[#91E7C0]">
-            {formatUsd(invoice.amountCents)}
+            {invoice.amountShannons
+              ? `${formatCkbFromShannons(invoice.amountShannons)} (${invoice.amountShannons} Shannons)`
+              : formatUsd(invoice.amountCents)}
           </dd>
         </div>
+
+        {invoice.invoiceString && (
+          <div className="flex items-center justify-between gap-2 py-2.5 text-xs">
+            <dt className="text-[#A0ADA6]">Fiber invoice string</dt>
+            <dd className="flex items-center gap-2 font-mono text-[#F2F7F3]">
+              <span>{shortId(invoice.invoiceString, 12, 8)}</span>
+              <CopyButton value={invoice.invoiceString} theme="dark" label="Copy" />
+            </dd>
+          </div>
+        )}
 
         <div className="flex items-center justify-between gap-2 py-2.5 text-xs">
           <dt className="text-[#A0ADA6]">Fixture state</dt>
@@ -133,9 +164,29 @@ export function FiberPaymentPanel({
 
         <div className="flex items-center justify-between gap-2 py-2.5 text-xs">
           <dt className="text-[#A0ADA6]">Live confirmation</dt>
-          <dd className="inline-flex items-center gap-1.5 font-mono text-amber-200">
-            <Clock className="h-3.5 w-3.5" />
-            <span>Not observed (demo mode)</span>
+          <dd
+            className={cn(
+              "inline-flex items-center gap-1.5 font-mono",
+              invoice.fundingConfirmed ? "text-[#91E7C0]" : "text-amber-200"
+            )}
+          >
+            {invoice.fundingConfirmed ? (
+              <>
+                <CheckCircle2 className="h-3.5 w-3.5" />
+                <span>
+                  {invoice.settlementObserved
+                    ? "Settled on Fiber node"
+                    : "Hold received on Fiber node"}
+                </span>
+              </>
+            ) : (
+              <>
+                <Clock className="h-3.5 w-3.5" />
+                <span>
+                  {isLive ? "Awaiting node confirmation" : "Not observed (demo mode)"}
+                </span>
+              </>
+            )}
           </dd>
         </div>
       </dl>

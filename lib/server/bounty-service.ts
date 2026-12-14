@@ -1,25 +1,47 @@
 import {
-  encryptPreimage,
+  assertValidShannons,
+  parseCkbToShannons,
+  shannonsToCkbString,
+  shannonsToHex,
+} from "@/lib/ckb";
+import {
   decryptPreimage,
+  encryptPreimage,
   generatePreimageAndHash,
 } from "@/lib/server/crypto";
 import {
+  getContributorPayout,
   getDb,
   getLiveBountyById,
   logActivityEvent,
+  recordPaymentEvent,
+  withTransaction,
 } from "@/lib/server/db";
-import { getServerEnv } from "@/lib/server/env";
-import { fiberRpc, FiberRpcError } from "@/lib/server/fiber-rpc";
+import { assertLiveSecuritySecrets, getServerEnv } from "@/lib/server/env";
+import { ServiceError } from "@/lib/server/errors";
 import {
-  fetchCheckRunsForCommit,
-  fetchFileSha256AtRef,
-  fetchPullRequestForRepo,
+  fiberRpc,
+  FiberRpcError,
+  validateFiberInvoiceFormat,
+  type FiberClient,
+} from "@/lib/server/fiber-rpc";
+import {
+  liveGitHubProvider,
+  type GitHubVerificationProvider,
 } from "@/lib/server/github";
+import {
+  assertBountyTransition,
+  assertValidDeadline,
+  assertValidId,
+  assertValidPositiveInt,
+  assertValidRepo,
+} from "@/lib/server/validation";
 import type {
   Bounty,
   BountyStatus,
   BountyTimeline,
   CiCheck,
+  ContributorPayout,
   Person,
   PullRequest,
   SnapshotPath,
@@ -27,15 +49,12 @@ import type {
   VerificationStep,
 } from "@/lib/types";
 
-export class ServiceError extends Error {
-  status: number;
-  code: string;
-  constructor(message: string, status = 400, code = "BAD_REQUEST") {
-    super(message);
-    this.name = "ServiceError";
-    this.status = status;
-    this.code = code;
-  }
+export { ServiceError };
+
+export interface ServiceRuntimeDeps {
+  fiberClient?: FiberClient;
+  githubProvider?: GitHubVerificationProvider;
+  skipEnvConfigGate?: boolean;
 }
 
 export interface CreateLiveBountyInput {
@@ -44,9 +63,10 @@ export interface CreateLiveBountyInput {
   issueTitle: string;
   issueUrl?: string | null;
   issueBody: string;
-  rewardCents: number;
+  amountCkb: string;
   deadline: string;
   requireMerge: boolean;
+  baseBranch?: string;
   requiredChecks: string[];
   protectedPaths: string[];
   snapshotNote: string;
@@ -55,24 +75,68 @@ export interface CreateLiveBountyInput {
   maintainer: Person;
 }
 
+function assertMaintainer(bounty: Bounty, actorUserId: string) {
+  if (bounty.maintainer.id !== actorUserId) {
+    throw new ServiceError(
+      "Only the bounty maintainer may perform this action.",
+      403,
+      "FORBIDDEN"
+    );
+  }
+}
+
+function assertParticipant(bounty: Bounty, actorUserId: string) {
+  const isMaintainer = bounty.maintainer.id === actorUserId;
+  const isContributor = bounty.contributor?.id === actorUserId;
+  if (!isMaintainer && !isContributor) {
+    throw new ServiceError(
+      "Only the bounty maintainer or assigned contributor may perform this action.",
+      403,
+      "FORBIDDEN"
+    );
+  }
+}
+
 export async function createLiveBounty(
-  input: CreateLiveBountyInput
+  input: CreateLiveBountyInput,
+  deps: ServiceRuntimeDeps = {}
 ): Promise<Bounty> {
   const env = getServerEnv();
-  const db = getDb();
+  const fiberClient = deps.fiberClient ?? fiberRpc;
+  const github = deps.githubProvider ?? liveGitHubProvider;
+
+  const repo = assertValidRepo(input.repo);
+  const issueNumber = assertValidPositiveInt(input.issueNumber, "issueNumber");
+  const issueTitle = input.issueTitle.trim();
+  if (issueTitle.length < 3 || issueTitle.length > 240) {
+    throw new ServiceError(
+      "issueTitle must be between 3 and 240 characters.",
+      400,
+      "VALIDATION_ERROR"
+    );
+  }
+  const deadline = assertValidDeadline(input.deadline);
+  const amountShannons = parseCkbToShannons(input.amountCkb);
+  const displayCkb = shannonsToCkbString(amountShannons);
+  const baseBranch = (input.baseBranch || "main").trim() || "main";
 
   if (input.mode === "awaiting_funding") {
-    if (!env.isFiberConfigured || !env.isPreimageCustodyConfigured) {
-      throw new ServiceError(
-        "Live hold-invoice creation requires FIBER_RPC_URL and PREIMAGE_ENCRYPTION_KEY on the server. Save as draft or use demo mode.",
-        503,
-        "FIBER_NOT_CONFIGURED"
-      );
+    if (!deps.skipEnvConfigGate) {
+      if (!env.isFiberConfigured) {
+        throw new ServiceError(
+          "Live hold-invoice creation requires FIBER_RPC_URL on the server.",
+          503,
+          "FIBER_NOT_CONFIGURED"
+        );
+      }
+      assertLiveSecuritySecrets();
     }
   }
 
   const now = new Date().toISOString();
-  const bountyId = `bty-live-${Date.now().toString(36)}`;
+  const bountyId = `bty-live-${Date.now().toString(36)}-${Math.random()
+    .toString(36)
+    .slice(2, 6)}`;
   const timeline: BountyTimeline = {
     reached: ["created"],
     current: "created",
@@ -86,6 +150,7 @@ export async function createLiveBounty(
     encryptedPreimage: string;
     invoiceString: string;
     expiresAt: string;
+    rpcStatus: string;
   } | null = null;
 
   if (input.mode === "awaiting_funding") {
@@ -93,14 +158,13 @@ export async function createLiveBounty(
     const encryptedPreimage = encryptPreimage(preimageHex);
     const expirySeconds = Math.max(
       3600,
-      Math.floor((Date.parse(input.deadline) - Date.now()) / 1000)
+      Math.floor((Date.parse(deadline) - Date.now()) / 1000)
     );
-    // Amount encoded in smallest unit hex (for testnet demo mapping 1 cent = 100000 shannon equivalent or explicit unit)
-    const amountHex = `0x${BigInt(input.rewardCents * 100000).toString(16)}`;
+    const amountHex = shannonsToHex(amountShannons);
 
-    const rpcRes = await fiberRpc.createHoldInvoice({
+    const rpcRes = await fiberClient.createHoldInvoice({
       amountHex,
-      description: `MergeMint ${input.repo} #${input.issueNumber}`,
+      description: `MergeMint ${repo} #${issueNumber} (${displayCkb} CKB)`,
       expirySeconds,
       paymentHash: paymentHashHex,
     });
@@ -111,143 +175,195 @@ export async function createLiveBounty(
       encryptedPreimage,
       invoiceString: rpcRes.invoice_address,
       expiresAt: new Date(Date.now() + expirySeconds * 1000).toISOString(),
+      rpcStatus: "Open",
     };
   }
 
-  // Capture baseline snapshot digests if GitHub App is configured
+  // Capture resolved base_commit_sha and protected file digests when GitHub App is configured
+  let baseCommitSha: string | null = null;
   const snapshotDigests: Record<string, string | null> = {};
-  if (env.isGitHubAppConfigured && input.protectedPaths.length > 0) {
+  const canQueryGitHub = deps.skipEnvConfigGate
+    ? Boolean(deps.githubProvider)
+    : env.isGitHubAppConfigured;
+
+  if (canQueryGitHub && input.protectedPaths.length > 0) {
+    baseCommitSha = await github.getBranchHeadSha(repo, baseBranch);
     for (const p of input.protectedPaths) {
-      snapshotDigests[p] = await fetchFileSha256AtRef(input.repo, p, "HEAD");
+      const lookup = await github.getFileSha256AtRef(repo, p, baseCommitSha);
+      snapshotDigests[p] = lookup.status === "ok" ? lookup.sha256 : null;
     }
   }
 
-  db.prepare(
-    `INSERT INTO bounties (
-      id, source, repo, issue_number, issue_title, issue_url, issue_body,
-      reward_cents, deadline, status, maintainer_json, contributor_json,
-      acceptance_json, pull_request_json, timeline_json, terminal_confirmed,
-      created_at, updated_at
-    ) VALUES (?, 'live', ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, NULL, ?, 0, ?, ?)`
-  ).run(
-    bountyId,
-    input.repo.trim(),
-    input.issueNumber,
-    input.issueTitle.trim(),
-    input.issueUrl ?? null,
-    input.issueBody.trim(),
-    input.rewardCents,
-    input.deadline,
-    input.mode,
-    JSON.stringify(input.maintainer),
-    JSON.stringify({
-      requireMerge: input.requireMerge,
-      requiredChecks: input.requiredChecks,
-      protectedPaths: input.protectedPaths,
-      snapshotNote: input.snapshotNote,
-      maintainerNotes: input.maintainerNotes,
-    }),
-    JSON.stringify(timeline),
-    now,
-    now
-  );
-
-  db.prepare(
-    `INSERT INTO acceptance_snapshots (id, bounty_id, base_commit_sha, digests_json, created_at)
-     VALUES (?, ?, NULL, ?, ?)`
-  ).run(
-    `snap-${Date.now().toString(36)}`,
-    bountyId,
-    JSON.stringify(snapshotDigests),
-    now
-  );
-
-  if (createdInvoice) {
+  withTransaction((db) => {
     db.prepare(
-      `INSERT INTO fiber_invoices (
-        id, bounty_id, payment_hash, encrypted_preimage, invoice_string,
-        amount_cents, currency_note, state, funding_confirmed,
-        settlement_observed, created_at, expires_at, note
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, 'awaiting_funding', 0, 0, ?, ?, ?)`
+      `INSERT INTO bounties (
+        id, source, repo, issue_number, issue_title, issue_url, issue_body,
+        reward_cents, amount_shannons, display_ckb, currency,
+        deadline, status, maintainer_json, contributor_json,
+        acceptance_json, pull_request_json, timeline_json, terminal_confirmed,
+        created_at, updated_at
+      ) VALUES (?, 'live', ?, ?, ?, ?, ?, 0, ?, ?, 'CKB', ?, ?, ?, NULL, ?, NULL, ?, 0, ?, ?)`
     ).run(
-      createdInvoice.id,
       bountyId,
-      createdInvoice.paymentHash,
-      createdInvoice.encryptedPreimage,
-      createdInvoice.invoiceString,
-      input.rewardCents,
-      `Fiber ${env.fiberCurrency} hold invoice`,
+      repo,
+      issueNumber,
+      issueTitle,
+      input.issueUrl ?? null,
+      input.issueBody.trim(),
+      amountShannons,
+      displayCkb,
+      deadline,
+      input.mode,
+      JSON.stringify(input.maintainer),
+      JSON.stringify({
+        requireMerge: input.requireMerge,
+        baseBranch,
+        requiredChecks: input.requiredChecks,
+        protectedPaths: input.protectedPaths,
+        snapshotNote: input.snapshotNote,
+        maintainerNotes: input.maintainerNotes,
+      }),
+      JSON.stringify(timeline),
       now,
-      createdInvoice.expiresAt,
-      "Live Fiber hold invoice created. Awaiting node confirmation of incoming payment."
+      now
     );
-  }
 
-  logActivityEvent({
-    category: "bounty",
-    title: `Live bounty created for ${input.repo} #${input.issueNumber}`,
-    detail:
-      input.mode === "draft"
-        ? "Saved as draft in database."
-        : "Hold invoice generated on Fiber node; awaiting funding.",
-    bountyId,
-    statusLabel: input.mode === "draft" ? "Draft" : "Awaiting funding",
+    db.prepare(
+      `INSERT INTO acceptance_snapshots (id, bounty_id, base_commit_sha, digests_json, created_at)
+       VALUES (?, ?, ?, ?, ?)`
+    ).run(
+      `snap-${Date.now().toString(36)}`,
+      bountyId,
+      baseCommitSha,
+      JSON.stringify(snapshotDigests),
+      now
+    );
+
+    if (createdInvoice) {
+      db.prepare(
+        `INSERT INTO fiber_invoices (
+          id, bounty_id, payment_hash, encrypted_preimage, invoice_string,
+          amount_cents, amount_shannons, display_ckb, network, rpc_status,
+          currency_note, state, funding_confirmed, settlement_observed,
+          created_at, expires_at, note
+        ) VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, 'awaiting_funding', 0, 0, ?, ?, ?)`
+      ).run(
+        createdInvoice.id,
+        bountyId,
+        createdInvoice.paymentHash,
+        createdInvoice.encryptedPreimage,
+        createdInvoice.invoiceString,
+        amountShannons,
+        displayCkb,
+        env.fiberNetwork,
+        createdInvoice.rpcStatus,
+        `Native CKB (${env.fiberNetwork} ${env.fiberCurrency}) hold invoice`,
+        now,
+        createdInvoice.expiresAt,
+        `Hold invoice created (${displayCkb} CKB / ${amountShannons} Shannons). Awaiting incoming payment.`
+      );
+
+      recordPaymentEvent({
+        bountyId,
+        direction: "incoming_hold",
+        eventType: "invoice_created",
+        referenceId: createdInvoice.id,
+        amountShannons,
+        status: "Open",
+        detail: `Hold invoice ${createdInvoice.id} created on Fiber ${env.fiberNetwork}${fiberClient.isSimulated ? " (SIMULATED)" : ""}.`,
+      });
+    }
+
+    logActivityEvent({
+      category: "bounty",
+      title: `Bounty created for ${repo} #${issueNumber}`,
+      detail:
+        input.mode === "draft"
+          ? `Saved as draft (${displayCkb} CKB).`
+          : `Hold invoice generated for ${displayCkb} CKB (${amountShannons} Shannons).`,
+      bountyId,
+      statusLabel: input.mode === "draft" ? "Draft" : "Awaiting funding",
+    });
   });
 
-  const saved = getLiveBountyById(bountyId);
-  if (!saved) {
-    throw new ServiceError("Failed to read created bounty.", 500, "DB_ERROR");
-  }
-  return saved;
+  return getLiveBountyById(bountyId)!;
 }
 
 export async function claimLiveBounty(
   bountyId: string,
   contributor: Person
 ): Promise<Bounty> {
-  const bounty = getLiveBountyById(bountyId);
-  if (!bounty) {
-    throw new ServiceError("Bounty not found.", 404, "NOT_FOUND");
-  }
-  if (bounty.status !== "funded") {
-    throw new ServiceError(
-      "Only funded bounties can be claimed.",
-      409,
-      "INVALID_STATE"
+  assertValidId(bountyId, "bountyId");
+
+  return withTransaction((db) => {
+    const bounty = getLiveBountyById(bountyId);
+    if (!bounty) {
+      throw new ServiceError("Bounty not found.", 404, "NOT_FOUND");
+    }
+    if (bounty.maintainer.id === contributor.id) {
+      throw new ServiceError(
+        "The bounty maintainer cannot claim their own bounty.",
+        403,
+        "FORBIDDEN"
+      );
+    }
+    assertBountyTransition(bounty.status, "claimed");
+
+    const now = new Date().toISOString();
+    const reached = Array.from(
+      new Set([...bounty.timeline.reached, "funded", "claimed"])
     );
-  }
+    const timeline: BountyTimeline = {
+      ...bounty.timeline,
+      reached: reached as BountyTimeline["reached"],
+      current: "claimed",
+    };
 
-  const now = new Date().toISOString();
-  const reached = Array.from(
-    new Set([...bounty.timeline.reached, "funded", "claimed"])
-  );
-  const timeline: BountyTimeline = {
-    ...bounty.timeline,
-    reached: reached as BountyTimeline["reached"],
-    current: "claimed",
-  };
+    const result = db
+      .prepare(
+        `UPDATE bounties
+         SET status = 'claimed', contributor_json = ?, timeline_json = ?, updated_at = ?
+         WHERE id = ? AND status = 'funded' AND contributor_json IS NULL`
+      )
+      .run(
+        JSON.stringify(contributor),
+        JSON.stringify(timeline),
+        now,
+        bountyId
+      );
 
-  const db = getDb();
-  db.prepare(
-    `UPDATE bounties SET status = 'claimed', contributor_json = ?, timeline_json = ?, updated_at = ? WHERE id = ?`
-  ).run(JSON.stringify(contributor), JSON.stringify(timeline), now, bountyId);
+    if (result.changes !== 1) {
+      throw new ServiceError(
+        "Bounty was already claimed or is no longer funded.",
+        409,
+        "ALREADY_CLAIMED"
+      );
+    }
 
-  logActivityEvent({
-    category: "bounty",
-    title: `Issue #${bounty.issueNumber} claimed by @${contributor.handle}`,
-    detail: `${bounty.repo} · Contributor locked claim.`,
-    bountyId,
-    statusLabel: "Claimed",
+    logActivityEvent({
+      category: "bounty",
+      title: `Issue #${bounty.issueNumber} claimed by @${contributor.handle}`,
+      detail: `${bounty.repo} · Contributor locked claim atomically.`,
+      bountyId,
+      statusLabel: "Claimed",
+    });
+
+    return getLiveBountyById(bountyId)!;
   });
-
-  return getLiveBountyById(bountyId)!;
 }
 
-export async function syncLiveInvoice(bountyId: string): Promise<Bounty> {
+export async function syncLiveInvoice(
+  bountyId: string,
+  actorUserId: string,
+  deps: ServiceRuntimeDeps = {}
+): Promise<Bounty> {
+  assertValidId(bountyId, "bountyId");
   const bounty = getLiveBountyById(bountyId);
   if (!bounty) {
     throw new ServiceError("Bounty not found.", 404, "NOT_FOUND");
   }
+  assertParticipant(bounty, actorUserId);
+
   if (!bounty.invoice) {
     throw new ServiceError(
       "No Fiber hold invoice is attached to this bounty.",
@@ -256,96 +372,126 @@ export async function syncLiveInvoice(bountyId: string): Promise<Bounty> {
     );
   }
 
-  const rpcInvoice = await fiberRpc.getInvoice(bounty.invoice.paymentHash);
-  const db = getDb();
+  const fiberClient = deps.fiberClient ?? fiberRpc;
+  const rpcInvoice = await fiberClient.getInvoice(bounty.invoice.paymentHash);
   const now = new Date().toISOString();
 
-  let nextStatus: BountyStatus = bounty.status;
-  let invState = bounty.invoice.state;
-  let fundingConfirmed = bounty.invoice.fundingConfirmed;
-  let settlementObserved = bounty.invoice.settlementObserved;
-  let terminalConfirmed = bounty.terminalConfirmed;
-  const timeline: BountyTimeline = { ...bounty.timeline };
+  return withTransaction((db) => {
+    const fresh = getLiveBountyById(bountyId)!;
+    let nextStatus: BountyStatus = fresh.status;
+    let invState = fresh.invoice!.state;
+    let fundingConfirmed = fresh.invoice!.fundingConfirmed;
+    let settlementObserved = fresh.invoice!.settlementObserved;
+    let terminalConfirmed = fresh.terminalConfirmed;
+    const timeline: BountyTimeline = { ...fresh.timeline };
 
-  if (rpcInvoice.status === "Received") {
-    invState = "illustrative_held";
-    fundingConfirmed = true;
-    if (bounty.status === "awaiting_funding") {
-      nextStatus = "funded";
-      timeline.reached = Array.from(new Set([...timeline.reached, "funded"]));
-      timeline.current = "funded";
+    if (rpcInvoice.status === "Received") {
+      invState = "illustrative_held";
+      fundingConfirmed = true;
+      if (fresh.status === "awaiting_funding") {
+        assertBountyTransition(fresh.status, "funded");
+        nextStatus = "funded";
+        timeline.reached = Array.from(new Set([...timeline.reached, "funded"]));
+        timeline.current = "funded";
+      }
+    } else if (rpcInvoice.status === "Settled") {
+      invState = "illustrative_settled";
+      fundingConfirmed = true;
+      settlementObserved = true;
+      if (fresh.status !== "settled") {
+        assertBountyTransition(fresh.status, "settled");
+        nextStatus = "settled";
+        timeline.reached = Array.from(
+          new Set([
+            ...timeline.reached,
+            "funded",
+            "verified",
+            "settlement_authorized",
+            "settled",
+          ])
+        );
+        timeline.current = "settled";
+      }
+    } else if (rpcInvoice.status === "Cancelled") {
+      invState = "illustrative_cancelled";
+      if (fresh.status !== "cancelled") {
+        assertBountyTransition(fresh.status, "cancelled");
+        nextStatus = "cancelled";
+      }
+      terminalConfirmed = true;
+      timeline.terminal = "cancelled";
+      timeline.terminalNote = "Confirmed cancelled by Fiber node.";
+    } else if (rpcInvoice.status === "Expired") {
+      invState = "illustrative_expired";
+      if (fresh.status !== "expired") {
+        assertBountyTransition(fresh.status, "expired");
+        nextStatus = "expired";
+      }
+      terminalConfirmed = true;
+      timeline.terminal = "expired";
+      timeline.terminalNote = "Confirmed expired by Fiber node.";
     }
-  } else if (rpcInvoice.status === "Settled") {
-    invState = "illustrative_settled";
-    fundingConfirmed = true;
-    settlementObserved = true;
-    nextStatus = "settled";
-    timeline.reached = Array.from(
-      new Set([
-        ...timeline.reached,
-        "funded",
-        "verified",
-        "settlement_authorized",
-        "settled",
-      ])
+
+    db.prepare(
+      `UPDATE fiber_invoices
+       SET state = ?, rpc_status = ?, funding_confirmed = ?, settlement_observed = ?, note = ?
+       WHERE bounty_id = ?`
+    ).run(
+      invState,
+      rpcInvoice.status,
+      fundingConfirmed ? 1 : 0,
+      settlementObserved ? 1 : 0,
+      `Synced from Fiber node: status=${rpcInvoice.status} at ${now}${fiberClient.isSimulated ? " (SIMULATED)" : ""}`,
+      bountyId
     );
-    timeline.current = "settled";
-  } else if (rpcInvoice.status === "Cancelled") {
-    invState = "illustrative_cancelled";
-    nextStatus = "cancelled";
-    terminalConfirmed = true;
-    timeline.terminal = "cancelled";
-    timeline.terminalNote = "Confirmed cancelled by Fiber node.";
-  } else if (rpcInvoice.status === "Expired") {
-    invState = "illustrative_expired";
-    nextStatus = "expired";
-    terminalConfirmed = true;
-    timeline.terminal = "expired";
-    timeline.terminalNote = "Confirmed expired by Fiber node.";
-  }
 
-  db.prepare(
-    `UPDATE fiber_invoices
-     SET state = ?, funding_confirmed = ?, settlement_observed = ?, note = ?
-     WHERE bounty_id = ?`
-  ).run(
-    invState,
-    fundingConfirmed ? 1 : 0,
-    settlementObserved ? 1 : 0,
-    `Synced from Fiber node: status=${rpcInvoice.status} at ${now}`,
-    bountyId
-  );
+    db.prepare(
+      `UPDATE bounties SET status = ?, timeline_json = ?, terminal_confirmed = ?, updated_at = ? WHERE id = ?`
+    ).run(
+      nextStatus,
+      JSON.stringify(timeline),
+      terminalConfirmed ? 1 : 0,
+      now,
+      bountyId
+    );
 
-  db.prepare(
-    `UPDATE bounties SET status = ?, timeline_json = ?, terminal_confirmed = ?, updated_at = ? WHERE id = ?`
-  ).run(
-    nextStatus,
-    JSON.stringify(timeline),
-    terminalConfirmed ? 1 : 0,
-    now,
-    bountyId
-  );
+    recordPaymentEvent({
+      bountyId,
+      direction: "incoming_hold",
+      eventType: "invoice_synced",
+      referenceId: fresh.invoice!.id,
+      amountShannons: fresh.amountShannons ?? null,
+      status: rpcInvoice.status,
+      detail: `Observed Fiber hold invoice status=${rpcInvoice.status}.`,
+    });
 
-  logActivityEvent({
-    category: "payment",
-    title: `Fiber invoice synced (${rpcInvoice.status})`,
-    detail: `${bounty.repo} #${bounty.issueNumber} · Invoice ${bounty.invoice.id}.`,
-    bountyId,
-    statusLabel: rpcInvoice.status,
+    logActivityEvent({
+      category: "payment",
+      title: `Fiber invoice synced (${rpcInvoice.status})`,
+      detail: `${fresh.repo} #${fresh.issueNumber} · Invoice ${fresh.invoice!.id}.`,
+      bountyId,
+      statusLabel: rpcInvoice.status,
+    });
+
+    return getLiveBountyById(bountyId)!;
   });
-
-  return getLiveBountyById(bountyId)!;
 }
 
 export async function verifyLiveBountyContribution(
   bountyId: string,
-  prNumberOverride?: number
+  options: {
+    actorUserId?: string;
+    trustedWebhook?: boolean;
+    prNumberOverride?: number;
+  } = {},
+  deps: ServiceRuntimeDeps = {}
 ): Promise<{
   bounty: Bounty;
   verification: VerificationRecord;
 }> {
+  assertValidId(bountyId, "bountyId");
   const env = getServerEnv();
-  if (!env.isGitHubAppConfigured) {
+  if (!deps.skipEnvConfigGate && !env.isGitHubAppConfigured) {
     throw new ServiceError(
       "GITHUB_APP_ID and GITHUB_PRIVATE_KEY are not configured on the server.",
       503,
@@ -358,7 +504,14 @@ export async function verifyLiveBountyContribution(
     throw new ServiceError("Bounty not found.", 404, "NOT_FOUND");
   }
 
-  const prNumber = prNumberOverride ?? bounty.pullRequest?.number;
+  if (!options.trustedWebhook) {
+    if (!options.actorUserId) {
+      throw new ServiceError("Authentication required.", 401, "UNAUTHORIZED");
+    }
+    assertParticipant(bounty, options.actorUserId);
+  }
+
+  const prNumber = options.prNumberOverride ?? bounty.pullRequest?.number;
   if (!prNumber) {
     throw new ServiceError(
       "No pull request is linked to this bounty.",
@@ -366,10 +519,12 @@ export async function verifyLiveBountyContribution(
       "NO_PR_LINKED"
     );
   }
+  assertValidPositiveInt(prNumber, "prNumber");
 
-  const pr = await fetchPullRequestForRepo(bounty.repo, prNumber);
+  const github = deps.githubProvider ?? liveGitHubProvider;
+  const fiberClient = deps.fiberClient ?? fiberRpc;
+  const pr = await github.getPullRequest(bounty.repo, prNumber);
   const now = new Date().toISOString();
-  const db = getDb();
 
   const prModel: PullRequest = {
     number: pr.number,
@@ -379,122 +534,248 @@ export async function verifyLiveBountyContribution(
     mergeCommit: pr.merge_commit_sha,
   };
 
+  const expectedBaseBranch = bounty.acceptance.baseBranch || "main";
+  const issueRefRegex = new RegExp(`#${bounty.issueNumber}\\b`);
+  const prText = `${pr.title}\n${pr.body ?? ""}`;
+  const isAlreadyLinkedPr = bounty.pullRequest?.number === pr.number;
+  const issueLinked = isAlreadyLinkedPr || issueRefRegex.test(prText);
+  const targetBranchValid = pr.base.ref === expectedBaseBranch;
+
   const steps: VerificationStep[] = [
     {
       id: "s1",
       label: "Waiting for GitHub event",
       status: "passed",
-      detail: `Evaluation triggered for PR #${pr.number}`,
+      detail: `Evaluation triggered for ${bounty.repo} PR #${pr.number}`,
     },
     {
       id: "s2",
       label: "Fetching PR data",
-      status: "passed",
-      detail: `Fetched PR #${pr.number} (${pr.state})`,
+      status: issueLinked && targetBranchValid ? "passed" : "failed",
+      detail: !issueLinked
+        ? `PR #${pr.number} does not reference issue #${bounty.issueNumber}`
+        : !targetBranchValid
+          ? `PR targets '${pr.base.ref}', expected '${expectedBaseBranch}'`
+          : `PR #${pr.number} linked to #${bounty.issueNumber} targeting '${expectedBaseBranch}'`,
     },
   ];
 
-  const isMerged = !bounty.acceptance.requireMerge || (pr.merged && Boolean(pr.merge_commit_sha));
+  const isMerged =
+    !bounty.acceptance.requireMerge ||
+    (pr.merged && Boolean(pr.merge_commit_sha));
   steps.push({
     id: "s3",
     label: "Checking merge status",
-    status: isMerged ? "passed" : "failed",
+    status: isMerged ? "passed" : pr.state === "closed" ? "failed" : "pending",
     detail: pr.merged
       ? `Merged at ${pr.merge_commit_sha}`
-      : "Pull request is not merged yet",
+      : pr.state === "closed"
+        ? "Pull request was closed without merging"
+        : "Pull request is not merged yet",
   });
 
-  const targetSha = pr.merge_commit_sha || pr.head.sha;
-  const runList = await fetchCheckRunsForCommit(bounty.repo, targetSha);
+  // Check CI strictly on merge_commit_sha when merge is required, or head.sha if open/pending preview
+  const targetSha =
+    pr.merged && pr.merge_commit_sha ? pr.merge_commit_sha : pr.head.sha;
+  const [runList, commitStatuses] = await Promise.all([
+    github.getCheckRunsForCommit(bounty.repo, targetSha),
+    github.getCommitStatuses(bounty.repo, targetSha),
+  ]);
+
   const checks: CiCheck[] = bounty.acceptance.requiredChecks.map((reqName) => {
-    const match = runList.find((r) => r.name === reqName);
-    if (!match) {
+    const checkMatches = runList.filter((r) => r.name === reqName);
+    const latestCheck =
+      checkMatches.length > 0
+        ? checkMatches[checkMatches.length - 1]
+        : undefined;
+
+    if (latestCheck) {
+      if (latestCheck.status !== "completed") {
+        return {
+          name: reqName,
+          status: "pending",
+          detail: `Check run status: ${latestCheck.status}`,
+        };
+      }
+      if (latestCheck.conclusion === "success") {
+        return {
+          name: reqName,
+          status: "passed",
+          detail: `Passed on commit ${targetSha.slice(0, 8)}`,
+        };
+      }
       return {
         name: reqName,
-        status: "pending",
-        detail: `Check run '${reqName}' not found on ${targetSha.slice(0, 8)}`,
+        status: "failed",
+        detail: `Conclusion: ${latestCheck.conclusion ?? "unknown"}`,
       };
     }
-    if (match.status !== "completed") {
+
+    // Fallback to GitHub Commit Statuses API
+    const statusMatch = commitStatuses.find((s) => s.context === reqName);
+    if (statusMatch) {
+      if (statusMatch.state === "success") {
+        return {
+          name: reqName,
+          status: "passed",
+          detail: `Commit status succeeded on ${targetSha.slice(0, 8)}`,
+        };
+      }
+      if (statusMatch.state === "pending") {
+        return {
+          name: reqName,
+          status: "pending",
+          detail: `Commit status pending on ${targetSha.slice(0, 8)}`,
+        };
+      }
       return {
         name: reqName,
-        status: "pending",
-        detail: `Check status: ${match.status}`,
+        status: "failed",
+        detail: `Commit status: ${statusMatch.state}`,
       };
     }
-    if (match.conclusion === "success") {
-      return {
-        name: reqName,
-        status: "passed",
-        detail: `Passed on commit ${targetSha.slice(0, 8)}`,
-      };
-    }
+
     return {
       name: reqName,
       status: "failed",
-      detail: `Conclusion: ${match.conclusion ?? "unknown"}`,
+      detail: `Required check '${reqName}' missing on commit ${targetSha.slice(0, 8)}`,
     };
   });
 
   const anyCheckFailed = checks.some((c) => c.status === "failed");
+  const anyCheckPending = checks.some((c) => c.status === "pending");
   const allChecksPassed =
-    checks.length > 0 && checks.every((c) => c.status === "passed");
+    bounty.acceptance.requiredChecks.length === 0 ||
+    checks.every((c) => c.status === "passed");
 
   steps.push({
     id: "s4",
     label: "Checking CI results",
-    status: anyCheckFailed ? "failed" : allChecksPassed ? "passed" : "pending",
+    status: anyCheckFailed ? "failed" : anyCheckPending ? "pending" : "passed",
     detail: `${checks.filter((c) => c.status === "passed").length}/${checks.length} required checks passed`,
   });
 
   // Snapshot comparison against baseline digests
+  const db = getDb();
   const snapRow = db
-    .prepare("SELECT digests_json FROM acceptance_snapshots WHERE bounty_id = ?")
-    .get(bountyId) as { digests_json: string } | undefined;
+    .prepare(
+      "SELECT base_commit_sha, digests_json FROM acceptance_snapshots WHERE bounty_id = ?"
+    )
+    .get(bountyId) as
+    | { base_commit_sha: string | null; digests_json: string }
+    | undefined;
   const baseline = snapRow
     ? (JSON.parse(snapRow.digests_json) as Record<string, string | null>)
     : {};
 
   const snapshotPaths: SnapshotPath[] = [];
+  let missingBaseline = false;
+
   for (const p of bounty.acceptance.protectedPaths) {
-    const expected = baseline[p] ?? "unrecorded";
-    const actual = await fetchFileSha256AtRef(bounty.repo, p, targetSha);
-    const matched =
-      baseline[p] != null && actual != null ? baseline[p] === actual : null;
-    snapshotPaths.push({ path: p, expected, actual, matched });
+    const expected = baseline[p];
+    if (!expected) {
+      missingBaseline = true;
+      snapshotPaths.push({
+        path: p,
+        expected: "missing_baseline",
+        actual: null,
+        matched: false,
+      });
+      continue;
+    }
+
+    const lookup = await github.getFileSha256AtRef(bounty.repo, p, targetSha);
+    if (lookup.status === "missing") {
+      snapshotPaths.push({
+        path: p,
+        expected,
+        actual: "deleted_or_missing",
+        matched: false,
+      });
+    } else if (lookup.status === "error") {
+      snapshotPaths.push({
+        path: p,
+        expected,
+        actual: `lookup_error:${lookup.message}`,
+        matched: false,
+      });
+    } else {
+      snapshotPaths.push({
+        path: p,
+        expected,
+        actual: lookup.sha256,
+        matched: expected === lookup.sha256,
+      });
+    }
   }
 
-  const snapshotMismatch = snapshotPaths.some((p) => p.matched === false);
-  const snapshotAllMatched = snapshotPaths.every((p) => p.matched === true);
+  const snapshotMismatch =
+    missingBaseline || snapshotPaths.some((p) => p.matched === false);
+  const snapshotAllMatched =
+    !missingBaseline && snapshotPaths.every((p) => p.matched === true);
 
   steps.push({
     id: "s5",
     label: "Comparing acceptance snapshot",
-    status: snapshotMismatch
-      ? "failed"
-      : snapshotAllMatched
-        ? "passed"
-        : "pending",
-    detail: snapshotMismatch
-      ? "One or more protected files changed"
-      : `${snapshotPaths.filter((p) => p.matched).length}/${snapshotPaths.length} protected paths matched`,
+    status: snapshotMismatch ? "failed" : "passed",
+    detail: missingBaseline
+      ? "Baseline acceptance snapshot digest is missing"
+      : snapshotMismatch
+        ? "One or more protected files were modified or deleted"
+        : `${snapshotPaths.length}/${snapshotPaths.length} protected paths matched`,
   });
 
-  const passedAll = isMerged && allChecksPassed && !snapshotMismatch && snapshotAllMatched;
-  const failedAny = !isMerged && pr.state === "closed" ? true : anyCheckFailed || snapshotMismatch;
+  const failureReasons: string[] = [];
+  if (!issueLinked) {
+    failureReasons.push(
+      `Pull request #${pr.number} is not linked to issue #${bounty.issueNumber}.`
+    );
+  }
+  if (!targetBranchValid) {
+    failureReasons.push(
+      `Pull request targets '${pr.base.ref}' instead of '${expectedBaseBranch}'.`
+    );
+  }
+  if (bounty.acceptance.requireMerge && !pr.merged) {
+    failureReasons.push(
+      pr.state === "closed"
+        ? "Pull request was closed without merging."
+        : "Pull request is not merged yet."
+    );
+  }
+  if (anyCheckFailed) {
+    failureReasons.push("One or more required CI checks failed or are missing.");
+  }
+  if (missingBaseline) {
+    failureReasons.push("Missing baseline snapshot digest for protected files.");
+  } else if (snapshotMismatch) {
+    failureReasons.push(
+      "Protected acceptance snapshot files were modified or deleted."
+    );
+  }
+
+  const passedAll =
+    issueLinked &&
+    targetBranchValid &&
+    isMerged &&
+    allChecksPassed &&
+    !anyCheckPending &&
+    snapshotAllMatched;
+
+  const hardFailed =
+    !issueLinked ||
+    !targetBranchValid ||
+    (!isMerged && pr.state === "closed") ||
+    anyCheckFailed ||
+    snapshotMismatch;
 
   const outcome: VerificationRecord["outcome"] = passedAll
     ? "passed"
-    : failedAny
-      ? "failed"
-      : "in_progress";
-
-  const failureReasons: string[] = [];
-  if (!isMerged) failureReasons.push("Pull request is not merged.");
-  if (anyCheckFailed) failureReasons.push("One or more required CI checks failed.");
-  if (snapshotMismatch) {
-    failureReasons.push("Protected acceptance snapshot files diverged.");
-  }
+    : snapshotMismatch && !anyCheckFailed && issueLinked && targetBranchValid
+      ? "mismatched"
+      : hardFailed
+        ? "failed"
+        : "in_progress";
 
   steps.push({
     id: "s6",
@@ -502,21 +783,47 @@ export async function verifyLiveBountyContribution(
     status:
       outcome === "passed"
         ? "passed"
-        : outcome === "failed"
-          ? "failed"
-          : "not_started",
+        : outcome === "in_progress"
+          ? "pending"
+          : "failed",
     detail:
       outcome === "passed"
         ? "All verification conditions satisfied"
-        : outcome === "failed"
-          ? failureReasons.join(" ")
-          : "Waiting for remaining merge/CI completion",
+        : outcome === "in_progress"
+          ? "Waiting for merge or pending CI checks"
+          : failureReasons.join(" "),
   });
 
-  let settlement: VerificationRecord["settlement"] = "not_authorized";
-  let nextBountyStatus: BountyStatus = passedAll
-    ? "ready_for_settlement"
-    : bounty.status;
+  const settlement: VerificationRecord["settlement"] = passedAll
+    ? "authorized"
+    : "not_authorized";
+
+  steps.push({
+    id: "s7",
+    label: "Settlement authorized",
+    status: settlement === "authorized" ? "passed" : "skipped",
+    detail:
+      settlement === "authorized"
+        ? "Backend authorized incoming hold-invoice settlement"
+        : "Settlement not authorized",
+  });
+
+  const verId = `ver-live-${Date.now().toString(36)}-${Math.random()
+    .toString(36)
+    .slice(2, 6)}`;
+  const snapshotResult = {
+    status: snapshotMismatch
+      ? ("mismatch" as const)
+      : ("matched" as const),
+    paths: snapshotPaths,
+    summary: missingBaseline
+      ? "Missing baseline snapshot digest."
+      : snapshotMismatch
+        ? "Protected paths diverged or were deleted relative to baseline snapshot."
+        : "Protected paths matched baseline snapshot.",
+  };
+
+  let nextBountyStatus: BountyStatus = bounty.status;
   const timeline: BountyTimeline = {
     ...bounty.timeline,
     reached: Array.from(
@@ -526,136 +833,173 @@ export async function verifyLiveBountyContribution(
   };
 
   if (passedAll) {
-    settlement = "authorized";
+    nextBountyStatus = "ready_for_settlement";
     timeline.reached = Array.from(
       new Set([...timeline.reached, "verified", "settlement_authorized"])
     ) as BountyTimeline["reached"];
     timeline.current = "settlement_authorized";
+  } else if (
+    bounty.status === "funded" ||
+    bounty.status === "claimed" ||
+    bounty.status === "pr_submitted"
+  ) {
+    nextBountyStatus = outcome === "in_progress" ? "verifying" : "pr_submitted";
   }
 
-  steps.push({
-    id: "s7",
-    label: "Settlement authorized",
-    status: settlement === "authorized" ? "passed" : "skipped",
-    detail:
-      settlement === "authorized"
-        ? "Backend authorized settlement"
-        : "Not authorized",
-  });
+  // Attempt incoming hold-invoice settlement ONLY when passedAll + fundingConfirmed + Fiber configured
+  let receiptPaymentState = "Hold retained (settlement not authorized)";
+  if (passedAll) {
+    receiptPaymentState = "Settlement authorized (pending Fiber confirmation)";
+    const canSettleFiber = deps.skipEnvConfigGate
+      ? Boolean(deps.fiberClient)
+      : env.isFiberConfigured;
 
-  const verId = `ver-live-${Date.now().toString(36)}`;
-  const snapshotResult = {
-    status: snapshotMismatch
-      ? ("mismatch" as const)
-      : snapshotAllMatched
-        ? ("matched" as const)
-        : ("pending" as const),
-    paths: snapshotPaths,
-    summary: snapshotMismatch
-      ? "Protected paths diverged from baseline snapshot."
-      : "Protected paths matched baseline snapshot.",
-  };
+    if (bounty.invoice && canSettleFiber) {
+      const invSecretRow = db
+        .prepare(
+          "SELECT encrypted_preimage, funding_confirmed FROM fiber_invoices WHERE bounty_id = ?"
+        )
+        .get(bountyId) as
+        | { encrypted_preimage: string; funding_confirmed: number }
+        | undefined;
 
-  db.prepare(
-    `INSERT INTO verifications (
-      id, bounty_id, pr_number, pr_title, merge_state, merge_commit,
-      required_workflow, checks_json, snapshot_json, outcome, settlement,
-      steps_json, failure_summary, timestamp
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-  ).run(
-    verId,
-    bountyId,
-    pr.number,
-    prModel.title,
-    prModel.state,
-    prModel.mergeCommit,
-    bounty.acceptance.requiredChecks[0] ?? "github-actions",
-    JSON.stringify(checks),
-    JSON.stringify(snapshotResult),
-    outcome,
-    settlement,
-    JSON.stringify(steps),
-    failureReasons.length > 0 ? failureReasons.join(" ") : null,
-    now
-  );
+      if (invSecretRow && invSecretRow.funding_confirmed) {
+        try {
+          const preimage = decryptPreimage(invSecretRow.encrypted_preimage);
+          await fiberClient.settleInvoice(bounty.invoice.paymentHash, preimage);
+          const checkInv = await fiberClient.getInvoice(
+            bounty.invoice.paymentHash
+          );
+          if (checkInv.status === "Settled") {
+            nextBountyStatus = "settled";
+            receiptPaymentState =
+              "Incoming hold invoice settled (contributor payout separate)";
+            timeline.reached = Array.from(
+              new Set([...timeline.reached, "settled"])
+            ) as BountyTimeline["reached"];
+            timeline.current = "settled";
 
-  // Attempt Fiber invoice settlement ONLY if passedAll + live funded invoice + FIBER_RPC_URL
-  let receiptPaymentState = "Not settled";
-  if (passedAll && bounty.invoice && env.isFiberConfigured) {
-    const invSecretRow = db
-      .prepare(
-        "SELECT encrypted_preimage, funding_confirmed FROM fiber_invoices WHERE bounty_id = ?"
-      )
-      .get(bountyId) as
-      | { encrypted_preimage: string; funding_confirmed: number }
-      | undefined;
+            db.prepare(
+              `UPDATE fiber_invoices
+               SET state = 'illustrative_settled', rpc_status = 'Settled', settlement_observed = 1, note = ?
+               WHERE bounty_id = ?`
+            ).run(
+              `Settled on Fiber node at ${now}${fiberClient.isSimulated ? " (SIMULATED)" : ""}`,
+              bountyId
+            );
 
-    if (invSecretRow && invSecretRow.funding_confirmed) {
-      try {
-        const preimage = decryptPreimage(invSecretRow.encrypted_preimage);
-        await fiberRpc.settleInvoice(bounty.invoice.paymentHash, preimage);
-        const checkInv = await fiberRpc.getInvoice(bounty.invoice.paymentHash);
-        if (checkInv.status === "Settled") {
-          nextBountyStatus = "settled";
-          receiptPaymentState = "Settled via Fiber node";
-          timeline.reached = Array.from(
-            new Set([...timeline.reached, "settled"])
-          ) as BountyTimeline["reached"];
-          timeline.current = "settled";
-
-          db.prepare(
-            `UPDATE fiber_invoices SET state = 'illustrative_settled', settlement_observed = 1, note = ? WHERE bounty_id = ?`
-          ).run(`Settled on Fiber node at ${now}`, bountyId);
-        } else {
-          receiptPaymentState = `Settlement authorized (Fiber status: ${checkInv.status})`;
+            recordPaymentEvent({
+              bountyId,
+              direction: "incoming_hold",
+              eventType: "invoice_settled",
+              referenceId: bounty.invoice.id,
+              amountShannons: bounty.amountShannons ?? null,
+              status: "Settled",
+              detail: `Incoming hold invoice settled via preimage release${fiberClient.isSimulated ? " (SIMULATED)" : ""}.`,
+            });
+          } else {
+            receiptPaymentState = `Settlement authorized (Fiber status: ${checkInv.status})`;
+          }
+        } catch (err) {
+          if (err instanceof FiberRpcError) {
+            receiptPaymentState = `Settlement authorized (Fiber RPC error: ${err.message})`;
+          }
         }
-      } catch (err) {
-        if (err instanceof FiberRpcError) {
-          receiptPaymentState = `Settlement authorized (Fiber RPC error: ${err.message})`;
-        }
+      } else {
+        receiptPaymentState =
+          "Settlement authorized (awaiting confirmed incoming hold)";
       }
-    } else {
-      receiptPaymentState = "Settlement authorized (awaiting confirmed hold)";
     }
   }
 
-  db.prepare(
-    `UPDATE bounties SET status = ?, pull_request_json = ?, timeline_json = ?, updated_at = ? WHERE id = ?`
-  ).run(
-    nextBountyStatus,
-    JSON.stringify(prModel),
-    JSON.stringify(timeline),
-    now,
-    bountyId
-  );
-
-  if (outcome === "passed" || outcome === "failed") {
-    const rcptId = `rcpt-live-${bounty.issueNumber}-${Date.now().toString(36)}`;
-    db.prepare(
-      `INSERT OR REPLACE INTO receipts (
-        id, bounty_id, verification_id, verification_result, payment_state,
-        fiber_reference, outcome, timestamp
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+  withTransaction((tx) => {
+    tx.prepare(
+      `INSERT INTO verifications (
+        id, bounty_id, pr_number, pr_title, merge_state, merge_commit,
+        required_workflow, checks_json, snapshot_json, outcome, settlement,
+        steps_json, failure_summary, timestamp
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     ).run(
-      rcptId,
-      bountyId,
       verId,
+      bountyId,
+      pr.number,
+      prModel.title,
+      prModel.state,
+      prModel.mergeCommit,
+      bounty.acceptance.requiredChecks[0] ?? "github-actions",
+      JSON.stringify(checks),
+      JSON.stringify(snapshotResult),
       outcome,
-      receiptPaymentState,
-      bounty.invoice?.id ?? null,
-      outcome === "passed"
-        ? "Verification passed on merge commit."
-        : failureReasons.join(" "),
+      settlement,
+      JSON.stringify(steps),
+      failureReasons.length > 0 ? failureReasons.join(" ") : null,
       now
     );
-  }
 
-  logActivityEvent({
-    category: "verification",
-    title: `Verification ${outcome} for PR #${pr.number}`,
-    detail: `${bounty.repo} #${bounty.issueNumber} · ${receiptPaymentState}`,
-    bountyId,
-    statusLabel: outcome,
+    tx.prepare(
+      `UPDATE bounties SET status = ?, pull_request_json = ?, timeline_json = ?, updated_at = ? WHERE id = ?`
+    ).run(
+      nextBountyStatus,
+      JSON.stringify(prModel),
+      JSON.stringify(timeline),
+      now,
+      bountyId
+    );
+
+    if (outcome !== "in_progress") {
+      // Preserve existing receipt ID on repeated verification; bump version cleanly
+      const existingReceipt = tx
+        .prepare("SELECT id, version FROM receipts WHERE bounty_id = ?")
+        .get(bountyId) as { id: string; version: number } | undefined;
+
+      const receiptOutcome =
+        outcome === "passed"
+          ? "Verification passed on merge commit."
+          : failureReasons.join(" ");
+
+      if (existingReceipt) {
+        tx.prepare(
+          `UPDATE receipts
+           SET verification_id = ?, verification_result = ?, payment_state = ?,
+               fiber_reference = ?, outcome = ?, timestamp = ?, version = ?
+           WHERE id = ?`
+        ).run(
+          verId,
+          outcome,
+          receiptPaymentState,
+          bounty.invoice?.id ?? null,
+          receiptOutcome,
+          now,
+          (existingReceipt.version ?? 1) + 1,
+          existingReceipt.id
+        );
+      } else {
+        const rcptId = `rcpt-live-${bounty.issueNumber}-${Date.now().toString(36)}`;
+        tx.prepare(
+          `INSERT INTO receipts (
+            id, bounty_id, verification_id, verification_result, payment_state,
+            fiber_reference, outcome, timestamp, version
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)`
+        ).run(
+          rcptId,
+          bountyId,
+          verId,
+          outcome,
+          receiptPaymentState,
+          bounty.invoice?.id ?? null,
+          receiptOutcome,
+          now
+        );
+      }
+    }
+
+    logActivityEvent({
+      category: "verification",
+      title: `Verification ${outcome} for PR #${pr.number}`,
+      detail: `${bounty.repo} #${bounty.issueNumber} · ${receiptPaymentState}`,
+      bountyId,
+      statusLabel: outcome,
+    });
   });
 
   const updated = getLiveBountyById(bountyId)!;
@@ -680,60 +1024,299 @@ export async function verifyLiveBountyContribution(
   return { bounty: updated, verification };
 }
 
-export async function cancelLiveBountyInvoice(bountyId: string): Promise<Bounty> {
+export async function cancelLiveBountyInvoice(
+  bountyId: string,
+  actorUserId: string,
+  deps: ServiceRuntimeDeps = {}
+): Promise<Bounty> {
+  assertValidId(bountyId, "bountyId");
   const bounty = getLiveBountyById(bountyId);
   if (!bounty) {
     throw new ServiceError("Bounty not found.", 404, "NOT_FOUND");
   }
+  assertMaintainer(bounty, actorUserId);
+
   if (!bounty.invoice) {
     throw new ServiceError("Bounty has no invoice to cancel.", 400, "NO_INVOICE");
   }
+  if (bounty.status === "settled") {
+    throw new ServiceError(
+      "Cannot cancel a bounty whose hold invoice is already settled.",
+      409,
+      "INVALID_TRANSITION"
+    );
+  }
 
-  await fiberRpc.cancelInvoice(bounty.invoice.paymentHash);
-  const check = await fiberRpc.getInvoice(bounty.invoice.paymentHash);
+  const fiberClient = deps.fiberClient ?? fiberRpc;
+  await fiberClient.cancelInvoice(bounty.invoice.paymentHash);
+  const check = await fiberClient.getInvoice(bounty.invoice.paymentHash);
 
-  const db = getDb();
   const now = new Date().toISOString();
   const confirmedCancelled = check.status === "Cancelled";
   const nextStatus: BountyStatus = confirmedCancelled
     ? "cancelled"
     : "cancellation_pending";
+  assertBountyTransition(bounty.status, nextStatus);
 
-  const timeline: BountyTimeline = {
-    ...bounty.timeline,
-    terminal: confirmedCancelled ? "cancelled" : "cancellation_pending",
-    terminalNote: confirmedCancelled
-      ? "Invoice cancellation confirmed by Fiber node."
-      : `Cancellation requested (Fiber status: ${check.status}).`,
-  };
+  return withTransaction((db) => {
+    const timeline: BountyTimeline = {
+      ...bounty.timeline,
+      terminal: confirmedCancelled ? "cancelled" : "cancellation_pending",
+      terminalNote: confirmedCancelled
+        ? "Invoice cancellation confirmed by Fiber node."
+        : `Cancellation requested (Fiber status: ${check.status}).`,
+    };
 
-  db.prepare(
-    `UPDATE fiber_invoices SET state = ?, note = ? WHERE bounty_id = ?`
-  ).run(
-    confirmedCancelled ? "illustrative_cancelled" : "cancel_requested",
-    timeline.terminalNote,
-    bountyId
-  );
+    db.prepare(
+      `UPDATE fiber_invoices SET state = ?, rpc_status = ?, note = ? WHERE bounty_id = ?`
+    ).run(
+      confirmedCancelled ? "illustrative_cancelled" : "cancel_requested",
+      check.status,
+      timeline.terminalNote,
+      bountyId
+    );
 
-  db.prepare(
-    `UPDATE bounties SET status = ?, timeline_json = ?, terminal_confirmed = ?, updated_at = ? WHERE id = ?`
-  ).run(
-    nextStatus,
-    JSON.stringify(timeline),
-    confirmedCancelled ? 1 : 0,
-    now,
-    bountyId
-  );
+    db.prepare(
+      `UPDATE bounties SET status = ?, timeline_json = ?, terminal_confirmed = ?, updated_at = ? WHERE id = ?`
+    ).run(
+      nextStatus,
+      JSON.stringify(timeline),
+      confirmedCancelled ? 1 : 0,
+      now,
+      bountyId
+    );
 
-  logActivityEvent({
-    category: "payment",
-    title: confirmedCancelled
-      ? `Invoice cancelled for #${bounty.issueNumber}`
-      : `Cancellation requested for #${bounty.issueNumber}`,
-    detail: `${bounty.repo} · Fiber status: ${check.status}`,
-    bountyId,
-    statusLabel: nextStatus,
+    recordPaymentEvent({
+      bountyId,
+      direction: "incoming_hold",
+      eventType: confirmedCancelled
+        ? "invoice_cancelled"
+        : "invoice_cancel_requested",
+      referenceId: bounty.invoice!.id,
+      amountShannons: bounty.amountShannons ?? null,
+      status: check.status,
+      detail: timeline.terminalNote ?? "Cancellation processed.",
+    });
+
+    logActivityEvent({
+      category: "payment",
+      title: confirmedCancelled
+        ? `Invoice cancelled for #${bounty.issueNumber}`
+        : `Cancellation requested for #${bounty.issueNumber}`,
+      detail: `${bounty.repo} · Fiber status: ${check.status}`,
+      bountyId,
+      statusLabel: nextStatus,
+    });
+
+    return getLiveBountyById(bountyId)!;
   });
+}
 
-  return getLiveBountyById(bountyId)!;
+/**
+ * Contributor submits their separate Fiber payout invoice (step 8 prep).
+ * Validates invoice format & network (disallows mainnet) without initiating transfer.
+ */
+export async function submitContributorPayoutInvoice(
+  bountyId: string,
+  contributorUserId: string,
+  payoutInvoice: string
+): Promise<ContributorPayout> {
+  assertValidId(bountyId, "bountyId");
+  const bounty = getLiveBountyById(bountyId);
+  if (!bounty) {
+    throw new ServiceError("Bounty not found.", 404, "NOT_FOUND");
+  }
+  if (!bounty.contributor || bounty.contributor.id !== contributorUserId) {
+    throw new ServiceError(
+      "Only the assigned contributor may submit a payout invoice.",
+      403,
+      "FORBIDDEN"
+    );
+  }
+  const amountShannons = assertValidShannons(bounty.amountShannons ?? "");
+  const displayCkb = shannonsToCkbString(amountShannons);
+  const env = getServerEnv();
+  validateFiberInvoiceFormat(payoutInvoice, env.fiberNetwork);
+
+  const now = new Date().toISOString();
+  const idempotencyKey = `payout-${bountyId}`;
+
+  return withTransaction((db) => {
+    const existing = getContributorPayout(bountyId);
+    if (existing && (existing.status === "paid" || existing.status === "in_flight")) {
+      throw new ServiceError(
+        `Cannot replace payout invoice while payout is ${existing.status}.`,
+        409,
+        "PAYOUT_LOCKED"
+      );
+    }
+
+    if (existing) {
+      db.prepare(
+        `UPDATE contributor_payouts
+         SET payout_invoice = ?, status = 'queued', error_message = NULL, updated_at = ?
+         WHERE bounty_id = ?`
+      ).run(payoutInvoice.trim(), now, bountyId);
+    } else {
+      db.prepare(
+        `INSERT INTO contributor_payouts (
+          id, bounty_id, contributor_id, amount_shannons, display_ckb, network,
+          payout_invoice, payment_hash, idempotency_key, status, error_message, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?, 'queued', NULL, ?, ?)`
+      ).run(
+        `pay-${Date.now().toString(36)}`,
+        bountyId,
+        contributorUserId,
+        amountShannons,
+        displayCkb,
+        env.fiberNetwork,
+        payoutInvoice.trim(),
+        idempotencyKey,
+        now,
+        now
+      );
+    }
+
+    recordPaymentEvent({
+      bountyId,
+      direction: "outbound_payout",
+      eventType: "payout_invoice_submitted",
+      referenceId: idempotencyKey,
+      amountShannons,
+      status: "queued",
+      detail: `Contributor @${bounty.contributor!.handle} submitted ${env.fiberNetwork} payout invoice.`,
+    });
+
+    return getContributorPayout(bountyId)!;
+  });
+}
+
+/**
+ * Executes the separate outbound payout to the contributor ONLY AFTER the incoming
+ * hold invoice is confirmed Settled. Uses `idempotency_key` to prevent duplicate payouts.
+ */
+export async function executeContributorPayout(
+  bountyId: string,
+  actorUserId: string,
+  deps: ServiceRuntimeDeps = {}
+): Promise<ContributorPayout> {
+  assertValidId(bountyId, "bountyId");
+  const env = getServerEnv();
+  if (!deps.skipEnvConfigGate && !env.isFiberConfigured) {
+    throw new ServiceError(
+      "FIBER_RPC_URL is not configured on the server.",
+      503,
+      "FIBER_NOT_CONFIGURED"
+    );
+  }
+
+  const bounty = getLiveBountyById(bountyId);
+  if (!bounty) {
+    throw new ServiceError("Bounty not found.", 404, "NOT_FOUND");
+  }
+  assertParticipant(bounty, actorUserId);
+
+  if (!bounty.invoice || !bounty.invoice.settlementObserved) {
+    throw new ServiceError(
+      "Incoming hold invoice must be confirmed settled before executing contributor payout.",
+      409,
+      "INCOMING_NOT_SETTLED"
+    );
+  }
+
+  const payout = getContributorPayout(bountyId);
+  if (!payout || !payout.payoutInvoice) {
+    throw new ServiceError(
+      "Contributor must submit a valid Fiber payout invoice first.",
+      400,
+      "MISSING_PAYOUT_INVOICE"
+    );
+  }
+
+  if (payout.status === "paid") {
+    return payout; // Idempotent return — never double-pay
+  }
+  if (payout.status === "in_flight") {
+    throw new ServiceError(
+      "Outbound payout is already in flight.",
+      409,
+      "PAYOUT_IN_FLIGHT"
+    );
+  }
+
+  const fiberClient = deps.fiberClient ?? fiberRpc;
+  const db = getDb();
+  const now = new Date().toISOString();
+
+  db.prepare(
+    `UPDATE contributor_payouts SET status = 'in_flight', updated_at = ? WHERE bounty_id = ? AND status IN ('queued', 'failed')`
+  ).run(now, bountyId);
+
+  try {
+    const paymentRes = await fiberClient.sendPayment({
+      invoice: payout.payoutInvoice,
+      requestId: payout.idempotencyKey,
+    });
+
+    const finalStatus =
+      paymentRes.status === "Success"
+        ? "paid"
+        : paymentRes.status === "Failed"
+          ? "failed"
+          : "in_flight";
+
+    db.prepare(
+      `UPDATE contributor_payouts
+       SET status = ?, payment_hash = ?, error_message = ?, updated_at = ?
+       WHERE bounty_id = ?`
+    ).run(
+      finalStatus,
+      paymentRes.payment_hash,
+      paymentRes.failed_error ?? null,
+      new Date().toISOString(),
+      bountyId
+    );
+
+    recordPaymentEvent({
+      bountyId,
+      direction: "outbound_payout",
+      eventType:
+        finalStatus === "paid"
+          ? "payout_succeeded"
+          : finalStatus === "failed"
+            ? "payout_failed"
+            : "payout_inflight",
+      referenceId: paymentRes.payment_hash,
+      amountShannons: payout.amountShannons,
+      status: paymentRes.status,
+      detail: `Outbound send_payment status=${paymentRes.status}${fiberClient.isSimulated ? " (SIMULATED)" : ""}.`,
+    });
+
+    if (finalStatus === "paid") {
+      db.prepare(
+        `UPDATE receipts SET payment_state = ? WHERE bounty_id = ?`
+      ).run(
+        `Incoming hold settled & contributor paid (${payout.displayCkb} CKB)${fiberClient.isSimulated ? " [SIMULATED]" : ""}`,
+        bountyId
+      );
+    }
+
+    return getContributorPayout(bountyId)!;
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : "Payout RPC failed";
+    db.prepare(
+      `UPDATE contributor_payouts SET status = 'failed', error_message = ?, updated_at = ? WHERE bounty_id = ?`
+    ).run(msg, new Date().toISOString(), bountyId);
+
+    recordPaymentEvent({
+      bountyId,
+      direction: "outbound_payout",
+      eventType: "payout_failed",
+      referenceId: payout.idempotencyKey,
+      amountShannons: payout.amountShannons,
+      status: "Failed",
+      detail: msg,
+    });
+    throw err;
+  }
 }

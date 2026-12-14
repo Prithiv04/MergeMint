@@ -1,3 +1,5 @@
+import { formatCkbFromShannons } from "@/lib/ckb";
+
 export const DEMO_NOW = "2026-12-14T12:00:00.000Z";
 
 export function formatUsd(cents: number) {
@@ -5,6 +7,20 @@ export function formatUsd(cents: number) {
     style: "currency",
     currency: "USD",
   }).format(cents / 100);
+}
+
+export function formatBountyReward(bounty: {
+  amountShannons?: string;
+  displayCkb?: string;
+  rewardCents: number;
+}) {
+  if (bounty.amountShannons) {
+    return formatCkbFromShannons(bounty.amountShannons);
+  }
+  if (bounty.displayCkb) {
+    return `${bounty.displayCkb} CKB`;
+  }
+  return formatUsd(bounty.rewardCents);
 }
 
 export function formatDate(iso: string) {

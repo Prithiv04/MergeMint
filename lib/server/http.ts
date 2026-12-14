@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { ServiceError } from "@/lib/server/bounty-service";
+import { ServiceError } from "@/lib/server/errors";
 import { FiberRpcError } from "@/lib/server/fiber-rpc";
 import { GitHubIntegrationError } from "@/lib/server/github";
 

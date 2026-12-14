@@ -10,7 +10,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { useDemoStore } from "@/hooks/use-demo-store";
-import { formatUsd } from "@/lib/format";
+import { formatBountyReward } from "@/lib/format";
 import { invoiceStateLabel, nextAction } from "@/lib/status";
 import type { Bounty } from "@/lib/types";
 import { DemoBadge } from "@/components/shared/DemoBadge";
@@ -45,7 +45,7 @@ function ContributionCard({ bounty }: { bounty: Bounty }) {
           <div>
             <div className="text-[11px] text-[#A0ADA6]">Reward</div>
             <div className="mt-0.5 font-mono font-semibold text-[#91E7C0]">
-              {formatUsd(bounty.rewardCents)}
+              {formatBountyReward(bounty)}
             </div>
           </div>
           <div>

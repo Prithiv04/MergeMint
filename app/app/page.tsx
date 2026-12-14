@@ -16,7 +16,12 @@ import {
   WifiOff,
 } from "lucide-react";
 import { useDemoStore } from "@/hooks/use-demo-store";
-import { daysUntil, formatDate, formatUsd } from "@/lib/format";
+import {
+  daysUntil,
+  formatBountyReward,
+  formatDate,
+  formatUsd,
+} from "@/lib/format";
 import { invoiceStateLabel } from "@/lib/status";
 import { DemoBadge } from "@/components/shared/DemoBadge";
 import { StatusBadge } from "@/components/shared/StatusBadge";
@@ -347,7 +352,7 @@ export default function DashboardOverviewPage() {
                             </div>
                           </div>
                           <span className="font-mono font-semibold text-[#91E7C0] shrink-0">
-                            {formatUsd(b.rewardCents)}
+                            {formatBountyReward(b)}
                           </span>
                         </Link>
                       ))}
@@ -408,7 +413,7 @@ export default function DashboardOverviewPage() {
                             {b.repo} #{b.issueNumber}
                           </span>
                           <span className="font-mono text-xs font-semibold text-[#91E7C0]">
-                            {formatUsd(b.rewardCents)}
+                            {formatBountyReward(b)}
                           </span>
                         </div>
                         <div className="mt-1.5 text-sm font-medium text-[#F2F7F3]">
@@ -459,7 +464,7 @@ export default function DashboardOverviewPage() {
                                 {b.repo}
                               </td>
                               <td className="py-3 pr-4 font-mono font-semibold text-[#91E7C0]">
-                                {formatUsd(b.rewardCents)}
+                                {formatBountyReward(b)}
                               </td>
                               <td className="py-3 pr-4 font-mono text-[#A0ADA6]">
                                 {b.contributor

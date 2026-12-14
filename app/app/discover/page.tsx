@@ -4,7 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { ArrowRight, CheckCircle2, Compass, ShieldCheck } from "lucide-react";
 import { useDemoStore } from "@/hooks/use-demo-store";
-import { formatDate, formatUsd } from "@/lib/format";
+import { formatBountyReward, formatDate } from "@/lib/format";
 import { DemoBadge } from "@/components/shared/DemoBadge";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import {
@@ -95,7 +95,7 @@ export default function DiscoverPage() {
               <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[rgba(160,200,180,0.12)] pt-4">
                 <div>
                   <div className="font-mono text-lg font-semibold text-[#91E7C0]">
-                    {formatUsd(b.rewardCents)}
+                    {formatBountyReward(b)}
                   </div>
                   <div className="font-mono text-[11px] text-[#A0ADA6]">
                     Deadline {formatDate(b.deadline)}

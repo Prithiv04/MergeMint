@@ -1,9 +1,12 @@
 import crypto from "crypto";
 import {
+  CKB_TESTNET_CHAIN_HASH,
   FiberRpcError,
   type FiberClient,
   type FiberGetInvoiceResult,
   type FiberInvoiceResult,
+  type FiberNodeInfoResult,
+  type FiberParseInvoiceResult,
   type FiberRpcInvoiceStatus,
   type FiberSendPaymentResult,
 } from "@/lib/server/fiber-rpc";
@@ -18,22 +21,37 @@ interface MockInvoiceEntry {
 }
 
 /**
- * Automated-test-only simulated Fiber client.
- * Every response carries `simulated: true`. Never used as a live RPC fallback.
+ * Automated-test-only simulated Fiber client mirroring official `nervosnetwork/fiber`
+ * JSON-RPC responses (`Open`/`Received`/`Paid`/`Cancelled`/`Expired`, `parse_invoice`,
+ * `get_payment`, `node_info` with `pubkey` + `chain_hash`). Never used in production.
  */
 export class MockFiberClient implements FiberClient {
   readonly isSimulated = true;
   private invoices = new Map<string, MockInvoiceEntry>();
-  private paymentsByRequestId = new Map<string, FiberSendPaymentResult>();
+  private paymentsByHash = new Map<string, FiberSendPaymentResult>();
+  private parsedInvoiceAmounts = new Map<string, string>();
+  public chainHashOverride: string | null = null;
   public failNextSendPayment = false;
+  public failNextSettleInvoice = false;
+  public nextSendPaymentInflight = false;
 
-  async getNodeInfo() {
+  async getNodeInfo(): Promise<FiberNodeInfoResult> {
     return {
-      node_id: "02mockfiber000000000000000000000000000000000000000000000000000000",
+      pubkey:
+        "02mockfiber000000000000000000000000000000000000000000000000000000",
       node_name: "MergeMint-Mock-Testnet-Node (SIMULATED)",
-      version: "0.0.0-mock",
+      version: "0.10.1-mock",
+      chain_hash: this.chainHashOverride ?? CKB_TESTNET_CHAIN_HASH,
+      channel_count: "0x1",
+      pending_channel_count: "0x0",
+      peers_count: "0x1",
+      synced_to_graph: true,
       simulated: true,
     };
+  }
+
+  registerMockPayoutInvoiceAmount(invoiceAddress: string, amountShannons: string) {
+    this.parsedInvoiceAmounts.set(invoiceAddress.trim(), amountShannons);
   }
 
   async createHoldInvoice(input: {
@@ -71,6 +89,36 @@ export class MockFiberClient implements FiberClient {
     };
   }
 
+  async parseInvoice(invoice: string): Promise<FiberParseInvoiceResult> {
+    const lower = invoice.trim().toLowerCase();
+    const currency = lower.startsWith("fibb")
+      ? "Fibb"
+      : lower.startsWith("fibd")
+        ? "Fibd"
+        : "Fibt";
+    const paymentHash = `0x${crypto
+      .createHash("sha256")
+      .update(invoice.trim())
+      .digest("hex")}`;
+    const registeredAmount = this.parsedInvoiceAmounts.get(invoice.trim());
+    const amountHex = registeredAmount
+      ? `0x${BigInt(registeredAmount).toString(16)}`
+      : `0x${BigInt("1000000000").toString(16)}`;
+
+    return {
+      invoice: {
+        currency,
+        amount: amountHex,
+        data: {
+          timestamp: Date.now().toString(),
+          payment_hash: paymentHash,
+          attrs: [],
+        },
+      },
+      simulated: true,
+    };
+  }
+
   simulateIncomingHoldPayment(paymentHash: string) {
     const entry = this.invoices.get(paymentHash);
     if (!entry) throw new FiberRpcError("Mock invoice not found.", "NOT_FOUND");
@@ -81,6 +129,12 @@ export class MockFiberClient implements FiberClient {
       );
     }
     entry.status = "Received";
+  }
+
+  simulateInvoiceExpired(paymentHash: string) {
+    const entry = this.invoices.get(paymentHash);
+    if (!entry) throw new FiberRpcError("Mock invoice not found.", "NOT_FOUND");
+    entry.status = "Expired";
   }
 
   async getInvoice(paymentHash: string): Promise<FiberGetInvoiceResult> {
@@ -104,8 +158,15 @@ export class MockFiberClient implements FiberClient {
   }
 
   async settleInvoice(paymentHash: string, paymentPreimage: string) {
+    if (this.failNextSettleInvoice) {
+      this.failNextSettleInvoice = false;
+      throw new FiberRpcError("Simulated Fiber RPC outage on settle_invoice.", "NETWORK_ERROR");
+    }
     const entry = this.invoices.get(paymentHash);
     if (!entry) throw new FiberRpcError("Mock invoice not found.", "NOT_FOUND");
+    if (entry.status === "Paid") {
+      return {};
+    }
     if (entry.status !== "Received") {
       throw new FiberRpcError(
         `Mock invoice must be Received to settle (got ${entry.status}).`,
@@ -120,47 +181,74 @@ export class MockFiberClient implements FiberClient {
     if (computed !== paymentHash) {
       throw new FiberRpcError("Preimage does not match payment_hash.", "BAD_PREIMAGE");
     }
-    entry.status = "Settled";
-    return { status: "Settled", simulated: true };
+    entry.status = "Paid";
+    return {};
   }
 
-  async cancelInvoice(paymentHash: string) {
+  async cancelInvoice(paymentHash: string): Promise<FiberGetInvoiceResult> {
     const entry = this.invoices.get(paymentHash);
     if (!entry) throw new FiberRpcError("Mock invoice not found.", "NOT_FOUND");
-    if (entry.status === "Settled") {
-      throw new FiberRpcError("Cannot cancel a settled invoice.", "INVALID_STATE");
+    if (entry.status === "Paid") {
+      throw new FiberRpcError("Cannot cancel a paid invoice.", "INVALID_STATE");
     }
     entry.status = "Cancelled";
-    return { status: "Cancelled", simulated: true };
+    return this.getInvoice(paymentHash);
   }
 
-  async sendPayment(input: {
-    invoice: string;
-    requestId: string;
-  }): Promise<FiberSendPaymentResult> {
-    const existing = this.paymentsByRequestId.get(input.requestId);
-    if (existing) return existing;
+  async sendPayment(input: { invoice: string }): Promise<FiberSendPaymentResult> {
+    const parsed = await this.parseInvoice(input.invoice);
+    const paymentHash = parsed.invoice.data.payment_hash;
+
+    const existing = this.paymentsByHash.get(paymentHash);
+    if (existing && existing.status !== "Failed") {
+      return existing;
+    }
 
     if (this.failNextSendPayment) {
       this.failNextSendPayment = false;
       throw new FiberRpcError(
-        "Simulated outbound send_payment failure.",
+        "Simulated route failure (no path found)",
         "RPC_REJECTED"
       );
     }
 
-    const hash = `0x${crypto
-      .createHash("sha256")
-      .update(input.invoice)
-      .digest("hex")}`;
+    if (this.nextSendPaymentInflight) {
+      this.nextSendPaymentInflight = false;
+      const inflight: FiberSendPaymentResult = {
+        payment_hash: paymentHash,
+        status: "Inflight",
+        fee: "0x0",
+        simulated: true,
+      };
+      this.paymentsByHash.set(paymentHash, inflight);
+      return inflight;
+    }
+
     const res: FiberSendPaymentResult = {
-      payment_hash: hash,
+      payment_hash: paymentHash,
       status: "Success",
       fee: "0x0",
-      failed_error: null,
       simulated: true,
     };
-    this.paymentsByRequestId.set(input.requestId, res);
+    this.paymentsByHash.set(paymentHash, res);
     return res;
+  }
+
+  simulatePaymentCompleted(paymentHash: string, outcome: "Success" | "Failed", failedError?: string) {
+    this.paymentsByHash.set(paymentHash, {
+      payment_hash: paymentHash,
+      status: outcome,
+      failed_error: outcome === "Failed" ? failedError ?? "Simulated failure" : null,
+      fee: "0x0",
+      simulated: true,
+    });
+  }
+
+  async getPayment(paymentHash: string): Promise<FiberSendPaymentResult> {
+    const existing = this.paymentsByHash.get(paymentHash);
+    if (!existing) {
+      throw new FiberRpcError("Payment not found.", "RPC_REJECTED");
+    }
+    return existing;
   }
 }

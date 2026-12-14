@@ -1,39 +1,65 @@
 import { getServerEnv, type FiberNetwork } from "@/lib/server/env";
 
+/** Known CKB genesis block hashes used as `chain_hash` in Fiber `node_info`. */
+export const CKB_MAINNET_CHAIN_HASH =
+  "0x92b197aa1fba0f63633922c61c92375c9c074a93e85963554f5499fe1450d0e5";
+export const CKB_TESTNET_CHAIN_HASH =
+  "0x10639e0895502b5688a6be8cf69460d76541bfa4821629d86d62ba0aae3f9606";
+
+/** Verified `CkbInvoiceStatus` wire values from `nervosnetwork/fiber`. */
 export type FiberRpcInvoiceStatus =
   | "Open"
   | "Received"
-  | "Settled"
+  | "Paid"
   | "Cancelled"
   | "Expired";
 
 export type FiberPaymentStatus = "Created" | "Inflight" | "Success" | "Failed";
 
 export interface FiberNodeInfoResult {
+  version?: string;
+  commit_hash?: string;
+  /** Primary identity key field returned by Fiber `node_info`. */
+  pubkey?: string;
+  /** Legacy/fallback alias if returned by older test harnesses. */
   node_id?: string;
   node_name?: string | null;
-  version?: string;
   chain_hash?: string;
+  channel_count?: string;
+  pending_channel_count?: string;
+  peers_count?: string;
+  synced_to_graph?: boolean | null;
   simulated?: boolean;
+}
+
+export interface FiberInvoiceData {
+  timestamp: string;
+  payment_hash: string;
+  attrs?: Array<Record<string, unknown>>;
+}
+
+export interface FiberInvoiceBody {
+  currency: string;
+  amount?: string | null;
+  signature?: string | null;
+  data: FiberInvoiceData;
 }
 
 export interface FiberInvoiceResult {
   invoice_address: string;
-  invoice: {
-    currency: string;
-    amount?: string;
-    data: {
-      timestamp: string;
-      payment_hash: string;
-    };
-  };
+  invoice: FiberInvoiceBody;
+  simulated?: boolean;
+}
+
+export interface FiberParseInvoiceResult {
+  invoice: FiberInvoiceBody;
   simulated?: boolean;
 }
 
 export interface FiberGetInvoiceResult {
   invoice_address: string;
   status: FiberRpcInvoiceStatus;
-  invoice?: FiberInvoiceResult["invoice"];
+  invoice?: FiberInvoiceBody;
   simulated?: boolean;
 }
 
@@ -42,14 +68,9 @@ export interface FiberSendPaymentResult {
   status: FiberPaymentStatus;
   fee?: string;
   failed_error?: string | null;
+  created_at?: string;
+  last_updated_at?: string;
   simulated?: boolean;
-}
-
-export interface FiberParsedInvoice {
-  currency: string;
-  amountHex: string | null;
-  paymentHash: string;
-  network: FiberNetwork;
 }
 
 export interface FiberClient {
@@ -62,18 +83,15 @@ export interface FiberClient {
     expirySeconds: number;
     paymentHash: string;
   }): Promise<FiberInvoiceResult>;
+  parseInvoice(invoice: string): Promise<FiberParseInvoiceResult>;
   getInvoice(paymentHash: string): Promise<FiberGetInvoiceResult>;
   settleInvoice(
     paymentHash: string,
     paymentPreimage: string
-  ): Promise<{ status?: string; simulated?: boolean }>;
-  cancelInvoice(
-    paymentHash: string
-  ): Promise<{ status?: string; simulated?: boolean }>;
-  sendPayment(input: {
-    invoice: string;
-    requestId: string;
-  }): Promise<FiberSendPaymentResult>;
+  ): Promise<Record<string, unknown>>;
+  cancelInvoice(paymentHash: string): Promise<FiberGetInvoiceResult>;
+  sendPayment(input: { invoice: string }): Promise<FiberSendPaymentResult>;
+  getPayment(paymentHash: string): Promise<FiberSendPaymentResult>;
 }
 
 export class FiberRpcError extends Error {
@@ -83,6 +101,51 @@ export class FiberRpcError extends Error {
     this.name = "FiberRpcError";
     this.code = code;
   }
+}
+
+/**
+ * Checks whether an observed Fiber invoice `rpc_status` indicates settled funds.
+ * Real `nervosnetwork/fiber` returns `"Paid"`; `"Settled"` is retained only for
+ * backward compatibility with historical SQLite records.
+ */
+export function isInvoiceSettledRpcStatus(
+  status: string | null | undefined
+): boolean {
+  return status === "Paid" || status === "Settled";
+}
+
+export function assertValidFiberNodeNetwork(
+  info: FiberNodeInfoResult,
+  expectedNetwork: FiberNetwork
+): { pubkey: string; chainHash: string | null } {
+  const pubkey = (info.pubkey || info.node_id || "").trim();
+  if (!pubkey) {
+    throw new FiberRpcError(
+      "Fiber node_info did not return a node pubkey.",
+      "NODE_UNAVAILABLE"
+    );
+  }
+
+  const chainHash = info.chain_hash?.trim().toLowerCase() ?? null;
+  if (chainHash === CKB_MAINNET_CHAIN_HASH) {
+    throw new FiberRpcError(
+      "Refused Fiber mainnet node (Lina chain_hash). Only CKB testnet or devnet is allowed.",
+      "MAINNET_DISALLOWED"
+    );
+  }
+
+  if (
+    expectedNetwork === "testnet" &&
+    chainHash &&
+    chainHash !== CKB_TESTNET_CHAIN_HASH
+  ) {
+    throw new FiberRpcError(
+      `Fiber node chain_hash (${chainHash}) does not match CKB testnet (${CKB_TESTNET_CHAIN_HASH}).`,
+      "NETWORK_MISMATCH"
+    );
+  }
+
+  return { pubkey, chainHash };
 }
 
 export function validateFiberInvoiceFormat(
@@ -106,6 +169,86 @@ export function validateFiberInvoiceFormat(
   return { network: expectedNetwork };
 }
 
+export function assertParsedInvoiceMatchesBounty(
+  parsed: FiberParseInvoiceResult,
+  expectedShannons: string,
+  expectedNetwork: FiberNetwork
+): { paymentHash: string; amountHex: string; currency: string } {
+  const inv = parsed?.invoice;
+  if (!inv || !inv.data?.payment_hash) {
+    throw new FiberRpcError(
+      "Parsed Fiber invoice is missing payment_hash.",
+      "INVALID_INVOICE"
+    );
+  }
+
+  const currencyLower = (inv.currency || "").toLowerCase();
+  if (currencyLower === "fibb") {
+    throw new FiberRpcError(
+      "Mainnet invoices (Fibb) are explicitly disallowed.",
+      "MAINNET_DISALLOWED"
+    );
+  }
+  const expectedCurrency = expectedNetwork === "devnet" ? "fibd" : "fibt";
+  if (currencyLower !== expectedCurrency) {
+    throw new FiberRpcError(
+      `Invoice currency '${inv.currency}' does not match configured network currency '${expectedCurrency}'.`,
+      "NETWORK_MISMATCH"
+    );
+  }
+
+  const attrs = inv.data.attrs ?? [];
+  const hasUdt = attrs.some(
+    (attr) =>
+      attr &&
+      typeof attr === "object" &&
+      ("udt_script" in attr || "udt_type_script" in attr)
+  );
+  if (hasUdt) {
+    throw new FiberRpcError(
+      "UDT invoices are not supported; native CKB invoice is required.",
+      "UDT_UNSUPPORTED"
+    );
+  }
+
+  if (!inv.amount) {
+    throw new FiberRpcError(
+      "Zero-amount or open-amount invoices are disallowed for contributor payouts.",
+      "MISSING_INVOICE_AMOUNT"
+    );
+  }
+
+  const invoiceAmount = BigInt(inv.amount);
+  const bountyAmount = BigInt(expectedShannons);
+  if (invoiceAmount !== bountyAmount) {
+    throw new FiberRpcError(
+      `Invoice amount (${invoiceAmount.toString()} Shannons) does not match bounty reward (${bountyAmount.toString()} Shannons).`,
+      "AMOUNT_MISMATCH"
+    );
+  }
+
+  return {
+    paymentHash: inv.data.payment_hash,
+    amountHex: inv.amount,
+    currency: inv.currency,
+  };
+}
+
+function sanitizePaymentResult(
+  raw: FiberSendPaymentResult & { payment_preimage?: unknown }
+): FiberSendPaymentResult {
+  // Never propagate learned payment_preimage out of the RPC client
+  return {
+    payment_hash: raw.payment_hash,
+    status: raw.status,
+    fee: raw.fee,
+    failed_error: raw.failed_error ?? null,
+    created_at: raw.created_at,
+    last_updated_at: raw.last_updated_at,
+    simulated: raw.simulated,
+  };
+}
+
 async function rpcCall<T>(method: string, params: unknown[]): Promise<T> {
   const { fiberRpcUrl, fiberRpcToken } = getServerEnv();
   if (!fiberRpcUrl) {
@@ -116,7 +259,7 @@ async function rpcCall<T>(method: string, params: unknown[]): Promise<T> {
   }
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 8000);
+  const timer = setTimeout(() => controller.abort(), 10000);
 
   try {
     const headers: Record<string, string> = {
@@ -202,6 +345,10 @@ export const fiberRpc: FiberClient = {
     ]);
   },
 
+  async parseInvoice(invoice) {
+    return rpcCall<FiberParseInvoiceResult>("parse_invoice", [{ invoice }]);
+  },
+
   async getInvoice(paymentHash) {
     return rpcCall<FiberGetInvoiceResult>("get_invoice", [
       { payment_hash: paymentHash },
@@ -209,7 +356,7 @@ export const fiberRpc: FiberClient = {
   },
 
   async settleInvoice(paymentHash, paymentPreimage) {
-    return rpcCall<{ status?: string }>("settle_invoice", [
+    return rpcCall<Record<string, unknown>>("settle_invoice", [
       {
         payment_hash: paymentHash,
         payment_preimage: paymentPreimage,
@@ -218,7 +365,7 @@ export const fiberRpc: FiberClient = {
   },
 
   async cancelInvoice(paymentHash) {
-    return rpcCall<{ status?: string }>("cancel_invoice", [
+    return rpcCall<FiberGetInvoiceResult>("cancel_invoice", [
       { payment_hash: paymentHash },
     ]);
   },
@@ -226,11 +373,16 @@ export const fiberRpc: FiberClient = {
   async sendPayment(input) {
     const { fiberNetwork } = getServerEnv();
     validateFiberInvoiceFormat(input.invoice, fiberNetwork);
-    return rpcCall<FiberSendPaymentResult>("send_payment", [
-      {
-        invoice: input.invoice,
-        request_id: input.requestId,
-      },
-    ]);
+    const raw = await rpcCall<
+      FiberSendPaymentResult & { payment_preimage?: unknown }
+    >("send_payment", [{ invoice: input.invoice }]);
+    return sanitizePaymentResult(raw);
+  },
+
+  async getPayment(paymentHash) {
+    const raw = await rpcCall<
+      FiberSendPaymentResult & { payment_preimage?: unknown }
+    >("get_payment", [{ payment_hash: paymentHash }]);
+    return sanitizePaymentResult(raw);
   },
 };

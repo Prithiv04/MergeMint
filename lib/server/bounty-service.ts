@@ -21,8 +21,11 @@ import {
 import { assertLiveSecuritySecrets, getServerEnv } from "@/lib/server/env";
 import { ServiceError } from "@/lib/server/errors";
 import {
+  assertParsedInvoiceMatchesBounty,
+  assertValidFiberNodeNetwork,
   fiberRpc,
   FiberRpcError,
+  isInvoiceSettledRpcStatus,
   validateFiberInvoiceFormat,
   type FiberClient,
 } from "@/lib/server/fiber-rpc";
@@ -159,12 +162,7 @@ export async function generateHoldInvoiceForBounty(
   const displayCkb = shannonsToCkbString(amountShannons);
 
   const nodeInfo = await fiberClient.getNodeInfo();
-  if (!nodeInfo || (!nodeInfo.node_id && !nodeInfo.version)) {
-    throw new FiberRpcError(
-      "Fiber node_info did not confirm an active node identity.",
-      "NODE_UNAVAILABLE"
-    );
-  }
+  assertValidFiberNodeNetwork(nodeInfo, env.fiberNetwork);
 
   const { preimageHex, paymentHashHex } = generatePreimageAndHash();
   const encryptedPreimage = encryptPreimage(preimageHex);
@@ -604,7 +602,7 @@ export async function syncInvoiceWithClient(
         timeline.reached = Array.from(new Set([...timeline.reached, "funded"]));
         timeline.current = "funded";
       }
-    } else if (rpcInvoice.status === "Settled") {
+    } else if (isInvoiceSettledRpcStatus(rpcInvoice.status)) {
       invState = "illustrative_settled";
       fundingConfirmed = true;
       settlementObserved = true;
@@ -1070,71 +1068,11 @@ export async function verifyLiveBountyContribution(
     nextBountyStatus = outcome === "in_progress" ? "verifying" : "pr_submitted";
   }
 
-  // Attempt incoming hold-invoice settlement ONLY when passedAll + fundingConfirmed + Fiber configured
-  let receiptPaymentState = "Hold retained (settlement not authorized)";
-  if (passedAll) {
-    receiptPaymentState = "Settlement authorized (pending Fiber confirmation)";
-    const canSettleFiber = deps.skipEnvConfigGate
-      ? Boolean(deps.fiberClient)
-      : env.isFiberConfigured;
-
-    if (bounty.invoice && canSettleFiber) {
-      const invSecretRow = db
-        .prepare(
-          "SELECT encrypted_preimage, funding_confirmed FROM fiber_invoices WHERE bounty_id = ?"
-        )
-        .get(bountyId) as
-        | { encrypted_preimage: string; funding_confirmed: number }
-        | undefined;
-
-      if (invSecretRow && invSecretRow.funding_confirmed) {
-        try {
-          const preimage = decryptPreimage(invSecretRow.encrypted_preimage);
-          await fiberClient.settleInvoice(bounty.invoice.paymentHash, preimage);
-          const checkInv = await fiberClient.getInvoice(
-            bounty.invoice.paymentHash
-          );
-          if (checkInv.status === "Settled") {
-            nextBountyStatus = "settled";
-            receiptPaymentState =
-              "Incoming hold invoice settled (contributor payout separate)";
-            timeline.reached = Array.from(
-              new Set([...timeline.reached, "settled"])
-            ) as BountyTimeline["reached"];
-            timeline.current = "settled";
-
-            db.prepare(
-              `UPDATE fiber_invoices
-               SET state = 'illustrative_settled', rpc_status = 'Settled', settlement_observed = 1, note = ?
-               WHERE bounty_id = ?`
-            ).run(
-              `Settled on Fiber node at ${now}${fiberClient.isSimulated ? " (SIMULATED)" : ""}`,
-              bountyId
-            );
-
-            recordPaymentEvent({
-              bountyId,
-              direction: "incoming_hold",
-              eventType: "invoice_settled",
-              referenceId: bounty.invoice.id,
-              amountShannons: bounty.amountShannons ?? null,
-              status: "Settled",
-              detail: `Incoming hold invoice settled via preimage release${fiberClient.isSimulated ? " (SIMULATED)" : ""}.`,
-            });
-          } else {
-            receiptPaymentState = `Settlement authorized (Fiber status: ${checkInv.status})`;
-          }
-        } catch (err) {
-          if (err instanceof FiberRpcError) {
-            receiptPaymentState = `Settlement authorized (Fiber RPC error: ${err.message})`;
-          }
-        }
-      } else {
-        receiptPaymentState =
-          "Settlement authorized (awaiting confirmed incoming hold)";
-      }
-    }
-  }
+  const initialReceiptPaymentState = !passedAll
+    ? "Hold retained (settlement not authorized)"
+    : bounty.invoice?.fundingConfirmed
+      ? "Settlement authorized (awaiting Fiber settlement confirmation)"
+      : "Settlement authorized (awaiting confirmed incoming hold)";
 
   withTransaction((tx) => {
     tx.prepare(
@@ -1190,7 +1128,7 @@ export async function verifyLiveBountyContribution(
         ).run(
           verId,
           outcome,
-          receiptPaymentState,
+          initialReceiptPaymentState,
           bounty.invoice?.id ?? null,
           receiptOutcome,
           now,
@@ -1209,7 +1147,7 @@ export async function verifyLiveBountyContribution(
           bountyId,
           verId,
           outcome,
-          receiptPaymentState,
+          initialReceiptPaymentState,
           bounty.invoice?.id ?? null,
           receiptOutcome,
           now
@@ -1220,11 +1158,20 @@ export async function verifyLiveBountyContribution(
     logActivityEvent({
       category: "verification",
       title: `Verification ${outcome} for PR #${pr.number}`,
-      detail: `${bounty.repo} #${bounty.issueNumber} · ${receiptPaymentState}`,
+      detail: `${bounty.repo} #${bounty.issueNumber} · ${initialReceiptPaymentState}`,
       bountyId,
       statusLabel: outcome,
     });
   });
+
+  if (passedAll) {
+    const canSettleFiber = deps.skipEnvConfigGate
+      ? Boolean(deps.fiberClient)
+      : env.isFiberConfigured;
+    if (bounty.invoice && canSettleFiber) {
+      await settleVerifiedHoldInvoiceInternal(bountyId, fiberClient);
+    }
+  }
 
   const updated = getLiveBountyById(bountyId)!;
   const verification: VerificationRecord = {
@@ -1248,6 +1195,221 @@ export async function verifyLiveBountyContribution(
   return { bounty: updated, verification };
 }
 
+/**
+ * Shared hold-invoice settlement routine. Invoked ONLY after verification has
+ * recorded `settlement = 'authorized'`. Safe to call repeatedly for recovery.
+ */
+export async function settleVerifiedHoldInvoiceInternal(
+  bountyId: string,
+  fiberClient: FiberClient
+): Promise<{
+  bounty: Bounty;
+  settled: boolean;
+  rpcStatus: string | null;
+  error?: string;
+}> {
+  const db = getDb();
+  const env = getServerEnv();
+  const bounty = getLiveBountyById(bountyId);
+  if (!bounty || !bounty.invoice) {
+    throw new ServiceError("Bounty hold invoice not found.", 404, "NOT_FOUND");
+  }
+  if (bounty.invoice.settlementObserved || bounty.status === "settled") {
+    return {
+      bounty,
+      settled: true,
+      rpcStatus: bounty.invoice.rpcStatus ?? "Paid",
+    };
+  }
+  if (!bounty.timeline.reached.includes("settlement_authorized")) {
+    throw new ServiceError(
+      "Hold invoice cannot be settled until GitHub verification authorizes settlement.",
+      409,
+      "SETTLEMENT_NOT_AUTHORIZED"
+    );
+  }
+  if (!bounty.invoice.fundingConfirmed) {
+    return {
+      bounty,
+      settled: false,
+      rpcStatus: bounty.invoice.rpcStatus ?? "Open",
+      error: "Incoming hold invoice is not confirmed Received yet.",
+    };
+  }
+
+  const invSecretRow = db
+    .prepare("SELECT encrypted_preimage FROM fiber_invoices WHERE bounty_id = ?")
+    .get(bountyId) as { encrypted_preimage: string } | undefined;
+  if (!invSecretRow) {
+    throw new ServiceError("Missing encrypted preimage custody record.", 500, "INTERNAL_ERROR");
+  }
+
+  const now = new Date().toISOString();
+  try {
+    const nodeInfo = await fiberClient.getNodeInfo();
+    assertValidFiberNodeNetwork(nodeInfo, env.fiberNetwork);
+
+    let checkInv = await fiberClient.getInvoice(bounty.invoice.paymentHash);
+    if (!isInvoiceSettledRpcStatus(checkInv.status)) {
+      if (checkInv.status !== "Received") {
+        await syncInvoiceWithClient(bountyId, fiberClient, { recordUnchanged: true });
+        return {
+          bounty: getLiveBountyById(bountyId)!,
+          settled: false,
+          rpcStatus: checkInv.status,
+          error: `Invoice status on Fiber is '${checkInv.status}', expected 'Received'.`,
+        };
+      }
+
+      const preimage = decryptPreimage(invSecretRow.encrypted_preimage);
+      try {
+        await fiberClient.settleInvoice(bounty.invoice.paymentHash, preimage);
+      } catch (err) {
+        if (
+          !(
+            err instanceof FiberRpcError &&
+            err.message.toLowerCase().includes("alreadypaid")
+          )
+        ) {
+          throw err;
+        }
+      }
+      checkInv = await fiberClient.getInvoice(bounty.invoice.paymentHash);
+    }
+
+    if (isInvoiceSettledRpcStatus(checkInv.status)) {
+      const settledBounty = withTransaction((tx) => {
+        const fresh = getLiveBountyById(bountyId)!;
+        const timeline: BountyTimeline = {
+          ...fresh.timeline,
+          reached: Array.from(
+            new Set([...fresh.timeline.reached, "settled"])
+          ) as BountyTimeline["reached"],
+          current: "settled",
+        };
+        if (fresh.status !== "settled") {
+          assertBountyTransition(fresh.status, "settled");
+        }
+
+        tx.prepare(
+          `UPDATE fiber_invoices
+           SET state = 'illustrative_settled', rpc_status = ?, funding_confirmed = 1, settlement_observed = 1, note = ?
+           WHERE bounty_id = ?`
+        ).run(
+          checkInv.status,
+          `Settled on Fiber node (status=${checkInv.status}) at ${now}${fiberClient.isSimulated ? " (SIMULATED)" : ""}`,
+          bountyId
+        );
+
+        tx.prepare(
+          `UPDATE bounties SET status = 'settled', timeline_json = ?, updated_at = ? WHERE id = ?`
+        ).run(JSON.stringify(timeline), now, bountyId);
+
+        tx.prepare(
+          `UPDATE receipts SET payment_state = ? WHERE bounty_id = ?`
+        ).run(
+          `Incoming hold invoice settled (${checkInv.status}; contributor payout separate)`,
+          bountyId
+        );
+
+        recordPaymentEvent({
+          bountyId,
+          direction: "incoming_hold",
+          eventType: "invoice_settled",
+          referenceId: fresh.invoice!.id,
+          amountShannons: fresh.amountShannons ?? null,
+          status: checkInv.status,
+          detail: `Incoming hold invoice settled via preimage release (status=${checkInv.status})${fiberClient.isSimulated ? " (SIMULATED)" : ""}.`,
+        });
+
+        logActivityEvent({
+          category: "payment",
+          title: `Hold invoice settled for #${fresh.issueNumber}`,
+          detail: `${fresh.repo} · Fiber status=${checkInv.status}${fiberClient.isSimulated ? " (SIMULATED)" : ""}.`,
+          bountyId,
+          statusLabel: "Settled",
+        });
+
+        return getLiveBountyById(bountyId)!;
+      });
+
+      return {
+        bounty: settledBounty,
+        settled: true,
+        rpcStatus: checkInv.status,
+      };
+    }
+
+    withTransaction(() => {
+      recordPaymentEvent({
+        bountyId,
+        direction: "incoming_hold",
+        eventType: "invoice_settle_pending",
+        referenceId: bounty.invoice!.id,
+        amountShannons: bounty.amountShannons ?? null,
+        status: checkInv.status,
+        detail: `settle_invoice invoked; awaiting final Paid status (current=${checkInv.status}).`,
+      });
+    });
+
+    return {
+      bounty: getLiveBountyById(bountyId)!,
+      settled: false,
+      rpcStatus: checkInv.status,
+      error: `Fiber invoice still reports '${checkInv.status}' after settle_invoice.`,
+    };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : "Fiber settle_invoice failed";
+    withTransaction(() => {
+      recordPaymentEvent({
+        bountyId,
+        direction: "incoming_hold",
+        eventType: "invoice_settle_failed",
+        referenceId: bounty.invoice!.id,
+        amountShannons: bounty.amountShannons ?? null,
+        status: err instanceof FiberRpcError ? err.code : "ERROR",
+        detail: msg,
+      });
+    });
+    return {
+      bounty: getLiveBountyById(bountyId)!,
+      settled: false,
+      rpcStatus: bounty.invoice.rpcStatus ?? null,
+      error: msg,
+    };
+  }
+}
+
+export async function settleLiveHoldInvoice(
+  bountyId: string,
+  actorUserId: string,
+  deps: ServiceRuntimeDeps = {}
+): Promise<Bounty> {
+  assertValidId(bountyId, "bountyId");
+  const env = getServerEnv();
+  if (!deps.skipEnvConfigGate && !env.isFiberConfigured) {
+    throw new ServiceError(
+      "FIBER_RPC_URL is not configured on the server.",
+      503,
+      "FIBER_NOT_CONFIGURED"
+    );
+  }
+  const bounty = getLiveBountyById(bountyId);
+  if (!bounty) {
+    throw new ServiceError("Bounty not found.", 404, "NOT_FOUND");
+  }
+  assertParticipant(bounty, actorUserId);
+
+  const res = await settleVerifiedHoldInvoiceInternal(
+    bountyId,
+    deps.fiberClient ?? fiberRpc
+  );
+  if (!res.settled && res.error) {
+    throw new ServiceError(res.error, 409, "SETTLE_NOT_CONFIRMED");
+  }
+  return res.bounty;
+}
+
 export async function cancelLiveBountyInvoice(
   bountyId: string,
   actorUserId: string,
@@ -1263,7 +1425,7 @@ export async function cancelLiveBountyInvoice(
   if (!bounty.invoice) {
     throw new ServiceError("Bounty has no invoice to cancel.", 400, "NO_INVOICE");
   }
-  if (bounty.status === "settled") {
+  if (bounty.status === "settled" || bounty.invoice.settlementObserved) {
     throw new ServiceError(
       "Cannot cancel a bounty whose hold invoice is already settled.",
       409,
@@ -1272,6 +1434,16 @@ export async function cancelLiveBountyInvoice(
   }
 
   const fiberClient = deps.fiberClient ?? fiberRpc;
+  const beforeCheck = await fiberClient.getInvoice(bounty.invoice.paymentHash);
+  if (isInvoiceSettledRpcStatus(beforeCheck.status)) {
+    await syncInvoiceWithClient(bountyId, fiberClient, { recordUnchanged: true });
+    throw new ServiceError(
+      "Incoming hold invoice is already Paid on Fiber and cannot be cancelled.",
+      409,
+      "INVALID_TRANSITION"
+    );
+  }
+
   await fiberClient.cancelInvoice(bounty.invoice.paymentHash);
   const check = await fiberClient.getInvoice(bounty.invoice.paymentHash);
 
@@ -1287,7 +1459,7 @@ export async function cancelLiveBountyInvoice(
       ...bounty.timeline,
       terminal: confirmedCancelled ? "cancelled" : "cancellation_pending",
       terminalNote: confirmedCancelled
-        ? "Invoice cancellation confirmed by Fiber node."
+        ? "Invoice cancellation confirmed by Fiber node (`Cancelled`). Pending TLCs release according to channel state."
         : `Cancellation requested (Fiber status: ${check.status}).`,
     };
 
@@ -1343,7 +1515,8 @@ export async function cancelLiveBountyInvoice(
 export async function submitContributorPayoutInvoice(
   bountyId: string,
   contributorUserId: string,
-  payoutInvoice: string
+  payoutInvoice: string,
+  deps: ServiceRuntimeDeps = {}
 ): Promise<ContributorPayout> {
   assertValidId(bountyId, "bountyId");
   const bounty = getLiveBountyById(bountyId);
@@ -1373,6 +1546,21 @@ export async function submitContributorPayoutInvoice(
   const env = getServerEnv();
   validateFiberInvoiceFormat(payoutInvoice, env.fiberNetwork);
 
+  let parsedPaymentHash: string | null = null;
+  const canParseWithFiber = deps.skipEnvConfigGate
+    ? Boolean(deps.fiberClient)
+    : env.isFiberConfigured;
+  if (canParseWithFiber) {
+    const fiberClient = deps.fiberClient ?? fiberRpc;
+    const parsed = await fiberClient.parseInvoice(payoutInvoice.trim());
+    const verified = assertParsedInvoiceMatchesBounty(
+      parsed,
+      amountShannons,
+      env.fiberNetwork
+    );
+    parsedPaymentHash = verified.paymentHash;
+  }
+
   const now = new Date().toISOString();
   const idempotencyKey = `payout-${bountyId}`;
 
@@ -1389,15 +1577,15 @@ export async function submitContributorPayoutInvoice(
     if (existing) {
       db.prepare(
         `UPDATE contributor_payouts
-         SET payout_invoice = ?, status = 'queued', error_message = NULL, updated_at = ?
+         SET payout_invoice = ?, payment_hash = ?, status = 'queued', error_message = NULL, updated_at = ?
          WHERE bounty_id = ?`
-      ).run(payoutInvoice.trim(), now, bountyId);
+      ).run(payoutInvoice.trim(), parsedPaymentHash, now, bountyId);
     } else {
       db.prepare(
         `INSERT INTO contributor_payouts (
           id, bounty_id, contributor_id, amount_shannons, display_ckb, network,
           payout_invoice, payment_hash, idempotency_key, status, error_message, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?, 'queued', NULL, ?, ?)`
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'queued', NULL, ?, ?)`
       ).run(
         `pay-${Date.now().toString(36)}`,
         bountyId,
@@ -1406,6 +1594,7 @@ export async function submitContributorPayoutInvoice(
         displayCkb,
         env.fiberNetwork,
         payoutInvoice.trim(),
+        parsedPaymentHash,
         idempotencyKey,
         now,
         now
@@ -1416,7 +1605,7 @@ export async function submitContributorPayoutInvoice(
       bountyId,
       direction: "outbound_payout",
       eventType: "payout_invoice_submitted",
-      referenceId: idempotencyKey,
+      referenceId: parsedPaymentHash ?? idempotencyKey,
       amountShannons,
       status: "queued",
       detail: `Contributor @${bounty.contributor!.handle} submitted ${env.fiberNetwork} payout invoice.`,
@@ -1426,9 +1615,76 @@ export async function submitContributorPayoutInvoice(
   });
 }
 
+export async function reconcileContributorPayoutWithFiber(
+  bountyId: string,
+  fiberClient: FiberClient
+): Promise<ContributorPayout | null> {
+  const payout = getContributorPayout(bountyId);
+  if (!payout || payout.status !== "in_flight" || !payout.paymentHash) {
+    return payout;
+  }
+
+  let statusRes: Awaited<ReturnType<FiberClient["getPayment"]>>;
+  try {
+    statusRes = await fiberClient.getPayment(payout.paymentHash);
+  } catch (err) {
+    if (err instanceof FiberRpcError && err.code === "RPC_REJECTED") {
+      return payout;
+    }
+    throw err;
+  }
+
+  if (statusRes.status === "Inflight" || statusRes.status === "Created") {
+    return payout;
+  }
+
+  const finalStatus = statusRes.status === "Success" ? "paid" : "failed";
+  const now = new Date().toISOString();
+
+  return withTransaction((db) => {
+    const fresh = getContributorPayout(bountyId);
+    if (!fresh || fresh.status === "paid") {
+      return fresh;
+    }
+
+    db.prepare(
+      `UPDATE contributor_payouts
+       SET status = ?, payment_hash = ?, error_message = ?, updated_at = ?
+       WHERE bounty_id = ? AND status != 'paid'`
+    ).run(
+      finalStatus,
+      statusRes.payment_hash || fresh.paymentHash,
+      statusRes.failed_error ?? null,
+      now,
+      bountyId
+    );
+
+    recordPaymentEvent({
+      bountyId,
+      direction: "outbound_payout",
+      eventType: finalStatus === "paid" ? "payout_succeeded" : "payout_failed",
+      referenceId: statusRes.payment_hash || fresh.paymentHash!,
+      amountShannons: fresh.amountShannons,
+      status: statusRes.status,
+      detail: `Reconciled outbound payout via get_payment: status=${statusRes.status}${fiberClient.isSimulated ? " (SIMULATED)" : ""}.`,
+    });
+
+    if (finalStatus === "paid") {
+      db.prepare(`UPDATE receipts SET payment_state = ? WHERE bounty_id = ?`).run(
+        `Incoming hold settled & contributor paid (${fresh.displayCkb} CKB)${fiberClient.isSimulated ? " [SIMULATED]" : ""}`,
+        bountyId
+      );
+    }
+
+    return getContributorPayout(bountyId);
+  });
+}
+
 /**
  * Executes the separate outbound payout to the contributor ONLY AFTER the incoming
- * hold invoice is confirmed Settled. Uses `idempotency_key` to prevent duplicate payouts.
+ * hold invoice is confirmed settled. Verifies network + invoice amount via `parse_invoice`,
+ * persists `payment_hash` before sending, and reconciles via `get_payment` to prevent
+ * duplicate payouts across retries or restarts.
  */
 export async function executeContributorPayout(
   bountyId: string,
@@ -1467,7 +1723,7 @@ export async function executeContributorPayout(
     );
   }
 
-  const payout = getContributorPayout(bountyId);
+  let payout = getContributorPayout(bountyId);
   if (!payout || !payout.payoutInvoice) {
     throw new ServiceError(
       "Contributor must submit a valid Fiber payout invoice first.",
@@ -1475,11 +1731,53 @@ export async function executeContributorPayout(
       "MISSING_PAYOUT_INVOICE"
     );
   }
+  const payoutInvoiceStr = payout.payoutInvoice;
 
   if (payout.status === "paid") {
-    return payout; // Idempotent return — never double-pay
+    return payout;
   }
+
+  const fiberClient = deps.fiberClient ?? fiberRpc;
+
   if (payout.status === "in_flight") {
+    payout = (await reconcileContributorPayoutWithFiber(bountyId, fiberClient)) ?? payout;
+    if (payout.status === "paid") {
+      return payout;
+    }
+    if (payout.status === "in_flight") {
+      throw new ServiceError(
+        "Outbound payout is already in flight on the Fiber network.",
+        409,
+        "PAYOUT_IN_FLIGHT"
+      );
+    }
+  }
+
+  const nodeInfo = await fiberClient.getNodeInfo();
+  assertValidFiberNodeNetwork(nodeInfo, env.fiberNetwork);
+
+  const parsedInvoice = await fiberClient.parseInvoice(payoutInvoiceStr);
+  const verifiedInv = assertParsedInvoiceMatchesBounty(
+    parsedInvoice,
+    payout.amountShannons,
+    env.fiberNetwork
+  );
+
+  const now = new Date().toISOString();
+  const locked = withTransaction((db) => {
+    const res = db
+      .prepare(
+        `UPDATE contributor_payouts
+         SET status = 'in_flight', payment_hash = ?, error_message = NULL, updated_at = ?
+         WHERE bounty_id = ? AND status IN ('queued', 'failed')`
+      )
+      .run(verifiedInv.paymentHash, now, bountyId);
+    return Number(res.changes) === 1;
+  });
+
+  if (!locked) {
+    const current = getContributorPayout(bountyId)!;
+    if (current.status === "paid") return current;
     throw new ServiceError(
       "Outbound payout is already in flight.",
       409,
@@ -1487,19 +1785,21 @@ export async function executeContributorPayout(
     );
   }
 
-  const fiberClient = deps.fiberClient ?? fiberRpc;
-  const db = getDb();
-  const now = new Date().toISOString();
-
-  db.prepare(
-    `UPDATE contributor_payouts SET status = 'in_flight', updated_at = ? WHERE bounty_id = ? AND status IN ('queued', 'failed')`
-  ).run(now, bountyId);
-
   try {
-    const paymentRes = await fiberClient.sendPayment({
-      invoice: payout.payoutInvoice,
-      requestId: payout.idempotencyKey,
-    });
+    let existingSession: Awaited<ReturnType<FiberClient["getPayment"]>> | null =
+      null;
+    try {
+      existingSession = await fiberClient.getPayment(verifiedInv.paymentHash);
+    } catch {
+      existingSession = null;
+    }
+
+    const paymentRes =
+      existingSession && existingSession.status !== "Failed"
+        ? existingSession
+        : await fiberClient.sendPayment({
+            invoice: payoutInvoiceStr,
+          });
 
     const finalStatus =
       paymentRes.status === "Success"
@@ -1508,57 +1808,61 @@ export async function executeContributorPayout(
           ? "failed"
           : "in_flight";
 
-    db.prepare(
-      `UPDATE contributor_payouts
-       SET status = ?, payment_hash = ?, error_message = ?, updated_at = ?
-       WHERE bounty_id = ?`
-    ).run(
-      finalStatus,
-      paymentRes.payment_hash,
-      paymentRes.failed_error ?? null,
-      new Date().toISOString(),
-      bountyId
-    );
-
-    recordPaymentEvent({
-      bountyId,
-      direction: "outbound_payout",
-      eventType:
-        finalStatus === "paid"
-          ? "payout_succeeded"
-          : finalStatus === "failed"
-            ? "payout_failed"
-            : "payout_inflight",
-      referenceId: paymentRes.payment_hash,
-      amountShannons: payout.amountShannons,
-      status: paymentRes.status,
-      detail: `Outbound send_payment status=${paymentRes.status}${fiberClient.isSimulated ? " (SIMULATED)" : ""}.`,
-    });
-
-    if (finalStatus === "paid") {
+    withTransaction((db) => {
       db.prepare(
-        `UPDATE receipts SET payment_state = ? WHERE bounty_id = ?`
+        `UPDATE contributor_payouts
+         SET status = ?, payment_hash = ?, error_message = ?, updated_at = ?
+         WHERE bounty_id = ?`
       ).run(
-        `Incoming hold settled & contributor paid (${payout.displayCkb} CKB)${fiberClient.isSimulated ? " [SIMULATED]" : ""}`,
+        finalStatus,
+        paymentRes.payment_hash || verifiedInv.paymentHash,
+        paymentRes.failed_error ?? null,
+        new Date().toISOString(),
         bountyId
       );
-    }
+
+      recordPaymentEvent({
+        bountyId,
+        direction: "outbound_payout",
+        eventType:
+          finalStatus === "paid"
+            ? "payout_succeeded"
+            : finalStatus === "failed"
+              ? "payout_failed"
+              : "payout_inflight",
+        referenceId: paymentRes.payment_hash || verifiedInv.paymentHash,
+        amountShannons: payout!.amountShannons,
+        status: paymentRes.status,
+        detail: `Outbound send_payment status=${paymentRes.status}${paymentRes.failed_error ? ` (${paymentRes.failed_error})` : ""}${fiberClient.isSimulated ? " (SIMULATED)" : ""}.`,
+      });
+
+      if (finalStatus === "paid") {
+        db.prepare(
+          `UPDATE receipts SET payment_state = ? WHERE bounty_id = ?`
+        ).run(
+          `Incoming hold settled & contributor paid (${payout!.displayCkb} CKB)${fiberClient.isSimulated ? " [SIMULATED]" : ""}`,
+          bountyId
+        );
+      }
+    });
 
     return getContributorPayout(bountyId)!;
   } catch (err) {
     const msg = err instanceof Error ? err.message : "Payout RPC failed";
-    db.prepare(
-      `UPDATE contributor_payouts SET status = 'failed', error_message = ?, updated_at = ? WHERE bounty_id = ?`
-    ).run(msg, new Date().toISOString(), bountyId);
+    withTransaction((db) => {
+      db.prepare(
+        `UPDATE contributor_payouts SET status = 'failed', error_message = ?, updated_at = ? WHERE bounty_id = ? AND status != 'paid'`
+      ).run(msg, new Date().toISOString(), bountyId);
 
-    recordPaymentEvent({
-      bountyId,
-      direction: "outbound_payout",
-      eventType: "payout_failed",
-      referenceId: payout.idempotencyKey,
-      amountShannons: payout.amountShannons,
-      status: "Failed",
-      detail: msg,
+      recordPaymentEvent({
+        bountyId,
+        direction: "outbound_payout",
+        eventType: "payout_failed",
+        referenceId: verifiedInv.paymentHash,
+        amountShannons: payout!.amountShannons,
+        status: "Failed",
+        detail: msg,
+      });
     });
     throw err;
   }

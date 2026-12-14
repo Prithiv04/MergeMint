@@ -17,6 +17,15 @@ import {
 import { closeDbForTests, getDb, getLiveBountyById, listLiveBounties, listPaymentEvents } from "@/lib/server/db";
 import { MockFiberClient } from "@/lib/server/fiber-mock";
 import {
+  assertParsedInvoiceMatchesBounty,
+  assertValidFiberNodeNetwork,
+  CKB_MAINNET_CHAIN_HASH,
+  CKB_TESTNET_CHAIN_HASH,
+  fiberRpc,
+  FiberRpcError,
+} from "@/lib/server/fiber-rpc";
+import { cancelLiveBountyInvoice } from "@/lib/server/bounty-service";
+import {
   assertUserCanMaintainRepo,
   buildGitHubOAuthUrl,
   fetchAccessibleRepos,
@@ -56,12 +65,12 @@ function makeStaticGitHubProvider(): GitHubVerificationProvider {
     async getPullRequest(_repo, prNumber) {
       return {
         number: prNumber,
-        title: "Fix issue #12",
-        body: "Closes #12",
+        title: `Fix issue #${prNumber}`,
+        body: `Closes #${prNumber}`,
         state: "closed",
         merged: true,
         merge_commit_sha: "merge111",
-        html_url: "https://github.com/acme/repo/pull/12",
+        html_url: `https://github.com/acme/repo/pull/${prNumber}`,
         user: { login: "sokafor", id: 2 },
         base: { ref: "main", sha: "base000" },
         head: { ref: "fix", sha: "head222" },
@@ -364,10 +373,15 @@ describe("Contributor payout authorization and separation", () => {
     });
     await claimLiveBounty(bounty.id, CONTRIBUTOR);
 
+    mockFiber.registerMockPayoutInvoiceAmount(
+      "fibt1contributor0000000000000000000000000000000000",
+      "500000000"
+    );
     await submitContributorPayoutInvoice(
       bounty.id,
       CONTRIBUTOR.id,
-      "fibt1contributor0000000000000000000000000000000000"
+      "fibt1contributor0000000000000000000000000000000000",
+      { fiberClient: mockFiber, skipEnvConfigGate: true }
     );
 
     // Maintainer cannot initiate payout before verification + hold settlement
@@ -557,5 +571,208 @@ describe("Background reconciliation and CRON_SECRET security", () => {
     assert.equal(noRpcSummary.fiberConfigured, false);
     assert.equal(expiredB3.status, "expired");
     assert.equal(expiredB3.terminalConfirmed, false);
+  });
+});
+
+describe("Fiber RPC testnet protocol compatibility and crash recovery", () => {
+  it("validates official JSON-RPC wire methods, rejects mainnet chain_hash, and strips preimages", async () => {
+    process.env.FIBER_RPC_URL = "http://127.0.0.1:18227";
+    process.env.FIBER_NETWORK = "testnet";
+    const calls: Array<{ method: string; params: unknown[] }> = [];
+
+    globalThis.fetch = (async (_url: RequestInfo | URL, init?: RequestInit) => {
+      const payload = JSON.parse(String(init?.body ?? "{}")) as {
+        id: number;
+        method: string;
+        params: unknown[];
+      };
+      calls.push({ method: payload.method, params: payload.params });
+
+      if (payload.method === "node_info") {
+        return new Response(
+          JSON.stringify({
+            jsonrpc: "2.0",
+            id: payload.id,
+            result: {
+              pubkey: "02realtestnetpubkey0000000000000000000000000000000000000000000000",
+              chain_hash: CKB_TESTNET_CHAIN_HASH,
+              version: "0.10.1",
+            },
+          }),
+          { status: 200 }
+        );
+      }
+
+      if (payload.method === "send_payment") {
+        return new Response(
+          JSON.stringify({
+            jsonrpc: "2.0",
+            id: payload.id,
+            result: {
+              payment_hash: "0xabc123",
+              payment_preimage: "0xsecretpreimageshouldbestripped",
+              status: "Success",
+              fee: "0x1",
+            },
+          }),
+          { status: 200 }
+        );
+      }
+
+      return new Response("RPC unavailable", { status: 503 });
+    }) as typeof fetch;
+
+    const info = await fiberRpc.getNodeInfo();
+    const verified = assertValidFiberNodeNetwork(info, "testnet");
+    assert.equal(verified.chainHash, CKB_TESTNET_CHAIN_HASH);
+
+    assert.throws(
+      () =>
+        assertValidFiberNodeNetwork(
+          { pubkey: "02abc", chain_hash: CKB_MAINNET_CHAIN_HASH },
+          "testnet"
+        ),
+      (err: unknown) => err instanceof FiberRpcError && err.code === "MAINNET_DISALLOWED"
+    );
+
+    const payRes = await fiberRpc.sendPayment({
+      invoice: "fibt1validpayoutinvoice00000000000000000000000000000",
+    });
+    assert.equal(payRes.status, "Success");
+    assert.equal("payment_preimage" in payRes, false);
+    assert.deepEqual(calls.find((c) => c.method === "send_payment")?.params, [
+      { invoice: "fibt1validpayoutinvoice00000000000000000000000000000" },
+    ]);
+
+    // RPC connection outage surfaces FiberRpcError cleanly
+    await assert.rejects(
+      () => fiberRpc.getPayment("0xabc123"),
+      (err: unknown) => err instanceof FiberRpcError && err.code === "HTTP_ERROR"
+    );
+  });
+
+  it("rejects mismatched payout invoice amounts, recovers pending settlements & inflight payouts, and blocks cancelling Paid invoices", async () => {
+    const mockFiber = new MockFiberClient();
+    const gh = makeStaticGitHubProvider();
+    const future = new Date(Date.now() + 86400_000).toISOString();
+
+    const bounty = await createLiveBounty(
+      {
+        repo: "acme/mergemint",
+        issueNumber: 55,
+        issueTitle: "Recovery & mismatch verification",
+        issueBody: "Details",
+        amountCkb: "10",
+        deadline: future,
+        requireMerge: true,
+        requiredChecks: ["ci/unit"],
+        protectedPaths: ["spec.ts"],
+        snapshotNote: "Pin",
+        maintainerNotes: "None",
+        mode: "awaiting_funding",
+        maintainer: MAINTAINER,
+      },
+      { fiberClient: mockFiber, githubProvider: gh, skipEnvConfigGate: true }
+    );
+
+    mockFiber.simulateIncomingHoldPayment(bounty.invoice!.paymentHash);
+    await syncLiveInvoice(bounty.id, MAINTAINER.id, {
+      fiberClient: mockFiber,
+      skipEnvConfigGate: true,
+    });
+    await claimLiveBounty(bounty.id, CONTRIBUTOR);
+
+    // Mismatched invoice amount must be rejected by parse_invoice validation
+    const wrongAmountInvoice = "fibt1wrongamount0000000000000000000000000000000000";
+    mockFiber.registerMockPayoutInvoiceAmount(wrongAmountInvoice, "500000000");
+    await assert.rejects(
+      () =>
+        submitContributorPayoutInvoice(bounty.id, CONTRIBUTOR.id, wrongAmountInvoice, {
+          fiberClient: mockFiber,
+          skipEnvConfigGate: true,
+        }),
+      (err: unknown) => err instanceof FiberRpcError && err.code === "AMOUNT_MISMATCH"
+    );
+    assert.throws(
+      () =>
+        assertParsedInvoiceMatchesBounty(
+          {
+            invoice: {
+              currency: "Fibt",
+              amount: "0x1",
+              data: {
+                timestamp: "1",
+                payment_hash: "0x1111",
+                attrs: [{ udt_script: {} }],
+              },
+            },
+          },
+          "1",
+          "testnet"
+        ),
+      (err: unknown) => err instanceof FiberRpcError && err.code === "UDT_UNSUPPORTED"
+    );
+
+    // Simulate temporary settle_invoice outage -> preserves ready_for_settlement cleanly
+    mockFiber.failNextSettleInvoice = true;
+    await verifyLiveBountyContribution(
+      bounty.id,
+      { trustedWebhook: true, prNumberOverride: 55 },
+      { fiberClient: mockFiber, githubProvider: gh, skipEnvConfigGate: true }
+    );
+    const pendingSettle = getLiveBountyById(bounty.id)!;
+    assert.equal(pendingSettle.status, "ready_for_settlement");
+    assert.equal(pendingSettle.invoice!.settlementObserved, false);
+
+    // Background reconcile recovers pending settlement automatically -> Paid/settled
+    const rec1 = await reconcilePendingBountiesAndInvoices({ fiberClient: mockFiber });
+    assert.equal(rec1.settlementsCompleted, 1);
+    const settled = getLiveBountyById(bounty.id)!;
+    assert.equal(settled.status, "settled");
+    assert.equal(settled.invoice!.rpcStatus, "Paid");
+
+    // Cancelling a Paid invoice is rejected even if local check ran late
+    getDb()
+      .prepare("UPDATE bounties SET status = 'ready_for_settlement' WHERE id = ?")
+      .run(bounty.id);
+    getDb()
+      .prepare("UPDATE fiber_invoices SET settlement_observed = 0 WHERE bounty_id = ?")
+      .run(bounty.id);
+    await assert.rejects(
+      () =>
+        cancelLiveBountyInvoice(bounty.id, MAINTAINER.id, {
+          fiberClient: mockFiber,
+          skipEnvConfigGate: true,
+        }),
+      (err: unknown) => err instanceof ServiceError && err.status === 409
+    );
+    assert.equal(getLiveBountyById(bounty.id)!.status, "settled");
+
+    // Outbound in_flight payout is recovered via get_payment without duplicate send_payment
+    const goodInvoice = "fibt1goodamount10ckb0000000000000000000000000000000";
+    mockFiber.registerMockPayoutInvoiceAmount(goodInvoice, "1000000000");
+    await submitContributorPayoutInvoice(bounty.id, CONTRIBUTOR.id, goodInvoice, {
+      fiberClient: mockFiber,
+      skipEnvConfigGate: true,
+    });
+
+    mockFiber.nextSendPaymentInflight = true;
+    const inflightPayout = await executeContributorPayout(bounty.id, MAINTAINER.id, {
+      fiberClient: mockFiber,
+      skipEnvConfigGate: true,
+    });
+    assert.equal(inflightPayout.status, "in_flight");
+    assert.ok(inflightPayout.paymentHash);
+
+    mockFiber.simulatePaymentCompleted(inflightPayout.paymentHash!, "Success");
+    const rec2 = await reconcilePendingBountiesAndInvoices({ fiberClient: mockFiber });
+    assert.equal(rec2.payoutsReconciled, 1);
+
+    const idempotentAgain = await executeContributorPayout(bounty.id, MAINTAINER.id, {
+      fiberClient: mockFiber,
+      skipEnvConfigGate: true,
+    });
+    assert.equal(idempotentAgain.status, "paid");
+    assert.equal(idempotentAgain.paymentHash, inflightPayout.paymentHash);
   });
 });

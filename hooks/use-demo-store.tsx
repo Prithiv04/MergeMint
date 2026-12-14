@@ -296,7 +296,6 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
       }
     }, 0);
     return () => window.clearTimeout(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -388,18 +387,18 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
       invoice: isDraft
         ? null
         : {
-            id: `inv-local-${Date.now().toString(36)}`,
-            paymentHash:
-              "0x000000000000000000000000000000000000000000000000000000000000demo",
-            amountCents: input.rewardCents,
-            currencyNote: "Illustrative local demo invoice placeholder",
-            state: "awaiting_funding",
-            createdAt: now,
-            expiresAt: input.deadline,
-            fundingConfirmed: false,
-            settlementObserved: false,
-            note: "Created locally in demo mode. No real Fiber hold invoice was requested.",
-          },
+          id: `inv-local-${Date.now().toString(36)}`,
+          paymentHash:
+            "0x000000000000000000000000000000000000000000000000000000000000demo",
+          amountCents: input.rewardCents,
+          currencyNote: "Illustrative local demo invoice placeholder",
+          state: "awaiting_funding",
+          createdAt: now,
+          expiresAt: input.deadline,
+          fundingConfirmed: false,
+          settlementObserved: false,
+          note: "Created locally in demo mode. No real Fiber hold invoice was requested.",
+        },
       verificationId: null,
       receiptId: null,
       timeline: {

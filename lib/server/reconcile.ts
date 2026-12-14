@@ -1,6 +1,11 @@
 import { timingSafeEqual } from "node:crypto";
-import { syncInvoiceWithClient } from "@/lib/server/bounty-service";
 import {
+  reconcileContributorPayoutWithFiber,
+  settleVerifiedHoldInvoiceInternal,
+  syncInvoiceWithClient,
+} from "@/lib/server/bounty-service";
+import {
+  getDb,
   getLiveBountyById,
   listLiveBounties,
   logActivityEvent,
@@ -9,7 +14,11 @@ import {
 } from "@/lib/server/db";
 import { getServerEnv } from "@/lib/server/env";
 import { ServiceError } from "@/lib/server/errors";
-import { fiberRpc, type FiberClient } from "@/lib/server/fiber-rpc";
+import {
+  assertValidFiberNodeNetwork,
+  fiberRpc,
+  type FiberClient,
+} from "@/lib/server/fiber-rpc";
 import { assertBountyTransition } from "@/lib/server/validation";
 import type { Bounty, BountyStatus, BountyTimeline } from "@/lib/types";
 
@@ -28,6 +37,8 @@ export interface ReconcileSummary {
   scannedBounties: number;
   invoicesChecked: number;
   invoicesUpdated: number;
+  settlementsCompleted: number;
+  payoutsReconciled: number;
   expiredCount: number;
   cancellationRequestedCount: number;
   fiberSkipped: number;
@@ -148,11 +159,18 @@ export async function reconcilePendingBountiesAndInvoices(
       scannedBounties: allBounties.length,
       invoicesChecked: 0,
       invoicesUpdated: 0,
+      settlementsCompleted: 0,
+      payoutsReconciled: 0,
       expiredCount: 0,
       cancellationRequestedCount: 0,
       fiberSkipped: 0,
       errors: [],
     };
+
+    if (hasFiber) {
+      const nodeInfo = await fiberClient.getNodeInfo();
+      assertValidFiberNodeNetwork(nodeInfo, env.fiberNetwork);
+    }
 
     for (const initialBounty of allBounties) {
       let current: Bounty = initialBounty;
@@ -168,6 +186,23 @@ export async function reconcilePendingBountiesAndInvoices(
             current = syncRes.bounty;
             if (syncRes.changed) {
               summary.invoicesUpdated += 1;
+            }
+
+            // Retry pending settlement if verification passed & funding is confirmed Received
+            if (
+              current.status === "ready_for_settlement" &&
+              current.timeline.reached.includes("settlement_authorized") &&
+              current.invoice!.fundingConfirmed &&
+              !current.invoice!.settlementObserved
+            ) {
+              const settleRes = await settleVerifiedHoldInvoiceInternal(
+                current.id,
+                fiberClient
+              );
+              current = settleRes.bounty;
+              if (settleRes.settled) {
+                summary.settlementsCompleted += 1;
+              }
             }
 
             // If still cancellation_pending and Fiber shows Open or Received, nudge cancelInvoice
@@ -280,6 +315,38 @@ export async function reconcilePendingBountiesAndInvoices(
           bountyId: initialBounty.id,
           message: err instanceof Error ? err.message : "Reconciliation error",
         });
+      }
+    }
+
+    // 3. Recover any in_flight outbound contributor payouts via Fiber get_payment
+    if (hasFiber) {
+      const inFlightRows = getDb()
+        .prepare(
+          `SELECT bounty_id FROM contributor_payouts WHERE status = 'in_flight' AND payment_hash IS NOT NULL`
+        )
+        .all() as Array<{ bounty_id: string }>;
+
+      for (const row of inFlightRows) {
+        try {
+          const updatedPayout = await reconcileContributorPayoutWithFiber(
+            row.bounty_id,
+            fiberClient
+          );
+          if (
+            updatedPayout &&
+            (updatedPayout.status === "paid" || updatedPayout.status === "failed")
+          ) {
+            summary.payoutsReconciled += 1;
+          }
+        } catch (err) {
+          summary.errors.push({
+            bountyId: row.bounty_id,
+            message:
+              err instanceof Error
+                ? err.message
+                : "Payout reconciliation error",
+          });
+        }
       }
     }
 

@@ -142,9 +142,12 @@ export function FiberPaymentPanel({
         )}
 
         <div className="flex items-center justify-between gap-2 py-2.5 text-xs">
-          <dt className="text-[#A0ADA6]">Fixture state</dt>
+          <dt className="text-[#A0ADA6]">
+            {isLive ? "Invoice state" : "Fixture state"}
+          </dt>
           <dd className="font-mono text-[#F2F7F3]">
             {invoiceStateLabel[invoice.state]}
+            {isLive && invoice.rpcStatus ? ` (RPC: ${invoice.rpcStatus})` : ""}
           </dd>
         </div>
 

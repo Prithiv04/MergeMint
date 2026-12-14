@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { getServerEnv } from "@/lib/server/env";
-import { fiberRpc } from "@/lib/server/fiber-rpc";
+import {
+  assertValidFiberNodeNetwork,
+  fiberRpc,
+} from "@/lib/server/fiber-rpc";
 
 export async function GET() {
   const env = getServerEnv();
@@ -8,20 +11,29 @@ export async function GET() {
   let fiberState: "connected" | "disconnected" | "not_configured" =
     env.isFiberConfigured ? "disconnected" : "not_configured";
   let fiberDetail =
-    "No live Fiber RPC node is configured. Payment states shown in demo mode are sample fixtures.";
+    "No live Fiber RPC node is configured. Configure FIBER_RPC_URL for CKB testnet hold invoices.";
   let nodeId: string | null = null;
+  let chainHash: string | null = null;
+  let peersCount: number | null = null;
+  let channelCount: number | null = null;
 
   if (env.isFiberConfigured) {
     try {
       const info = await fiberRpc.getNodeInfo();
+      const verified = assertValidFiberNodeNetwork(info, env.fiberNetwork);
       fiberState = "connected";
-      nodeId = info.node_id ?? null;
-      fiberDetail = `Connected to Fiber node${nodeId ? ` (${nodeId.slice(0, 12)}…)` : ""}.`;
+      nodeId = verified.pubkey;
+      chainHash = verified.chainHash;
+      peersCount = info.peers_count ? Number.parseInt(info.peers_count, 16) : null;
+      channelCount = info.channel_count
+        ? Number.parseInt(info.channel_count, 16)
+        : null;
+      fiberDetail = `Connected to Fiber ${env.fiberNetwork} node (${verified.pubkey.slice(0, 12)}…)${peersCount !== null ? ` · ${peersCount} peers` : ""}${channelCount !== null ? `, ${channelCount} channels` : ""}.`;
     } catch (err) {
       fiberState = "disconnected";
       fiberDetail =
         err instanceof Error
-          ? `Fiber RPC configured but unreachable: ${err.message}`
+          ? `Fiber RPC unavailable or rejected: ${err.message}`
           : "Fiber RPC configured but unreachable.";
     }
   }
@@ -47,8 +59,11 @@ export async function GET() {
       label: "Nervos Fiber Node",
       state: fiberState,
       nodeId,
+      chainHash,
+      peersCount,
+      channelCount,
       preimageCustodyConfigured: env.isPreimageCustodyConfigured,
-      environment: fiberState === "connected" ? "testnet" : "demo",
+      environment: fiberState === "connected" ? env.fiberNetwork : "unconfigured",
       detail: fiberDetail,
     },
     verifier: {

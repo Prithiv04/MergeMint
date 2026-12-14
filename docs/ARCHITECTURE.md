@@ -6,7 +6,7 @@ MergeMint separates public demo/illustrative state from live backend persistence
 - **Backend Services (`lib/server/*`, `app/api/*`):**
   - `db.ts`: SQLite (`node:sqlite` `DatabaseSync`) with versioned migrations and `BEGIN IMMEDIATE` transactional state updates.
   - `crypto.ts`: Backend-only 32-byte preimage generation, SHA-256 payment hashing, AES-256-GCM preimage encryption, HMAC-SHA256 webhook signature verification, and signed session cookies.
-  - `fiber-rpc.ts`: JSON-RPC 2.0 client for Nervos Fiber (`node_info`, `new_invoice`, `get_invoice`, `settle_invoice`, `cancel_invoice`, `send_payment`).
+  - `fiber-rpc.ts`: JSON-RPC 2.0 client verified against `nervosnetwork/fiber` (`node_info` with `pubkey` + `chain_hash` testnet guard, `new_invoice` hold invoices, `parse_invoice`, `get_invoice`, `settle_invoice`, `cancel_invoice`, `send_payment`, `get_payment`).
   - `github.ts`: GitHub OAuth sign-in, RS256 GitHub App JWT installation token exchange, PR/check-run/commit-status inspection, and branch SHA + protected file SHA-256 lookups.
   - `bounty-service.ts`: Deterministic verification, incoming hold-invoice settlement, and separate outbound contributor payout orchestration.
 
@@ -52,12 +52,12 @@ Required environment variables for a real Fiber testnet node:
 Settling an incoming hold invoice and paying a contributor are **two separate operations**:
 1. **Incoming Hold Invoice:** MergeMint generates a 32-byte `preimage`, stores `encryptPreimage(preimage)` in SQLite, and creates a fixed-amount hold invoice (`new_invoice` with `payment_hash`) on MergeMint's Fiber node.
 2. **Funding:** Maintainer pays the `invoice_address` from an external Fiber wallet/node. MergeMint detects `Received` via `get_invoice` (`sync-invoice`).
-3. **Verification & Hold Settlement:** After PR merge + CI + snapshot pass, MergeMint decrypts `preimage` and calls `settle_invoice`. Funds now reside on MergeMint's Fiber node (`settlementObserved = true`).
-4. **Separate Contributor Payout:** The contributor submits their own testnet/devnet Fiber invoice (`POST /api/bounties/[id]/payout-invoice`). MergeMint validates the invoice network/format (rejecting `fibb` mainnet invoices) and calls `send_payment` with `request_id = payout-<bountyId>` (`POST /api/bounties/[id]/payout`).
+3. **Verification & Hold Settlement:** After PR merge + CI + snapshot pass, MergeMint decrypts `preimage`, calls `settle_invoice`, and confirms `get_invoice` reports `Paid` (or retries via `POST /api/bounties/[id]/settle` and `reconcile`). Funds now reside on MergeMint's Fiber node (`settlementObserved = true`).
+4. **Separate Contributor Payout:** The contributor submits their own testnet/devnet Fiber invoice (`POST /api/bounties/[id]/payout-invoice`). MergeMint validates currency (`Fibt`), absence of UDT scripts, and exact Shannons amount via `parse_invoice`, persists `payment_hash` before sending, reconciles via `get_payment`, and calls `send_payment` (`POST /api/bounties/[id]/payout`).
 5. **Custody & Failure Recovery:**
    - MergeMint's backend holds custody of the incoming hold preimage and settled balance until outbound `send_payment` completes; MergeMint is **not** a trustless smart-contract escrow.
-   - If `settle_invoice` succeeds on-node but DB write fails, `sync-invoice` reconciles `Settled` from `get_invoice`.
-   - If outbound `send_payment` fails or times out, `contributor_payouts.status` is marked `failed` or `in_flight` and can be safely retried using the unique `idempotency_key` (`payout-<bountyId>`), preventing double-payment.
+   - If `settle_invoice` fails transiently or times out, `bounty` remains `ready_for_settlement` (`settlement_observed = 0`) and is retried by `reconcile` or `POST /api/bounties/[id]/settle`.
+   - If outbound `send_payment` returns `Inflight` or times out, `contributor_payouts` stays `in_flight` with its persisted `payment_hash` and is recovered via `get_payment` without re-sending blindly.
 
 ## 7. Demo vs. Live Behavior
 - **Demo mode:** Uses static fixtures in `lib/demo-data.ts` + browser `localStorage` (`DemoStoreProvider`). Clearly badged `DEMO`. Never claims live Fiber or GitHub confirmations.

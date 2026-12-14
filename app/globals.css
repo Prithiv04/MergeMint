@@ -1,0 +1,68 @@
+@import "tailwindcss";
+@config "../tailwind.config.ts";
+
+:root {
+  --mm-light-bg: #f8faf8;
+  --mm-light-secondary: #eef6f0;
+  --mm-light-forest: #123b32;
+  --mm-light-emerald: #15966f;
+  --mm-light-mint: #b8f0d8;
+  --mm-light-mint-soft: #e9f7ef;
+  --mm-light-text: #16231e;
+  --mm-light-muted: #66766e;
+  --mm-light-sand: #e8ddbb;
+
+  --mm-dark-bg: #0c1110;
+  --mm-dark-sidebar: #101917;
+  --mm-dark-elevated: #151f1b;
+  --mm-dark-card: #18241f;
+  --mm-dark-emerald: #20b985;
+  --mm-dark-mint: #91e7c0;
+  --mm-dark-text: #f2f7f3;
+  --mm-dark-muted: #a0ada6;
+  --mm-dark-border: rgba(160, 200, 180, 0.12);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: var(--font-geist-sans), system-ui, -apple-system, sans-serif;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+code,
+pre,
+.font-mono {
+  font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+@keyframes mm-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.mm-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: mm-marquee 34s linear infinite;
+}
+
+.mm-marquee-track:hover {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .mm-marquee-track {
+    animation: none;
+  }
+}

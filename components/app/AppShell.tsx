@@ -1,0 +1,531 @@
+"use client";
+
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import {
+  Activity,
+  Bell,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Compass,
+  FolderGit2,
+  GitPullRequest,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Plus,
+  ReceiptText,
+  RotateCcw,
+  Search,
+  Settings,
+  ShieldCheck,
+  WifiOff,
+  X,
+} from "lucide-react";
+import { cn } from "@/lib/cn";
+import { useDemoStore } from "@/hooks/use-demo-store";
+import { MergeMintLogo } from "@/components/shared/MergeMintLogo";
+import { DemoBadge } from "@/components/shared/DemoBadge";
+
+const navItems = [
+  { href: "/app", label: "Overview", icon: LayoutDashboard },
+  { href: "/app/bounties", label: "Bounties", icon: FolderGit2 },
+  { href: "/app/discover", label: "Discover", icon: Compass },
+  { href: "/app/contributions", label: "Contributions", icon: GitPullRequest },
+  { href: "/app/verification", label: "Verification Centre", icon: ShieldCheck },
+  { href: "/app/receipts", label: "Receipts", icon: ReceiptText },
+  { href: "/app/history", label: "Activity", icon: Activity },
+  { href: "/app/settings", label: "Settings", icon: Settings },
+];
+
+function getPageMeta(pathname: string) {
+  if (pathname === "/app") return { title: "Overview", crumb: "Workspace" };
+  if (pathname === "/app/bounties/new")
+    return { title: "Create Bounty", crumb: "Bounties / New" };
+  if (pathname.startsWith("/app/bounties/"))
+    return { title: "Bounty Detail", crumb: "Bounties / Detail" };
+  if (pathname === "/app/bounties")
+    return { title: "Bounties", crumb: "Workspace / Bounties" };
+  if (pathname === "/app/discover")
+    return { title: "Discover Issues", crumb: "Workspace / Discover" };
+  if (pathname === "/app/contributions")
+    return { title: "Contributions", crumb: "Workspace / Contributions" };
+  if (pathname === "/app/verification")
+    return { title: "Verification Centre", crumb: "Workspace / Verification" };
+  if (pathname === "/app/receipts")
+    return { title: "Receipts", crumb: "Workspace / Receipts" };
+  if (pathname === "/app/history")
+    return { title: "Activity History", crumb: "Workspace / Activity" };
+  if (pathname === "/app/settings")
+    return { title: "Settings", crumb: "Workspace / Settings" };
+  return { title: "Workspace", crumb: "MergeMint" };
+}
+
+export function AppShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const prefersReduced = useReducedMotion();
+  const {
+    workspaces,
+    activeWorkspace,
+    setActiveWorkspaceId,
+    bounties,
+    verifications,
+    activity,
+    settings,
+    resetDemoData,
+  } = useDemoStore();
+
+  const [collapsed, setCollapsed] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [userOpen, setUserOpen] = useState(false);
+  const [searchValue, setSearchValue] = useState("");
+  const menusRef = useRef<HTMLDivElement | null>(null);
+
+  const meta = useMemo(() => getPageMeta(pathname), [pathname]);
+
+  useEffect(() => {
+    const onPointerDown = (e: MouseEvent) => {
+      if (menusRef.current && !menusRef.current.contains(e.target as Node)) {
+        setNotifOpen(false);
+        setUserOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setNotifOpen(false);
+        setUserOpen(false);
+        setMobileOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, []);
+
+  const navCounts = useMemo(
+    () => ({
+      "/app/bounties": bounties.length,
+      "/app/verification": verifications.filter((v) => v.outcome === "in_progress")
+        .length,
+    }),
+    [bounties.length, verifications]
+  );
+
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = searchValue.trim();
+    router.push(q ? `/app/bounties?q=${encodeURIComponent(q)}` : "/app/bounties");
+  };
+
+  const renderSidebarBody = (isMobile = false) => {
+    const isCollapsed = !isMobile && collapsed;
+    return (
+      <div className="flex h-full flex-col justify-between bg-[#101917] text-[#F2F7F3]">
+        <div>
+          {/* Brand + collapse toggle */}
+          <div className="flex h-16 items-center justify-between border-b border-[rgba(160,200,180,0.12)] px-4">
+            <Link
+              href="/"
+              onClick={() => setMobileOpen(false)}
+              className="flex items-center focus:outline-none"
+              title="Back to landing page"
+            >
+              <MergeMintLogo theme="dark" compact={isCollapsed} />
+            </Link>
+            {isMobile ? (
+              <button
+                type="button"
+                onClick={() => setMobileOpen(false)}
+                className="rounded-lg p-1.5 text-[#A0ADA6] hover:bg-[#151F1B] hover:text-[#F2F7F3] cursor-pointer"
+                aria-label="Close sidebar"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setCollapsed((v) => !v)}
+                className="rounded-lg p-1.5 text-[#A0ADA6] hover:bg-[#151F1B] hover:text-[#F2F7F3] cursor-pointer"
+                aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+              >
+                {isCollapsed ? (
+                  <ChevronRight className="h-4 w-4" />
+                ) : (
+                  <ChevronLeft className="h-4 w-4" />
+                )}
+              </button>
+            )}
+          </div>
+
+          {/* Workspace selector */}
+          {!isCollapsed && (
+            <div className="border-b border-[rgba(160,200,180,0.12)] p-3">
+              <label className="block font-mono text-[10px] uppercase tracking-wider text-[#A0ADA6]">
+                Workspace
+              </label>
+              <div className="relative mt-1.5">
+                <select
+                  value={activeWorkspace.id}
+                  onChange={(e) => setActiveWorkspaceId(e.target.value)}
+                  className="w-full appearance-none rounded-lg border border-[rgba(160,200,180,0.16)] bg-[#151F1B] py-2 pr-8 pl-3 text-xs font-medium text-[#F2F7F3] focus:border-[#20B985] focus:outline-none cursor-pointer"
+                  aria-label="Select workspace"
+                >
+                  {workspaces.map((ws) => (
+                    <option key={ws.id} value={ws.id}>
+                      {ws.name}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="pointer-events-none absolute top-2.5 right-2.5 h-3.5 w-3.5 text-[#A0ADA6]" />
+              </div>
+            </div>
+          )}
+
+          {/* Primary Nav */}
+          <nav className="space-y-1 p-3" aria-label="Workspace navigation">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const active =
+                item.href === "/app"
+                  ? pathname === "/app"
+                  : pathname.startsWith(item.href);
+              const badgeCount =
+                navCounts[item.href as keyof typeof navCounts] ?? 0;
+
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setMobileOpen(false)}
+                  aria-current={active ? "page" : undefined}
+                  title={isCollapsed ? item.label : undefined}
+                  className={cn(
+                    "group relative flex items-center justify-between gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
+                    active
+                      ? "bg-[#20B985]/15 text-[#91E7C0] border border-[#20B985]/35"
+                      : "text-[#A0ADA6] border border-transparent hover:bg-[#151F1B] hover:text-[#F2F7F3]",
+                    isCollapsed && "justify-center px-2"
+                  )}
+                >
+                  {active && !isCollapsed && !prefersReduced && (
+                    <motion.span
+                      layoutId="mm-sidebar-active-bar"
+                      className="absolute top-2 bottom-2 left-0.5 w-1 rounded-full bg-[#20B985]"
+                      transition={{ type: "spring", stiffness: 360, damping: 30 }}
+                    />
+                  )}
+                  <span className="flex items-center gap-3 min-w-0">
+                    <Icon
+                      className={cn(
+                        "h-4 w-4 shrink-0",
+                        active
+                          ? "text-[#20B985]"
+                          : "text-[#A0ADA6] group-hover:text-[#F2F7F3]"
+                      )}
+                    />
+                    {!isCollapsed && (
+                      <span className="truncate">{item.label}</span>
+                    )}
+                  </span>
+                  {!isCollapsed && badgeCount > 0 && (
+                    <span
+                      className={cn(
+                        "rounded-full px-1.5 py-0.5 font-mono text-[10px] font-medium",
+                        active
+                          ? "bg-[#20B985]/25 text-[#91E7C0]"
+                          : "bg-[#151F1B] text-[#A0ADA6]"
+                      )}
+                    >
+                      {badgeCount}
+                    </span>
+                  )}
+                </Link>
+              );
+            })}
+          </nav>
+        </div>
+
+        {/* Bottom status & profile */}
+        <div className="border-t border-[rgba(160,200,180,0.12)] p-3 space-y-2.5">
+          {!isCollapsed ? (
+            <div className="rounded-xl border border-[rgba(160,200,180,0.12)] bg-[#151F1B] p-3 space-y-2 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="text-[#A0ADA6]">Fiber network</span>
+                <span className="inline-flex items-center gap-1 font-mono text-[11px] text-amber-300">
+                  <WifiOff className="h-3 w-3" />
+                  Disconnected
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-[#A0ADA6]">GitHub App</span>
+                <span className="font-mono text-[11px] text-[#A0ADA6]">
+                  Demo fixtures
+                </span>
+              </div>
+            </div>
+          ) : (
+            <div
+              title="Fiber disconnected · GitHub demo fixtures"
+              className="flex justify-center py-1 text-amber-300"
+            >
+              <WifiOff className="h-4 w-4" />
+            </div>
+          )}
+
+          <div
+            className={cn(
+              "flex items-center gap-2.5 rounded-xl border border-[rgba(160,200,180,0.12)] bg-[#151F1B] p-2.5",
+              isCollapsed && "justify-center"
+            )}
+          >
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#20B985]/20 font-mono text-xs font-semibold text-[#91E7C0]">
+              EV
+            </div>
+            {!isCollapsed && (
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-xs font-semibold text-[#F2F7F3]">
+                  {settings.displayName}
+                </div>
+                <div className="truncate font-mono text-[10px] text-[#A0ADA6]">
+                  @evance · Sample role
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <div className="flex min-h-screen bg-[#0C1110] text-[#F2F7F3] selection:bg-[#20B985]/30 selection:text-[#F2F7F3]">
+      {/* Desktop Sidebar */}
+      <aside
+        className={cn(
+          "hidden shrink-0 border-r border-[rgba(160,200,180,0.12)] lg:block transition-all duration-200",
+          collapsed ? "w-[74px]" : "w-64"
+        )}
+      >
+        <div className="sticky top-0 h-screen">{renderSidebarBody(false)}</div>
+      </aside>
+
+      {/* Mobile Drawer */}
+      <AnimatePresence>
+        {mobileOpen && (
+          <div className="fixed inset-0 z-50 flex lg:hidden">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setMobileOpen(false)}
+              className="fixed inset-0 bg-black/65 backdrop-blur-xs"
+            />
+            <motion.aside
+              initial={{ x: -270 }}
+              animate={{ x: 0 }}
+              exit={{ x: -270 }}
+              transition={{ duration: 0.2 }}
+              className="relative z-10 w-72 max-w-[85vw] border-r border-[rgba(160,200,180,0.12)]"
+            >
+              {renderSidebarBody(true)}
+            </motion.aside>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Main Column */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* Topbar */}
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-[rgba(160,200,180,0.12)] bg-[#0C1110]/90 px-4 backdrop-blur-md sm:px-6">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => setMobileOpen(true)}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[rgba(160,200,180,0.14)] bg-[#151F1B] text-[#F2F7F3] lg:hidden cursor-pointer"
+              aria-label="Open menu"
+            >
+              <Menu className="h-4 w-4" />
+            </button>
+            <div className="min-w-0">
+              <div className="hidden items-center gap-1.5 font-mono text-[11px] text-[#A0ADA6] sm:flex">
+                <span>MergeMint</span>
+                <span>/</span>
+                <span>{meta.crumb}</span>
+              </div>
+              <div className="flex items-center gap-2.5">
+                <h1 className="truncate text-base font-semibold text-[#F2F7F3] sm:text-lg">
+                  {meta.title}
+                </h1>
+                <DemoBadge label="DEMO MODE" theme="dark" />
+              </div>
+            </div>
+          </div>
+
+          <div ref={menusRef} className="flex items-center gap-2.5">
+            {/* Search */}
+            <form onSubmit={handleSearchSubmit} className="relative hidden md:block">
+              <Search className="pointer-events-none absolute top-2.5 left-3 h-3.5 w-3.5 text-[#A0ADA6]" />
+              <input
+                type="search"
+                value={searchValue}
+                onChange={(e) => setSearchValue(e.target.value)}
+                placeholder="Search bounties or issues..."
+                className="h-9 w-56 rounded-lg border border-[rgba(160,200,180,0.14)] bg-[#151F1B] pr-3 pl-8 text-xs text-[#F2F7F3] placeholder-[#A0ADA6]/70 focus:border-[#20B985] focus:outline-none lg:w-64"
+              />
+            </form>
+
+            {/* Quick create */}
+            <Link
+              href="/app/bounties/new"
+              className="hidden items-center gap-1.5 rounded-lg bg-[#20B985] px-3 py-2 text-xs font-semibold text-[#0C1110] transition-colors hover:bg-[#91E7C0] sm:inline-flex"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>New bounty</span>
+            </Link>
+
+            {/* Network pill */}
+            <span
+              title="No Fiber RPC node connected in demo mode"
+              className="hidden items-center gap-1.5 rounded-lg border border-amber-300/20 bg-amber-300/10 px-2.5 py-1.5 font-mono text-[11px] text-amber-200 xl:inline-flex"
+            >
+              <span className="h-1.5 w-1.5 rounded-full bg-amber-300" />
+              <span>Fiber: Offline (Demo)</span>
+            </span>
+
+            {/* Notifications */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  setNotifOpen((v) => !v);
+                  setUserOpen(false);
+                }}
+                className="relative flex h-9 w-9 items-center justify-center rounded-lg border border-[rgba(160,200,180,0.14)] bg-[#151F1B] text-[#A0ADA6] hover:text-[#F2F7F3] cursor-pointer"
+                aria-label="Notifications"
+              >
+                <Bell className="h-4 w-4" />
+                <span className="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-[#20B985]" />
+              </button>
+
+              {notifOpen && (
+                <div className="absolute right-0 mt-2 w-80 rounded-xl border border-[rgba(160,200,180,0.16)] bg-[#151F1B] p-3 shadow-2xl z-40">
+                  <div className="flex items-center justify-between border-b border-[rgba(160,200,180,0.12)] pb-2">
+                    <span className="text-xs font-semibold text-[#F2F7F3]">
+                      Sample activity feed
+                    </span>
+                    <DemoBadge label="DEMO" theme="dark" />
+                  </div>
+                  <div className="mt-2 max-h-64 space-y-2 overflow-y-auto">
+                    {activity.length === 0 ? (
+                      <p className="rounded-lg bg-[#18241F] p-3 text-center text-xs text-[#A0ADA6]">
+                        No notifications in this workspace.
+                      </p>
+                    ) : (
+                      activity.slice(0, 4).map((ev) => (
+                        <Link
+                          key={ev.id}
+                          href={
+                            ev.bountyId
+                              ? `/app/bounties/${ev.bountyId}`
+                              : "/app/history"
+                          }
+                          onClick={() => setNotifOpen(false)}
+                          className="block rounded-lg border border-transparent bg-[#18241F] p-2.5 text-xs hover:border-[#20B985]/35"
+                        >
+                          <div className="font-medium text-[#F2F7F3]">
+                            {ev.title}
+                          </div>
+                          <div className="mt-0.5 text-[11px] text-[#A0ADA6]">
+                            {ev.statusLabel}
+                          </div>
+                        </Link>
+                      ))
+                    )}
+                  </div>
+                  <Link
+                    href="/app/history"
+                    onClick={() => setNotifOpen(false)}
+                    className="mt-2 block text-center text-xs font-medium text-[#91E7C0] hover:underline"
+                  >
+                    View full activity →
+                  </Link>
+                </div>
+              )}
+            </div>
+
+            {/* User menu */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  setUserOpen((v) => !v);
+                  setNotifOpen(false);
+                }}
+                className="flex h-9 items-center gap-2 rounded-lg border border-[rgba(160,200,180,0.14)] bg-[#151F1B] px-2.5 text-xs font-medium text-[#F2F7F3] hover:border-[#20B985]/40 cursor-pointer"
+                aria-label="User menu"
+              >
+                <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[#20B985]/20 font-mono text-[11px] font-semibold text-[#91E7C0]">
+                  EV
+                </span>
+                <ChevronDown className="h-3.5 w-3.5 text-[#A0ADA6]" />
+              </button>
+
+              {userOpen && (
+                <div className="absolute right-0 mt-2 w-60 rounded-xl border border-[rgba(160,200,180,0.16)] bg-[#151F1B] p-2 shadow-2xl z-40">
+                  <div className="border-b border-[rgba(160,200,180,0.12)] px-2.5 py-2">
+                    <div className="text-xs font-semibold text-[#F2F7F3]">
+                      {settings.displayName}
+                    </div>
+                    <div className="font-mono text-[11px] text-[#A0ADA6]">
+                      Local demo profile
+                    </div>
+                  </div>
+                  <div className="mt-1 space-y-1">
+                    <Link
+                      href="/app/settings"
+                      onClick={() => setUserOpen(false)}
+                      className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs text-[#A0ADA6] hover:bg-[#18241F] hover:text-[#F2F7F3]"
+                    >
+                      <Settings className="h-3.5 w-3.5" />
+                      <span>Workspace settings</span>
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        resetDemoData();
+                        setUserOpen(false);
+                      }}
+                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs text-[#A0ADA6] hover:bg-[#18241F] hover:text-[#F2F7F3] cursor-pointer"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" />
+                      <span>Reset demo fixtures</span>
+                    </button>
+                    <Link
+                      href="/"
+                      onClick={() => setUserOpen(false)}
+                      className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs text-[#91E7C0] hover:bg-[#18241F]"
+                    >
+                      <LogOut className="h-3.5 w-3.5" />
+                      <span>Back to marketing site</span>
+                    </Link>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </header>
+
+        {/* Page Content */}
+        <main className="flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
+      </div>
+    </div>
+  );
+}

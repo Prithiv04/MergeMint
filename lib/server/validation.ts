@@ -27,6 +27,45 @@ export function assertValidRepo(repo: string): string {
   return trimmed;
 }
 
+export function assertValidBranch(branch: string | undefined): string {
+  const trimmed = (branch ?? "main").trim();
+  if (
+    !trimmed ||
+    trimmed.length > 120 ||
+    /\s|\.\./.test(trimmed) ||
+    trimmed.startsWith("/") ||
+    trimmed.endsWith("/")
+  ) {
+    throw new ServiceError(
+      "Target base branch must be a valid Git branch name.",
+      400,
+      "VALIDATION_ERROR"
+    );
+  }
+  return trimmed;
+}
+
+export function assertValidOptionalHttpUrl(
+  url: string | null | undefined
+): string | null {
+  if (!url || !url.trim()) return null;
+  const trimmed = url.trim();
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    throw new ServiceError("Invalid issueUrl format.", 400, "VALIDATION_ERROR");
+  }
+  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+    throw new ServiceError(
+      "issueUrl must use http or https protocol.",
+      400,
+      "VALIDATION_ERROR"
+    );
+  }
+  return trimmed;
+}
+
 export function assertValidPositiveInt(
   value: unknown,
   label: string,

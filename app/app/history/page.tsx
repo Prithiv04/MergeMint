@@ -29,7 +29,15 @@ const filters: { key: ActivityCategory | "all"; label: string }[] = [
 ];
 
 export default function ActivityHistoryPage() {
-  const { hydrated, activity, resetDemoData } = useDemoStore();
+  const {
+    hydrated,
+    dataMode,
+    liveLoading,
+    liveError,
+    refreshLiveData,
+    activity,
+    resetDemoData,
+  } = useDemoStore();
   const [category, setCategory] = useState<ActivityCategory | "all">("all");
   const [simulatedError, setSimulatedError] = useState(false);
 
@@ -43,7 +51,13 @@ export default function ActivityHistoryPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <div className="flex items-center gap-2">
-            <DemoBadge label="DEMO TIMELINE" theme="dark" />
+            {dataMode === "live" ? (
+              <span className="inline-flex items-center rounded-full border border-[#20B985]/35 bg-[#20B985]/15 px-2.5 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-[#91E7C0]">
+                LIVE TIMELINE
+              </span>
+            ) : (
+              <DemoBadge label="DEMO TIMELINE" theme="dark" />
+            )}
             <span className="font-mono text-xs text-[#A0ADA6]">
               {items.length} chronological events
             </span>
@@ -52,17 +66,20 @@ export default function ActivityHistoryPage() {
             Activity history
           </h2>
           <p className="mt-1 text-sm text-[#A0ADA6]">
-            Chronological audit log across bounty state changes, GitHub events,
-            verification runs, and Fiber invoice fixtures.
+            {dataMode === "live"
+              ? "Chronological SQLite audit log across bounty state changes, GitHub verification runs, and Fiber invoice events."
+              : "Chronological audit log across bounty state changes, GitHub events, verification runs, and Fiber invoice fixtures."}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => setSimulatedError((v) => !v)}
-          className="self-start rounded-xl border border-[rgba(160,200,180,0.14)] bg-[#151F1B] px-3 py-2 text-xs font-medium text-[#A0ADA6] hover:text-[#F2F7F3] cursor-pointer"
-        >
-          {simulatedError ? "Clear preview error" : "Preview error state"}
-        </button>
+        {dataMode === "demo" && (
+          <button
+            type="button"
+            onClick={() => setSimulatedError((v) => !v)}
+            className="self-start rounded-xl border border-[rgba(160,200,180,0.14)] bg-[#151F1B] px-3 py-2 text-xs font-medium text-[#A0ADA6] hover:text-[#F2F7F3] cursor-pointer"
+          >
+            {simulatedError ? "Clear preview error" : "Preview error state"}
+          </button>
+        )}
       </div>
 
       <div className="flex flex-wrap gap-2">
@@ -83,9 +100,15 @@ export default function ActivityHistoryPage() {
         ))}
       </div>
 
-      {!hydrated ? (
+      {!hydrated || (dataMode === "live" && liveLoading && activity.length === 0 && !liveError) ? (
         <AppLoadingSkeleton rows={4} />
-      ) : simulatedError ? (
+      ) : dataMode === "live" && liveError ? (
+        <AppErrorState
+          title="Unable to fetch live event log"
+          description={liveError}
+          onRetry={() => void refreshLiveData()}
+        />
+      ) : dataMode === "demo" && simulatedError ? (
         <AppErrorState
           title="Unable to fetch event log"
           description="Preview of the error state when the backend event timeline cannot be queried."
@@ -105,11 +128,22 @@ export default function ActivityHistoryPage() {
               : "Switch to All events or restore sample fixtures to view the timeline."
           }
           actionLabel={
-            activity.length === 0 ? "Restore sample data" : "Show all events"
+            activity.length === 0
+              ? dataMode === "demo"
+                ? "Restore sample data"
+                : "Create bounty"
+              : "Show all events"
+          }
+          actionHref={
+            activity.length === 0 && dataMode === "live"
+              ? "/app/bounties/new"
+              : undefined
           }
           onAction={
             activity.length === 0
-              ? resetDemoData
+              ? dataMode === "demo"
+                ? resetDemoData
+                : undefined
               : () => setCategory("all")
           }
         />

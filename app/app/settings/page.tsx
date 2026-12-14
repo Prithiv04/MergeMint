@@ -5,7 +5,9 @@ import {
   Bell,
   CheckCircle2,
   GitBranch,
+  Loader2,
   Lock,
+  LogOut,
   Palette,
   RotateCcw,
   ShieldCheck,
@@ -21,9 +23,15 @@ export default function SettingsPage() {
     updateSettings,
     workspaces,
     integrations,
+    authUser,
+    githubConnected,
+    oauthConfigured,
+    disconnectGitHub,
     resetDemoData,
   } = useDemoStore();
   const [savedNotice, setSavedNotice] = useState(false);
+  const [ghBusy, setGhBusy] = useState(false);
+  const [ghError, setGhError] = useState<string | null>(null);
 
   const flashSaved = () => {
     setSavedNotice(true);
@@ -118,27 +126,85 @@ export default function SettingsPage() {
       {/* 3. GitHub connection & 4. Fiber network */}
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
         <section className="rounded-2xl border border-[rgba(160,200,180,0.12)] bg-[#18241F] p-5 space-y-3">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-sm font-semibold text-[#F2F7F3]">
               <GitBranch className="h-4 w-4 text-[#20B985]" />
               <span>GitHub connection</span>
             </div>
             <span
               className={`rounded-full border px-2.5 py-0.5 font-mono text-[10px] ${
-                integrations?.github.state === "connected"
+                githubConnected
                   ? "border-[#20B985]/35 bg-[#20B985]/15 text-[#91E7C0]"
                   : "border-amber-300/25 bg-amber-300/10 text-amber-200"
               }`}
             >
-              {integrations?.github.state === "connected"
-                ? "Connected"
-                : "Disconnected"}
+              {githubConnected ? "GitHub Connected" : "Disconnected"}
             </span>
           </div>
-          <p className="text-xs leading-relaxed text-[#A0ADA6]">
-            {integrations?.github.detail ??
-              "No GitHub App installation or webhook secret is configured. Live repository linking is disabled in this demo build."}
-          </p>
+
+          {githubConnected && authUser ? (
+            <div className="rounded-xl border border-[#20B985]/25 bg-[#151F1B] px-3 py-2.5 text-xs">
+              <div className="font-medium text-[#F2F7F3]">
+                Signed in as{" "}
+                <span className="font-mono text-[#91E7C0]">
+                  @{authUser.handle}
+                </span>
+              </div>
+              <div className="mt-0.5 text-[11px] text-[#A0ADA6]">
+                Encrypted OAuth token stored server-side with <code className="font-mono">repo</code> scope.
+              </div>
+            </div>
+          ) : (
+            <p className="text-xs leading-relaxed text-[#A0ADA6]">
+              {oauthConfigured
+                ? "Connect your GitHub account to browse accessible repositories, import open issues, and perform live bounty actions."
+                : "GitHub OAuth is not configured on the server yet (missing GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, or 32+ char SESSION_SECRET)."}
+            </p>
+          )}
+
+          {integrations?.github.detail && (
+            <p className="text-[11px] text-[#64756D]">
+              App / Webhooks: {integrations.github.detail}
+            </p>
+          )}
+
+          {ghError && (
+            <p className="text-xs text-rose-300">{ghError}</p>
+          )}
+
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            {githubConnected || authUser ? (
+              <button
+                type="button"
+                disabled={ghBusy}
+                onClick={async () => {
+                  setGhBusy(true);
+                  setGhError(null);
+                  const res = await disconnectGitHub();
+                  if (!res.ok) {
+                    setGhError(res.error ?? "Failed to disconnect GitHub.");
+                  }
+                  setGhBusy(false);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-rose-400/25 bg-rose-400/10 px-3.5 py-2 text-xs font-medium text-rose-200 hover:bg-rose-400/20 disabled:opacity-50 cursor-pointer"
+              >
+                {ghBusy ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <LogOut className="h-3.5 w-3.5" />
+                )}
+                <span>Disconnect GitHub</span>
+              </button>
+            ) : (
+              <a
+                href="/api/auth/github"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#20B985] px-3.5 py-2 text-xs font-semibold text-[#0C1110] hover:bg-[#91E7C0]"
+              >
+                <GitBranch className="h-3.5 w-3.5" />
+                <span>Connect GitHub</span>
+              </a>
+            )}
+          </div>
         </section>
 
         <section className="rounded-2xl border border-[rgba(160,200,180,0.12)] bg-[#18241F] p-5 space-y-3">

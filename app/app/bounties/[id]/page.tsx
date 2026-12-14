@@ -76,6 +76,8 @@ export default function BountyDetailPage() {
   const params = useParams<{ id: string }>();
   const prefersReduced = useReducedMotion();
   const {
+    hydrated,
+    liveLoading,
     authUser,
     integrations,
     getBountyById,
@@ -250,6 +252,15 @@ export default function BountyDetailPage() {
     }
   };
 
+  if (!hydrated || (!bounty && liveLoading)) {
+    return (
+      <div className="space-y-4">
+        <div className="h-32 animate-pulse rounded-2xl border border-[rgba(160,200,180,0.12)] bg-[#18241F]" />
+        <div className="h-64 animate-pulse rounded-2xl border border-[rgba(160,200,180,0.12)] bg-[#18241F]" />
+      </div>
+    );
+  }
+
   if (!bounty) {
     return (
       <div className="rounded-2xl border border-[rgba(160,200,180,0.12)] bg-[#18241F] p-10 text-center">
@@ -257,8 +268,8 @@ export default function BountyDetailPage() {
           Bounty not found
         </h2>
         <p className="mt-1 text-xs text-[#A0ADA6]">
-          The requested bounty ID ({params.id}) is not in the current demo
-          fixtures.
+          The requested bounty ID ({params.id}) was not found in live SQLite
+          records or local demo fixtures.
         </p>
         <Link
           href="/app/bounties"
@@ -869,7 +880,7 @@ export default function BountyDetailPage() {
             </h3>
             {bountyEvents.length === 0 ? (
               <p className="mt-3 text-xs text-[#A0ADA6]">
-                No timeline events recorded for this fixture yet.
+                No timeline events recorded for this bounty yet.
               </p>
             ) : (
               <div className="mt-4 space-y-3">
@@ -921,6 +932,30 @@ export default function BountyDetailPage() {
                   Claim issue
                 </button>
               )}
+
+              {bounty.source === "live" &&
+                !bounty.invoice &&
+                (bounty.status === "awaiting_funding" ||
+                  bounty.status === "draft") && (
+                  <div className="space-y-2 rounded-xl border border-amber-300/25 bg-amber-300/10 p-3 text-xs text-amber-200">
+                    <div>
+                      {integrations?.fiber.state === "connected"
+                        ? "This bounty is persisted in SQLite and ready for a Fiber testnet hold invoice."
+                        : "FIBER_RPC_URL is not configured yet. This bounty is safely preserved in SQLite without a fabricated invoice."}
+                    </div>
+                    <button
+                      type="button"
+                      disabled={
+                        actionBusy ||
+                        integrations?.fiber.state !== "connected"
+                      }
+                      onClick={() => void runLiveEndpoint("invoice")}
+                      className="w-full rounded-xl bg-[#20B985] px-4 py-2 text-xs font-semibold text-[#0C1110] hover:bg-[#91E7C0] disabled:opacity-45 cursor-pointer"
+                    >
+                      Generate Fiber hold invoice
+                    </button>
+                  </div>
+                )}
 
               {bounty.source === "live" && bounty.invoice && (
                 <>

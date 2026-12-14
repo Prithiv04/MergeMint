@@ -11,12 +11,27 @@ import { exchangeOAuthCodeForUser } from "@/lib/server/github";
 
 export async function GET(req: NextRequest) {
   const env = getServerEnv();
+  const oauthError = req.nextUrl.searchParams.get("error");
+  if (oauthError) {
+    const errorCode =
+      oauthError === "access_denied" ? "access_denied" : "oauth_failed";
+    const errRes = NextResponse.redirect(
+      `${env.appUrl}/app?auth_error=${errorCode}`
+    );
+    errRes.cookies.delete("mergemint_oauth_state");
+    return errRes;
+  }
+
   const code = req.nextUrl.searchParams.get("code");
   const state = req.nextUrl.searchParams.get("state");
   const expectedState = req.cookies.get("mergemint_oauth_state")?.value;
 
   if (!code || !state || !expectedState || state !== expectedState) {
-    return NextResponse.redirect(`${env.appUrl}/app?auth_error=invalid_state`);
+    const errRes = NextResponse.redirect(
+      `${env.appUrl}/app?auth_error=invalid_state`
+    );
+    errRes.cookies.delete("mergemint_oauth_state");
+    return errRes;
   }
 
   try {
@@ -45,7 +60,7 @@ export async function GET(req: NextRequest) {
       avatarUrl: ghUser.avatarUrl,
     });
 
-    const res = NextResponse.redirect(`${env.appUrl}/app`);
+    const res = NextResponse.redirect(`${env.appUrl}/app?github=connected`);
     res.cookies.set(SESSION_COOKIE_NAME, token, {
       httpOnly: true,
       sameSite: "lax",
@@ -67,6 +82,10 @@ export async function GET(req: NextRequest) {
     res.cookies.delete("mergemint_oauth_state");
     return res;
   } catch {
-    return NextResponse.redirect(`${env.appUrl}/app?auth_error=oauth_failed`);
+    const errRes = NextResponse.redirect(
+      `${env.appUrl}/app?auth_error=oauth_failed`
+    );
+    errRes.cookies.delete("mergemint_oauth_state");
+    return errRes;
   }
 }

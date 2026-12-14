@@ -192,6 +192,16 @@ const MIGRATIONS: Migration[] = [
       CREATE INDEX IF NOT EXISTS idx_payment_events_bounty_id ON payment_events(bounty_id);
     `,
   },
+  {
+    version: 4,
+    name: "bounty_idempotency_key",
+    sql: `
+      ALTER TABLE bounties ADD COLUMN idempotency_key TEXT;
+      CREATE UNIQUE INDEX IF NOT EXISTS idx_bounties_idempotency
+        ON bounties(idempotency_key)
+        WHERE idempotency_key IS NOT NULL;
+    `,
+  },
 ];
 
 function applyMigrations(db: DatabaseSync) {
@@ -270,6 +280,22 @@ function applyMigrations(db: DatabaseSync) {
             "ALTER TABLE receipts ADD COLUMN version INTEGER NOT NULL DEFAULT 1;"
           );
         }
+      } else if (m.version === 4) {
+        const bountyCols = new Set(
+          (
+            db.prepare("PRAGMA table_info(bounties)").all() as Array<{
+              name: string;
+            }>
+          ).map((c) => c.name)
+        );
+        if (!bountyCols.has("idempotency_key")) {
+          db.exec("ALTER TABLE bounties ADD COLUMN idempotency_key TEXT;");
+        }
+        db.exec(`
+          CREATE UNIQUE INDEX IF NOT EXISTS idx_bounties_idempotency
+            ON bounties(idempotency_key)
+            WHERE idempotency_key IS NOT NULL;
+        `);
       } else {
         db.exec(m.sql);
       }
@@ -420,6 +446,17 @@ export function getLiveBountyById(id: string): Bounty | null {
   const row = db
     .prepare("SELECT * FROM bounties WHERE id = ?")
     .get(id) as unknown as BountyRow | undefined;
+  if (!row) return null;
+  return hydrateBountyRow(row);
+}
+
+export function getLiveBountyByIdempotencyKey(
+  idempotencyKey: string
+): Bounty | null {
+  const db = getDb();
+  const row = db
+    .prepare("SELECT * FROM bounties WHERE idempotency_key = ?")
+    .get(idempotencyKey) as unknown as BountyRow | undefined;
   if (!row) return null;
   return hydrateBountyRow(row);
 }

@@ -5,16 +5,20 @@ import os from "node:os";
 import path from "node:path";
 import {
   createLiveBounty,
+  createLiveBountyWithFiberStatus,
   claimLiveBounty,
   executeContributorPayout,
+  generateHoldInvoiceForBounty,
   ServiceError,
   submitContributorPayoutInvoice,
   syncLiveInvoice,
   verifyLiveBountyContribution,
 } from "@/lib/server/bounty-service";
-import { closeDbForTests, getDb, getLiveBountyById, listPaymentEvents } from "@/lib/server/db";
+import { closeDbForTests, getDb, getLiveBountyById, listLiveBounties, listPaymentEvents } from "@/lib/server/db";
 import { MockFiberClient } from "@/lib/server/fiber-mock";
 import {
+  assertUserCanMaintainRepo,
+  buildGitHubOAuthUrl,
   fetchAccessibleRepos,
   fetchOpenIssuesForRepo,
   GitHubIntegrationError,
@@ -83,13 +87,15 @@ const originalFetch = globalThis.fetch;
 
 beforeEach(() => {
   tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "mergemint-phase2-"));
-  process.env.MERGEMINT_DB_PATH = path.join(tmpDir, "test.sqlite");
+  process.env.DATABASE_PATH = path.join(tmpDir, "test.sqlite");
   process.env.SESSION_SECRET = "s".repeat(48);
   process.env.PREIMAGE_ENCRYPTION_KEY = "k".repeat(48);
   process.env.CRON_SECRET = "c".repeat(48);
   delete process.env.FIBER_RPC_URL;
   delete process.env.GITHUB_CLIENT_ID;
   delete process.env.GITHUB_CLIENT_SECRET;
+  closeDbForTests();
+  getDb();
 });
 
 afterEach(() => {
@@ -166,6 +172,163 @@ describe("GitHub repository & issue picker workflows", () => {
     assert.ok(!encrypted.includes("gho_secret_token_123"));
     const decrypted = decryptWithSecret(encrypted, process.env.SESSION_SECRET!);
     assert.equal(decrypted, "gho_secret_token_123");
+  });
+
+  it("builds GitHub OAuth URL with repo scope and rejects unconfigured credentials", () => {
+    delete process.env.GITHUB_CLIENT_ID;
+    assert.throws(
+      () => buildGitHubOAuthUrl("state123"),
+      (err: unknown) => err instanceof GitHubIntegrationError && err.code === "NOT_CONFIGURED"
+    );
+
+    process.env.GITHUB_CLIENT_ID = "Iv1.testclientid";
+    const url = new URL(buildGitHubOAuthUrl("state123"));
+    assert.equal(url.origin, "https://github.com");
+    assert.equal(url.searchParams.get("client_id"), "Iv1.testclientid");
+    assert.equal(url.searchParams.get("state"), "state123");
+    const scopes = (url.searchParams.get("scope") ?? "").split(/\s+/);
+    assert.ok(scopes.includes("repo"));
+  });
+
+  it("enforces repository maintainer/push permission before bounty creation", async () => {
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith("/repos/acme/readonly")) {
+        return new Response(
+          JSON.stringify({
+            full_name: "acme/readonly",
+            default_branch: "main",
+            html_url: "https://github.com/acme/readonly",
+            permissions: { admin: false, maintain: false, push: false, pull: true },
+          }),
+          { status: 200, headers: { "content-type": "application/json" } }
+        );
+      }
+      if (url.endsWith("/repos/acme/owned")) {
+        return new Response(
+          JSON.stringify({
+            full_name: "acme/owned",
+            default_branch: "main",
+            html_url: "https://github.com/acme/owned",
+            permissions: { admin: false, maintain: true, push: true, pull: true },
+          }),
+          { status: 200, headers: { "content-type": "application/json" } }
+        );
+      }
+      return new Response("Not Found", { status: 404 });
+    }) as typeof fetch;
+
+    await assert.rejects(
+      () => assertUserCanMaintainRepo("gho_test", "acme/readonly"),
+      (err: unknown) => err instanceof GitHubIntegrationError && err.code === "FORBIDDEN"
+    );
+
+    await assert.rejects(
+      () => assertUserCanMaintainRepo("gho_test", "acme/missing"),
+      (err: unknown) => err instanceof GitHubIntegrationError && err.code === "FORBIDDEN"
+    );
+
+    const repoAccess = await assertUserCanMaintainRepo("gho_test", "acme/owned");
+    assert.equal(repoAccess.fullName, "acme/owned");
+    assert.equal(repoAccess.defaultBranch, "main");
+  });
+
+  it("persists bounties idempotently without fabricating Fiber invoices when FIBER_RPC_URL is missing", async () => {
+    const future = new Date(Date.now() + 86400_000).toISOString();
+    delete process.env.FIBER_RPC_URL;
+
+    // 1. Fiber unconfigured: preserves bounty safely in SQLite without fake invoice
+    const res1 = await createLiveBountyWithFiberStatus({
+      repo: "acme/owned",
+      issueNumber: 77,
+      issueTitle: "Create real bounty with Fiber unconfigured",
+      issueUrl: "https://github.com/acme/owned/issues/77",
+      issueBody: "Must persist safely",
+      amountCkb: "12.5",
+      deadline: future,
+      requireMerge: true,
+      baseBranch: "main",
+      requiredChecks: ["ci/unit"],
+      protectedPaths: [],
+      snapshotNote: "Pin",
+      maintainerNotes: "",
+      mode: "awaiting_funding",
+      maintainer: MAINTAINER,
+      idempotencyKey: "req_unique_001",
+    });
+
+    assert.equal(res1.bounty.status, "awaiting_funding");
+    assert.equal(res1.bounty.amountShannons, "1250000000");
+    assert.equal(res1.bounty.invoice, null);
+    assert.equal(res1.fiber.configured, false);
+    assert.equal(res1.fiber.invoiceCreated, false);
+    assert.equal(res1.fiber.code, "FIBER_NOT_CONFIGURED");
+    assert.equal(listPaymentEvents(res1.bounty.id).length, 0);
+
+    // 2. Duplicate submission with same idempotencyKey returns existing bounty without duplicating
+    const res2 = await createLiveBountyWithFiberStatus({
+      repo: "acme/owned",
+      issueNumber: 77,
+      issueTitle: "Create real bounty with Fiber unconfigured",
+      issueBody: "Must persist safely",
+      amountCkb: "12.5",
+      deadline: future,
+      requireMerge: true,
+      baseBranch: "main",
+      requiredChecks: ["ci/unit"],
+      protectedPaths: [],
+      snapshotNote: "Pin",
+      maintainerNotes: "",
+      mode: "awaiting_funding",
+      maintainer: MAINTAINER,
+      idempotencyKey: "req_unique_001",
+    });
+    assert.equal(res2.bounty.id, res1.bounty.id);
+    assert.equal(listLiveBounties().length, 1);
+
+    // 3. Failed Fiber invoice creation preserves recoverable state, then retry generates invoice once
+    const failingFiber = new MockFiberClient();
+    failingFiber.createHoldInvoice = async () => {
+      throw new Error("Simulated node timeout");
+    };
+    const resFail = await createLiveBountyWithFiberStatus(
+      {
+        repo: "acme/owned",
+        issueNumber: 78,
+        issueTitle: "Recoverable Fiber invoice failure",
+        issueBody: "Body",
+        amountCkb: "3",
+        deadline: future,
+        requireMerge: true,
+        requiredChecks: ["ci/unit"],
+        protectedPaths: [],
+        snapshotNote: "",
+        maintainerNotes: "",
+        mode: "awaiting_funding",
+        maintainer: MAINTAINER,
+        idempotencyKey: "req_unique_002",
+      },
+      { fiberClient: failingFiber, skipEnvConfigGate: true }
+    );
+    assert.equal(resFail.bounty.status, "awaiting_funding");
+    assert.equal(resFail.bounty.invoice, null);
+    assert.equal(resFail.fiber.invoiceCreated, false);
+
+    const mockFiber = new MockFiberClient();
+    const recovered1 = await generateHoldInvoiceForBounty(
+      resFail.bounty.id,
+      MAINTAINER.id,
+      { fiberClient: mockFiber, skipEnvConfigGate: true }
+    );
+    assert.ok(recovered1.invoice);
+    assert.equal(recovered1.invoice!.fundingConfirmed, false);
+
+    const recovered2 = await generateHoldInvoiceForBounty(
+      resFail.bounty.id,
+      MAINTAINER.id,
+      { fiberClient: mockFiber, skipEnvConfigGate: true }
+    );
+    assert.equal(recovered2.invoice!.id, recovered1.invoice!.id);
   });
 });
 

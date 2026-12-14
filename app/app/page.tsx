@@ -13,9 +13,11 @@ import {
   RotateCcw,
   ShieldCheck,
   Sparkles,
+  Wifi,
   WifiOff,
 } from "lucide-react";
 import { useDemoStore } from "@/hooks/use-demo-store";
+import { formatCkbFromShannons } from "@/lib/ckb";
 import {
   daysUntil,
   formatBountyReward,
@@ -26,14 +28,21 @@ import { invoiceStateLabel } from "@/lib/status";
 import { DemoBadge } from "@/components/shared/DemoBadge";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { ActivityChart } from "@/components/app/ActivityChart";
+import { AppErrorState } from "@/components/app/StatePanels";
 
 export default function DashboardOverviewPage() {
   const {
     hydrated,
+    dataMode,
+    setDataMode,
+    liveLoading,
+    liveError,
+    integrations,
     bounties,
     activity,
     activitySeries,
     activeWorkspace,
+    refreshLiveData,
     clearDemoData,
     resetDemoData,
   } = useDemoStore();
@@ -69,11 +78,25 @@ export default function DashboardOverviewPage() {
       .filter((b) => b.status === "settled")
       .reduce((acc, b) => acc + b.rewardCents, 0);
 
+    let fundedShannons = BigInt(0);
+    let settledShannons = BigInt(0);
+    for (const b of scopedBounties) {
+      const sh = BigInt(b.amountShannons || "0");
+      if (activeStatuses.has(b.status) || b.status === "settled") {
+        fundedShannons += sh;
+      }
+      if (b.status === "settled") {
+        settledShannons += sh;
+      }
+    }
+
     return {
       fundedCents,
+      fundedShannons: fundedShannons.toString(),
       activeCount,
       inProgressCount,
       settledCents,
+      settledShannons: settledShannons.toString(),
     };
   }, [scopedBounties]);
 
@@ -119,29 +142,41 @@ export default function DashboardOverviewPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {bounties.length > 0 ? (
-            <button
-              type="button"
-              onClick={clearDemoData}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[rgba(160,200,180,0.14)] bg-[#151F1B] px-3 py-2 text-xs font-medium text-[#A0ADA6] hover:border-[#20B985]/35 hover:text-[#F2F7F3] cursor-pointer"
-            >
-              <span>Preview empty state</span>
-            </button>
+          {dataMode === "demo" ? (
+            bounties.length > 0 ? (
+              <button
+                type="button"
+                onClick={clearDemoData}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[rgba(160,200,180,0.14)] bg-[#151F1B] px-3 py-2 text-xs font-medium text-[#A0ADA6] hover:border-[#20B985]/35 hover:text-[#F2F7F3] cursor-pointer"
+              >
+                <span>Preview empty state</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={resetDemoData}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#20B985]/35 bg-[#20B985]/15 px-3.5 py-2 text-xs font-semibold text-[#91E7C0] hover:bg-[#20B985]/25 cursor-pointer"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span>Restore sample data</span>
+              </button>
+            )
           ) : (
             <button
               type="button"
-              onClick={resetDemoData}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#20B985]/35 bg-[#20B985]/15 px-3.5 py-2 text-xs font-semibold text-[#91E7C0] hover:bg-[#20B985]/25 cursor-pointer"
+              disabled={liveLoading}
+              onClick={() => void refreshLiveData()}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[rgba(160,200,180,0.14)] bg-[#151F1B] px-3 py-2 text-xs font-medium text-[#91E7C0] hover:border-[#20B985]/35 disabled:opacity-50 cursor-pointer"
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              <span>Restore sample data</span>
+              <span>{liveLoading ? "Refreshing..." : "Refresh live data"}</span>
             </button>
           )}
         </div>
       </div>
 
       {/* Loading skeleton */}
-      {!hydrated ? (
+      {!hydrated || (dataMode === "live" && liveLoading && bounties.length === 0 && !liveError) ? (
         <div className="space-y-6">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {[1, 2, 3, 4].map((n) => (
@@ -156,6 +191,12 @@ export default function DashboardOverviewPage() {
             <div className="xl:col-span-4 h-80 animate-pulse rounded-2xl border border-[rgba(160,200,180,0.1)] bg-[#18241F]" />
           </div>
         </div>
+      ) : dataMode === "live" && liveError ? (
+        <AppErrorState
+          title="Unable to load live SQLite workspace"
+          description={liveError}
+          onRetry={() => void refreshLiveData()}
+        />
       ) : (
         <>
           {/* New-user onboarding empty state banner when workspace has 0 bounties */}
@@ -165,15 +206,19 @@ export default function DashboardOverviewPage() {
                 <div className="max-w-2xl">
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-[#20B985]/30 bg-[#20B985]/15 px-3 py-1 font-mono text-[11px] font-medium text-[#91E7C0]">
                     <Sparkles className="h-3.5 w-3.5" />
-                    New workspace ready
+                    {dataMode === "live"
+                      ? "Live SQLite workspace ready"
+                      : "New workspace ready"}
                   </span>
                   <h3 className="mt-3 text-xl font-semibold text-[#F2F7F3]">
-                    No bounties in this workspace yet
+                    {dataMode === "live"
+                      ? "No live bounties persisted in SQLite yet"
+                      : "No bounties in this workspace yet"}
                   </h3>
                   <p className="mt-1.5 text-sm leading-relaxed text-[#A0ADA6]">
-                    Start by attaching acceptance criteria and a fixed hold-invoice
-                    target to a GitHub issue, or load the illustrative demo fixtures
-                    to explore the verification and receipt flows.
+                    {dataMode === "live"
+                      ? "Create a real bounty backed by GitHub issue metadata and native CKB accounting, or switch to demo fixtures to explore pre-populated examples."
+                      : "Start by attaching acceptance criteria and a fixed hold-invoice target to a GitHub issue, or load the illustrative demo fixtures to explore the verification and receipt flows."}
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-3 shrink-0">
@@ -184,14 +229,24 @@ export default function DashboardOverviewPage() {
                     <Plus className="h-3.5 w-3.5" />
                     <span>Create your first bounty</span>
                   </Link>
-                  <button
-                    type="button"
-                    onClick={resetDemoData}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-[rgba(160,200,180,0.18)] bg-[#101917] px-4 py-2.5 text-xs font-medium text-[#F2F7F3] hover:border-[#20B985]/40 cursor-pointer"
-                  >
-                    <RotateCcw className="h-3.5 w-3.5 text-[#91E7C0]" />
-                    <span>Load sample fixtures</span>
-                  </button>
+                  {dataMode === "live" ? (
+                    <button
+                      type="button"
+                      onClick={() => setDataMode("demo")}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-[rgba(160,200,180,0.18)] bg-[#101917] px-4 py-2.5 text-xs font-medium text-[#F2F7F3] hover:border-[#20B985]/40 cursor-pointer"
+                    >
+                      <span>View demo fixtures</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={resetDemoData}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-[rgba(160,200,180,0.18)] bg-[#101917] px-4 py-2.5 text-xs font-medium text-[#F2F7F3] hover:border-[#20B985]/40 cursor-pointer"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5 text-[#91E7C0]" />
+                      <span>Load sample fixtures</span>
+                    </button>
+                  )}
                 </div>
               </div>
             </div>
@@ -200,12 +255,19 @@ export default function DashboardOverviewPage() {
           {/* 4 Stat cards */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {[
-              {
-                label: "Total funded (demo)",
-                value: formatUsd(stats.fundedCents),
-                note: "Illustrative hold-invoice volume",
-                icon: CircleDollarSign,
-              },
+              dataMode === "live"
+                ? {
+                    label: "Total funded (CKB)",
+                    value: formatCkbFromShannons(stats.fundedShannons),
+                    note: "Real SQLite native CKB volume",
+                    icon: CircleDollarSign,
+                  }
+                : {
+                    label: "Total funded (demo)",
+                    value: formatUsd(stats.fundedCents),
+                    note: "Illustrative hold-invoice volume",
+                    icon: CircleDollarSign,
+                  },
               {
                 label: "Active bounties",
                 value: String(stats.activeCount),
@@ -218,12 +280,19 @@ export default function DashboardOverviewPage() {
                 note: "Claimed issues & active PRs",
                 icon: GitPullRequest,
               },
-              {
-                label: "Rewards settled (demo)",
-                value: formatUsd(stats.settledCents),
-                note: "Sample settled fixture total",
-                icon: CheckCircle2,
-              },
+              dataMode === "live"
+                ? {
+                    label: "Rewards settled (CKB)",
+                    value: formatCkbFromShannons(stats.settledShannons),
+                    note: "Confirmed settled hold invoices",
+                    icon: CheckCircle2,
+                  }
+                : {
+                    label: "Rewards settled (demo)",
+                    value: formatUsd(stats.settledCents),
+                    note: "Sample settled fixture total",
+                    icon: CheckCircle2,
+                  },
             ].map((card) => {
               const Icon = card.icon;
               return (
@@ -260,7 +329,13 @@ export default function DashboardOverviewPage() {
                     Weekly lifecycle counts — click legend items to toggle series
                   </p>
                 </div>
-                <DemoBadge label="SAMPLE SERIES" theme="dark" />
+                {dataMode === "live" ? (
+                  <span className="inline-flex items-center rounded-full border border-[#20B985]/35 bg-[#20B985]/15 px-2.5 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-[#91E7C0]">
+                    LIVE SERIES
+                  </span>
+                ) : (
+                  <DemoBadge label="SAMPLE SERIES" theme="dark" />
+                )}
               </div>
               <ActivityChart data={activitySeries} empty={isEmptyWorkspace} />
             </div>
@@ -272,23 +347,49 @@ export default function DashboardOverviewPage() {
                   <h3 className="text-base font-semibold text-[#F2F7F3]">
                     Fiber network status
                   </h3>
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/25 bg-amber-300/10 px-2.5 py-0.5 font-mono text-[11px] text-amber-200">
-                    <WifiOff className="h-3 w-3" />
-                    Disconnected
+                  <span
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[11px] ${
+                      integrations?.fiber.state === "connected"
+                        ? "border-[#20B985]/35 bg-[#20B985]/15 text-[#91E7C0]"
+                        : "border-amber-300/25 bg-amber-300/10 text-amber-200"
+                    }`}
+                  >
+                    {integrations?.fiber.state === "connected" ? (
+                      <Wifi className="h-3 w-3" />
+                    ) : (
+                      <WifiOff className="h-3 w-3" />
+                    )}
+                    {integrations?.fiber.state === "connected"
+                      ? "Connected (Testnet)"
+                      : integrations?.fiber.state === "not_configured"
+                        ? "Not configured"
+                        : "Disconnected"}
                   </span>
                 </div>
 
                 <dl className="mt-4 space-y-2.5 rounded-xl border border-[rgba(160,200,180,0.12)] bg-[#151F1B] p-4 text-xs">
                   <div className="flex items-center justify-between gap-2">
                     <dt className="text-[#A0ADA6]">Node RPC</dt>
-                    <dd className="font-mono text-amber-200">
-                      Not connected (offline)
+                    <dd
+                      className={`font-mono ${
+                        integrations?.fiber.state === "connected"
+                          ? "text-[#91E7C0]"
+                          : "text-amber-200"
+                      }`}
+                    >
+                      {integrations?.fiber.state === "connected"
+                        ? integrations.fiber.nodeId
+                          ? `${integrations.fiber.nodeId.slice(0, 14)}…`
+                          : "Connected"
+                        : "Not connected (offline)"}
                     </dd>
                   </div>
                   <div className="flex items-center justify-between gap-2">
                     <dt className="text-[#A0ADA6]">Environment</dt>
                     <dd className="font-mono text-[#F2F7F3]">
-                      Demo · Mainnet unsupported
+                      {dataMode === "live"
+                        ? "Testnet (Fibt) · Mainnet disallowed"
+                        : "Demo · Mainnet unsupported"}
                     </dd>
                   </div>
                   <div className="flex items-center justify-between gap-2">
@@ -305,13 +406,15 @@ export default function DashboardOverviewPage() {
                   </div>
                 </dl>
 
-                {/* Fixture breakdown */}
+                {/* Breakdown */}
                 <div className="mt-3 grid grid-cols-3 gap-2 text-center font-mono text-[11px]">
                   <div className="rounded-lg border border-[rgba(160,200,180,0.1)] bg-[#151F1B] py-2">
                     <div className="text-sm font-semibold text-[#91E7C0]">
                       {invoiceSummary.held}
                     </div>
-                    <div className="text-[10px] text-[#A0ADA6]">Held (demo)</div>
+                    <div className="text-[10px] text-[#A0ADA6]">
+                      {dataMode === "live" ? "Held" : "Held (demo)"}
+                    </div>
                   </div>
                   <div className="rounded-lg border border-[rgba(160,200,180,0.1)] bg-[#151F1B] py-2">
                     <div className="text-sm font-semibold text-[#F2F7F3]">
@@ -329,11 +432,15 @@ export default function DashboardOverviewPage() {
 
                 <div className="mt-4">
                   <div className="text-xs font-semibold text-[#F2F7F3]">
-                    Recent invoice fixtures
+                    {dataMode === "live"
+                      ? "Recent live Fiber invoices"
+                      : "Recent invoice fixtures"}
                   </div>
                   {invoiceSummary.recent.length === 0 ? (
                     <p className="mt-2 rounded-xl border border-dashed border-[rgba(160,200,180,0.14)] bg-[#151F1B]/60 p-3 text-xs text-[#A0ADA6]">
-                      No invoice fixtures in this workspace.
+                      {dataMode === "live"
+                        ? "No Fiber hold invoices generated for live bounties yet."
+                        : "No invoice fixtures in this workspace."}
                     </p>
                   ) : (
                     <div className="mt-2 space-y-2">

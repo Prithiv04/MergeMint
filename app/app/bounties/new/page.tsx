@@ -49,18 +49,30 @@ const wizardSteps = [
 
 export default function CreateBountyWizardPage() {
   const router = useRouter();
-  const { createLocalBounty, refreshLiveData } = useDemoStore();
+  const {
+    dataMode,
+    githubConnected,
+    integrations,
+    createLocalBounty,
+    refreshLiveData,
+  } = useDemoStore();
+  const isLiveWizard = dataMode === "live" || githubConnected;
 
   const [step, setStep] = useState(1);
   const [error, setError] = useState<string | null>(null);
+  const [errorNeedsGitHub, setErrorNeedsGitHub] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [createdId, setCreatedId] = useState<string | null>(null);
-  const [createdSource, setCreatedSource] = useState<"live" | "demo">("demo");
   const [createdMode, setCreatedMode] = useState<"draft" | "awaiting_funding">(
     "awaiting_funding"
   );
+  const [idempotencyKey] = useState(() =>
+    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+      ? `btyreq_${crypto.randomUUID().replace(/-/g, "").slice(0, 24)}`
+      : `btyreq_${Date.now().toString(36)}`
+  );
 
-  // Form state
+  // Form state (sample defaults only for unauthenticated demo exploration)
   const [repo, setRepo] = useState<string>(demoRepositories[0]);
   const [baseBranch, setBaseBranch] = useState<string>("main");
   const [issueUrl, setIssueUrl] = useState("");
@@ -159,6 +171,19 @@ export default function CreateBountyWizardPage() {
       if (list.length > 0) {
         setRepo(list[0].fullName);
         setBaseBranch(list[0].defaultBranch || "main");
+        // Clear demo defaults so live repo selection never inherits sample issue data
+        setIssueNumber((prev) => (prev === "248" ? "" : prev));
+        setIssueTitle((prev) =>
+          prev === "Add deterministic timeout guard to hold-invoice poller"
+            ? ""
+            : prev
+        );
+        setIssueBody((prev) =>
+          prev.startsWith("Ensure the polling loop aborts cleanly") ? "" : prev
+        );
+        setProtectedPathsText((prev) =>
+          prev === "tests/acceptance/poller-timeout.spec.ts" ? "" : prev
+        );
         const issuesRes = await fetch(
           `/api/github/issues?repo=${encodeURIComponent(list[0].fullName)}`,
           { cache: "no-store" }
@@ -169,6 +194,12 @@ export default function CreateBountyWizardPage() {
           if (isCancelled?.()) return;
           setGhIssues(issuesData.issues ?? []);
           setIssuesStatus((issuesData.issues?.length ?? 0) > 0 ? "ready" : "empty");
+        } else {
+          const errJson = (await issuesRes.json().catch(() => null)) as {
+            error?: string;
+          } | null;
+          setIssuesStatus("error");
+          setIssuesMessage(errJson?.error || "Unable to load open issues.");
         }
       }
     } catch {
@@ -272,28 +303,37 @@ export default function CreateBountyWizardPage() {
     if (!validateStep(4)) return;
     setSubmitting(true);
     setError(null);
+    setErrorNeedsGitHub(false);
+
     const livePayload = {
-      repo,
+      repo: repo.trim(),
       issueNumber: Number(issueNumber),
-      issueTitle,
-      issueUrl: issueUrl || null,
-      issueBody,
+      issueTitle: issueTitle.trim(),
+      issueUrl: issueUrl.trim() || null,
+      issueBody: issueBody.trim(),
       amountCkb: normalizedCkb,
       deadline: new Date(`${deadline}T23:59:00.000Z`).toISOString(),
       requireMerge,
-      baseBranch,
+      baseBranch: baseBranch.trim() || "main",
       requiredChecks: parsedChecks,
       protectedPaths: parsedPaths,
-      snapshotNote,
-      maintainerNotes,
+      snapshotNote: snapshotNote.trim(),
+      maintainerNotes: maintainerNotes.trim(),
       mode,
+      idempotencyKey,
     };
 
-    const demoPayload = {
-      ...livePayload,
-      rewardCents: 0,
-      amountShannons: parsedShannons ?? undefined,
-    };
+    if (!isLiveWizard) {
+      const created = createLocalBounty({
+        ...livePayload,
+        rewardCents: 0,
+        amountShannons: parsedShannons ?? undefined,
+      });
+      setCreatedMode(mode);
+      setCreatedId(created.id);
+      setSubmitting(false);
+      return;
+    }
 
     try {
       const res = await fetch("/api/bounties", {
@@ -302,33 +342,42 @@ export default function CreateBountyWizardPage() {
         body: JSON.stringify(livePayload),
       });
 
-      if (res.ok) {
-        const data = (await res.json()) as { bounty: { id: string } };
-        await refreshLiveData();
-        setCreatedSource("live");
-        setCreatedMode(mode);
-        setCreatedId(data.bounty.id);
-        return;
-      }
-
-      if (res.status === 503 || res.status === 401) {
-        // Fallback cleanly to local demo record when live Fiber/OAuth isn't configured
-        const created = createLocalBounty(demoPayload);
-        setCreatedSource("demo");
-        setCreatedMode(mode);
-        setCreatedId(created.id);
-        return;
-      }
-
-      const errData = (await res.json().catch(() => null)) as {
+      const data = (await res.json().catch(() => null)) as {
+        bounty?: { id: string };
+        fiber?: {
+          configured: boolean;
+          invoiceCreated: boolean;
+          code: string;
+          message: string;
+        };
         error?: string;
+        code?: string;
       } | null;
-      setError(errData?.error || "Unable to create bounty.");
+
+      if (res.ok && data?.bounty) {
+        await refreshLiveData();
+        const params = new URLSearchParams({ created: "1" });
+        if (data.fiber && !data.fiber.invoiceCreated && mode === "awaiting_funding") {
+          params.set("fiber_status", data.fiber.code);
+        }
+        router.push(`/app/bounties/${data.bounty.id}?${params.toString()}`);
+        return;
+      }
+
+      if (
+        res.status === 401 ||
+        data?.code === "UNAUTHORIZED" ||
+        data?.code === "GITHUB_TOKEN_UNAVAILABLE"
+      ) {
+        setErrorNeedsGitHub(true);
+      }
+      setError(
+        data?.error || `Failed to persist bounty (HTTP ${res.status}).`
+      );
     } catch {
-      const created = createLocalBounty(demoPayload);
-      setCreatedSource("demo");
-      setCreatedMode(mode);
-      setCreatedId(created.id);
+      setError(
+        "Network error while contacting POST /api/bounties. No local demo fallback was created."
+      );
     } finally {
       setSubmitting(false);
     }
@@ -339,19 +388,12 @@ export default function CreateBountyWizardPage() {
       <div className="mx-auto max-w-2xl rounded-2xl border border-[rgba(160,200,180,0.16)] bg-[#18241F] p-6 sm:p-8">
         <div className="flex items-center gap-2.5">
           <CheckCircle2 className="h-6 w-6 text-[#20B985]" />
-          <DemoBadge
-            label={
-              createdSource === "live"
-                ? "SAVED TO SQLITE DATABASE"
-                : "LOCAL DEMO RECORD CREATED"
-            }
-            theme="dark"
-          />
+          <DemoBadge label="LOCAL DEMO RECORD CREATED" theme="dark" />
         </div>
         <h2 className="mt-4 text-2xl font-semibold text-[#F2F7F3]">
           {createdMode === "draft"
             ? "Bounty saved as a local demo draft"
-            : "Bounty saved — awaiting Fiber funding"}
+            : "Bounty saved in demo mode"}
         </h2>
         <p className="mt-2 text-sm leading-relaxed text-[#A0ADA6]">
           Saved locally in browser state as{" "}
@@ -394,10 +436,23 @@ export default function CreateBountyWizardPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <DemoBadge label="DEMO WIZARD" theme="dark" />
-            <span className="font-mono text-xs text-[#A0ADA6]">
-              Saves locally · no live GitHub or Fiber call
-            </span>
+            {isLiveWizard ? (
+              <>
+                <span className="inline-flex items-center rounded-full border border-[#20B985]/35 bg-[#20B985]/15 px-2.5 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-[#91E7C0]">
+                  LIVE WIZARD
+                </span>
+                <span className="font-mono text-xs text-[#A0ADA6]">
+                  Persists to SQLite · GitHub authorization &amp; native CKB
+                </span>
+              </>
+            ) : (
+              <>
+                <DemoBadge label="DEMO WIZARD" theme="dark" />
+                <span className="font-mono text-xs text-[#A0ADA6]">
+                  Demo mode active · switch to Live or Connect GitHub to persist to SQLite
+                </span>
+              </>
+            )}
           </div>
           <h2 className="mt-2 text-2xl font-semibold text-[#F2F7F3]">
             Create a bounty
@@ -447,9 +502,19 @@ export default function CreateBountyWizardPage() {
       {/* Form card */}
       <div className="rounded-2xl border border-[rgba(160,200,180,0.12)] bg-[#18241F] p-6 space-y-5">
         {error && (
-          <div className="flex items-center gap-2 rounded-xl border border-rose-400/25 bg-rose-400/10 px-4 py-3 text-xs text-rose-200">
-            <AlertCircle className="h-4 w-4 shrink-0" />
-            <span>{error}</span>
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-400/25 bg-rose-400/10 px-4 py-3 text-xs text-rose-200">
+            <div className="flex items-center gap-2">
+              <AlertCircle className="h-4 w-4 shrink-0" />
+              <span>{error}</span>
+            </div>
+            {errorNeedsGitHub && (
+              <a
+                href="/api/auth/github"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#20B985]/40 bg-[#20B985]/15 px-3 py-1 font-medium text-[#91E7C0] hover:bg-[#20B985]/25 shrink-0"
+              >
+                Connect GitHub
+              </a>
+            )}
           </div>
         )}
 
@@ -489,9 +554,15 @@ export default function CreateBountyWizardPage() {
               {reposLoading ? (
                 <div className="h-10 animate-pulse rounded-xl bg-[#18241F]" />
               ) : reposStatus === "unavailable" ? (
-                <p className="text-xs text-amber-200/90">
-                  {reposMessage} Manual entry remains active below.
-                </p>
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-amber-200/90">
+                  <span>{reposMessage} Manual entry remains active below.</span>
+                  <a
+                    href="/api/auth/github"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#20B985]/40 bg-[#20B985]/15 px-3 py-1.5 font-medium text-[#91E7C0] hover:bg-[#20B985]/25 shrink-0"
+                  >
+                    Connect GitHub
+                  </a>
+                </div>
               ) : reposStatus === "error" ? (
                 <p className="text-xs text-rose-300">{reposMessage}</p>
               ) : reposStatus === "empty" ? (
@@ -842,10 +913,31 @@ export default function CreateBountyWizardPage() {
               </div>
             </dl>
 
-            <div className="rounded-xl border border-amber-300/20 bg-amber-300/10 p-3.5 text-xs text-amber-200">
-              Submitting saves this bounty locally in demo state. It will not
-              simulate a Fiber payment confirmation.
-            </div>
+            {isLiveWizard ? (
+              integrations?.fiber.state === "connected" ? (
+                <div className="rounded-xl border border-[#20B985]/35 bg-[#20B985]/12 p-3.5 text-xs text-[#91E7C0]">
+                  Connected to Fiber testnet node. Submitting{" "}
+                  <strong>Create bounty &amp; await funding</strong> persists this
+                  bounty to SQLite and creates a fixed native CKB hold invoice (
+                  <code className="font-mono">Fibt</code>). Preimages remain
+                  encrypted on the server.
+                </div>
+              ) : (
+                <div className="rounded-xl border border-amber-300/25 bg-amber-300/10 p-3.5 text-xs text-amber-200">
+                  <strong>Fiber RPC is not configured yet.</strong> You can
+                  still persist this real bounty in SQLite as{" "}
+                  <code className="font-mono">awaiting_funding</code>; no fake
+                  invoice will be generated, and you can create the hold invoice
+                  once <code className="font-mono">FIBER_RPC_URL</code> is connected.
+                </div>
+              )
+            ) : (
+              <div className="rounded-xl border border-amber-300/20 bg-amber-300/10 p-3.5 text-xs text-amber-200">
+                Demo mode is active: submitting saves this sample bounty locally
+                in browser state. Switch to Live SQLite or Connect GitHub to
+                create real database-backed bounties.
+              </div>
+            )}
           </div>
         )}
 

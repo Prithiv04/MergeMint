@@ -1,11 +1,17 @@
 import crypto from "crypto";
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { getServerEnv } from "@/lib/server/env";
 import { buildGitHubOAuthUrl } from "@/lib/server/github";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   const env = getServerEnv();
   if (!env.isGitHubOAuthConfigured || !env.sessionSecret) {
+    const accept = req.headers.get("accept") || "";
+    if (accept.includes("text/html")) {
+      return NextResponse.redirect(
+        `${env.appUrl}/app?auth_error=oauth_not_configured`
+      );
+    }
     return NextResponse.json(
       {
         error:

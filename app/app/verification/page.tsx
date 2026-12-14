@@ -25,8 +25,16 @@ import {
 type VerFilter = "all" | "in_progress" | "passed" | "failed";
 
 export default function VerificationCentrePage() {
-  const { hydrated, verifications, getBountyById, resetDemoData } =
-    useDemoStore();
+  const {
+    hydrated,
+    dataMode,
+    liveLoading,
+    liveError,
+    refreshLiveData,
+    verifications,
+    getBountyById,
+    resetDemoData,
+  } = useDemoStore();
   const [filter, setFilter] = useState<VerFilter>("all");
   const [selectedId, setSelectedId] = useState<string>(
     verifications[0]?.id ?? ""
@@ -57,9 +65,17 @@ export default function VerificationCentrePage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <div className="flex items-center gap-2">
-            <DemoBadge label="DEMO VERIFIER" theme="dark" />
+            {dataMode === "live" ? (
+              <span className="inline-flex items-center rounded-full border border-[#20B985]/35 bg-[#20B985]/15 px-2.5 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-[#91E7C0]">
+                LIVE VERIFIER
+              </span>
+            ) : (
+              <DemoBadge label="DEMO VERIFIER" theme="dark" />
+            )}
             <span className="font-mono text-xs text-[#A0ADA6]">
-              Deterministic GitHub + Snapshot evaluation fixtures
+              {dataMode === "live"
+                ? "Deterministic PR, CI & snapshot runs from SQLite"
+                : "Deterministic GitHub + Snapshot evaluation fixtures"}
             </span>
           </div>
           <h2 className="mt-2 text-2xl font-semibold text-[#F2F7F3]">
@@ -70,13 +86,15 @@ export default function VerificationCentrePage() {
             snapshot comparisons, and settlement authorization decisions.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => setSimulatedError((v) => !v)}
-          className="self-start rounded-xl border border-[rgba(160,200,180,0.14)] bg-[#151F1B] px-3 py-2 text-xs font-medium text-[#A0ADA6] hover:text-[#F2F7F3] cursor-pointer"
-        >
-          {simulatedError ? "Clear preview error" : "Preview error state"}
-        </button>
+        {dataMode === "demo" && (
+          <button
+            type="button"
+            onClick={() => setSimulatedError((v) => !v)}
+            className="self-start rounded-xl border border-[rgba(160,200,180,0.14)] bg-[#151F1B] px-3 py-2 text-xs font-medium text-[#A0ADA6] hover:text-[#F2F7F3] cursor-pointer"
+          >
+            {simulatedError ? "Clear preview error" : "Preview error state"}
+          </button>
+        )}
       </div>
 
       {/* Summary pills */}
@@ -151,9 +169,15 @@ export default function VerificationCentrePage() {
       </div>
 
       {/* Master-detail layout with loading / error / empty states */}
-      {!hydrated ? (
+      {!hydrated || (dataMode === "live" && liveLoading && verifications.length === 0 && !liveError) ? (
         <AppLoadingSkeleton rows={4} />
-      ) : simulatedError ? (
+      ) : dataMode === "live" && liveError ? (
+        <AppErrorState
+          title="Unable to load live verification jobs"
+          description={liveError}
+          onRetry={() => void refreshLiveData()}
+        />
+      ) : dataMode === "demo" && simulatedError ? (
         <AppErrorState
           title="GitHub webhook verifier offline"
           description="Preview of the error state when GitHub check-run or merge payloads cannot be fetched."
@@ -170,14 +194,25 @@ export default function VerificationCentrePage() {
           description={
             verifications.length === 0
               ? "Verification jobs appear here after a linked pull request triggers GitHub CI and snapshot checks."
-              : "Try switching back to All jobs or restoring sample fixtures."
+              : "Try switching back to All jobs or inspect active bounties."
           }
           actionLabel={
-            verifications.length === 0 ? "Restore sample data" : "Show all jobs"
+            verifications.length === 0
+              ? dataMode === "demo"
+                ? "Restore sample data"
+                : "View bounties"
+              : "Show all jobs"
+          }
+          actionHref={
+            verifications.length === 0 && dataMode === "live"
+              ? "/app/bounties"
+              : undefined
           }
           onAction={
             verifications.length === 0
-              ? resetDemoData
+              ? dataMode === "demo"
+                ? resetDemoData
+                : undefined
               : () => setFilter("all")
           }
         />

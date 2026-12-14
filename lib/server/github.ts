@@ -367,6 +367,71 @@ export async function fetchOpenIssuesForRepo(
     }));
 }
 
+export async function assertUserCanMaintainRepo(
+  userAccessToken: string,
+  repo: string
+): Promise<{ fullName: string; defaultBranch: string; htmlUrl: string }> {
+  const cleanRepo = repo.trim();
+  if (!/^[a-zA-Z0-9._-]+\/[a-zA-Z0-9._-]+$/.test(cleanRepo)) {
+    throw new GitHubIntegrationError(
+      "Repository must be in 'owner/repo' format.",
+      "INVALID_REPO"
+    );
+  }
+
+  let data: {
+    full_name: string;
+    default_branch: string;
+    html_url: string;
+    permissions?: {
+      admin?: boolean;
+      maintain?: boolean;
+      push?: boolean;
+      triage?: boolean;
+      pull?: boolean;
+    };
+  };
+
+  try {
+    data = await githubFetch(
+      `https://api.github.com/repos/${cleanRepo}`,
+      userAccessToken
+    );
+  } catch (err) {
+    if (
+      err instanceof GitHubIntegrationError &&
+      (err.code === "NOT_FOUND" ||
+        err.message.startsWith("GitHub API 404:") ||
+        err.message.startsWith("GitHub API 403:") ||
+        err.message.startsWith("GitHub API 401:"))
+    ) {
+      throw new GitHubIntegrationError(
+        `You are not authorized to access repository '${cleanRepo}' on GitHub.`,
+        "FORBIDDEN"
+      );
+    }
+    throw err;
+  }
+
+  if (
+    data.permissions &&
+    !data.permissions.admin &&
+    !data.permissions.maintain &&
+    !data.permissions.push
+  ) {
+    throw new GitHubIntegrationError(
+      `Maintainer, admin, or push permission on '${data.full_name}' is required to create a bounty.`,
+      "FORBIDDEN"
+    );
+  }
+
+  return {
+    fullName: data.full_name || cleanRepo,
+    defaultBranch: data.default_branch || "main",
+    htmlUrl: data.html_url,
+  };
+}
+
 export async function exchangeOAuthCodeForUser(code: string) {
   const { githubClientId, githubClientSecret, appUrl } = getServerEnv();
   if (!githubClientId || !githubClientSecret) {

@@ -24,7 +24,16 @@ function BountiesContent() {
   const searchParams = useSearchParams();
   const initialQuery = searchParams.get("q") ?? "";
 
-  const { bounties, hydrated, activeWorkspace, resetDemoData } = useDemoStore();
+  const {
+    bounties,
+    hydrated,
+    dataMode,
+    liveLoading,
+    liveError,
+    refreshLiveData,
+    activeWorkspace,
+    resetDemoData,
+  } = useDemoStore();
 
   const [query, setQuery] = useState(initialQuery);
   const [statusFilter, setStatusFilter] = useState<BountyStatus | "all">("all");
@@ -36,10 +45,10 @@ function BountiesContent() {
   const [simulatedError, setSimulatedError] = useState(false);
 
   const repoOptions = useMemo(() => {
-    const set = new Set<string>(demoRepositories);
+    const set = new Set<string>(dataMode === "demo" ? demoRepositories : []);
     bounties.forEach((b) => set.add(b.repo));
     return Array.from(set);
-  }, [bounties]);
+  }, [bounties, dataMode]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -65,8 +74,10 @@ function BountiesContent() {
     });
 
     return [...list].sort((a, b) => {
-      if (sortBy === "reward_desc") return b.rewardCents - a.rewardCents;
-      if (sortBy === "reward_asc") return a.rewardCents - b.rewardCents;
+      const aAmt = BigInt(a.amountShannons || String(a.rewardCents));
+      const bAmt = BigInt(b.amountShannons || String(b.rewardCents));
+      if (sortBy === "reward_desc") return bAmt > aAmt ? 1 : bAmt < aAmt ? -1 : 0;
+      if (sortBy === "reward_asc") return aAmt > bAmt ? 1 : aAmt < bAmt ? -1 : 0;
       if (sortBy === "deadline_asc")
         return Date.parse(a.deadline) - Date.parse(b.deadline);
       return Date.parse(b.updatedAt) - Date.parse(a.updatedAt);
@@ -87,7 +98,13 @@ function BountiesContent() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <div className="flex items-center gap-2">
-            <DemoBadge label="DEMO BOUNTIES" theme="dark" />
+            {dataMode === "live" ? (
+              <span className="inline-flex items-center rounded-full border border-[#20B985]/35 bg-[#20B985]/15 px-2.5 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-[#91E7C0]">
+                LIVE BOUNTIES
+              </span>
+            ) : (
+              <DemoBadge label="DEMO BOUNTIES" theme="dark" />
+            )}
             <span className="font-mono text-xs text-[#A0ADA6]">
               {filtered.length} of {bounties.length} records
             </span>
@@ -96,19 +113,22 @@ function BountiesContent() {
             Bounty management
           </h2>
           <p className="mt-1 text-sm text-[#A0ADA6]">
-            Filter across all lifecycle states, inspect acceptance criteria, or
-            draft a new sample bounty.
+            {dataMode === "live"
+              ? "Filter across persisted SQLite bounties, inspect acceptance criteria, or create a new native CKB bounty."
+              : "Filter across all lifecycle states, inspect acceptance criteria, or draft a new sample bounty."}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => setSimulatedError((v) => !v)}
-            className="rounded-xl border border-[rgba(160,200,180,0.14)] bg-[#151F1B] px-3 py-2 text-xs font-medium text-[#A0ADA6] hover:text-[#F2F7F3] cursor-pointer"
-          >
-            {simulatedError ? "Clear preview error" : "Preview error state"}
-          </button>
+          {dataMode === "demo" && (
+            <button
+              type="button"
+              onClick={() => setSimulatedError((v) => !v)}
+              className="rounded-xl border border-[rgba(160,200,180,0.14)] bg-[#151F1B] px-3 py-2 text-xs font-medium text-[#A0ADA6] hover:text-[#F2F7F3] cursor-pointer"
+            >
+              {simulatedError ? "Clear preview error" : "Preview error state"}
+            </button>
+          )}
           <Link
             href="/app/bounties/new"
             className="inline-flex items-center gap-1.5 rounded-xl bg-[#20B985] px-4 py-2.5 text-xs font-semibold text-[#0C1110] transition-colors hover:bg-[#91E7C0]"
@@ -210,9 +230,15 @@ function BountiesContent() {
       </div>
 
       {/* Loading / Error / Empty / List states */}
-      {!hydrated ? (
+      {!hydrated || (dataMode === "live" && liveLoading && bounties.length === 0 && !liveError) ? (
         <AppLoadingSkeleton rows={4} />
-      ) : simulatedError ? (
+      ) : dataMode === "live" && liveError ? (
+        <AppErrorState
+          title="Unable to load live SQLite bounties"
+          description={liveError}
+          onRetry={() => void refreshLiveData()}
+        />
+      ) : dataMode === "demo" && simulatedError ? (
         <AppErrorState
           title="Sample backend connection error"
           description="Preview of the error state when GitHub or Fiber RPC endpoints are unreachable."
@@ -223,21 +249,25 @@ function BountiesContent() {
           icon={FolderGit2}
           title={
             bounties.length === 0
-              ? "No bounties in this workspace yet"
+              ? dataMode === "live"
+                ? "No live bounties persisted yet"
+                : "No bounties in this workspace yet"
               : "No bounties match these filters"
           }
           description={
             bounties.length === 0
-              ? "Create your first bounty or restore the sample fixtures to explore every lifecycle stage."
-              : "Clear your search or status filters to inspect all sample lifecycle states."
+              ? dataMode === "live"
+                ? "Create your first native CKB bounty backed by GitHub issue metadata and SQLite persistence."
+                : "Create your first bounty or restore the sample fixtures to explore every lifecycle stage."
+              : "Clear your search or status filters to inspect all records."
           }
           actionLabel={
             bounties.length === 0 ? "Create bounty" : "Reset filters"
           }
           actionHref={bounties.length === 0 ? "/app/bounties/new" : undefined}
           onAction={bounties.length === 0 ? undefined : clearFilters}
-          secondaryLabel="Restore default fixtures"
-          onSecondary={resetDemoData}
+          secondaryLabel={dataMode === "demo" ? "Restore default fixtures" : undefined}
+          onSecondary={dataMode === "demo" ? resetDemoData : undefined}
         />
       ) : (
         <div className="space-y-3">

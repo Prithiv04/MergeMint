@@ -1,8 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireAuthenticatedSession } from "@/lib/server/auth";
-import { createLiveBounty, ServiceError } from "@/lib/server/bounty-service";
+import {
+  getGitHubAccessTokenFromCookie,
+  requireAuthenticatedSession,
+} from "@/lib/server/auth";
+import {
+  createLiveBountyWithFiberStatus,
+  ServiceError,
+} from "@/lib/server/bounty-service";
 import { listLiveBounties } from "@/lib/server/db";
+import {
+  assertUserCanMaintainRepo,
+  GitHubIntegrationError,
+} from "@/lib/server/github";
 import { handleApiError } from "@/lib/server/http";
+import { assertValidRepo } from "@/lib/server/validation";
 import type { Person } from "@/lib/types";
 
 export async function GET() {
@@ -17,6 +28,14 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   try {
     const session = await requireAuthenticatedSession();
+    const ghToken = await getGitHubAccessTokenFromCookie();
+    if (!ghToken) {
+      throw new ServiceError(
+        "Connect your GitHub account with repo permissions before creating a real bounty.",
+        401,
+        "GITHUB_TOKEN_UNAVAILABLE"
+      );
+    }
 
     const body = (await req.json().catch(() => null)) as {
       repo?: string;
@@ -33,6 +52,7 @@ export async function POST(req: NextRequest) {
       snapshotNote?: string;
       maintainerNotes?: string;
       mode?: "draft" | "awaiting_funding";
+      idempotencyKey?: string;
     } | null;
 
     if (!body || typeof body !== "object") {
@@ -53,6 +73,22 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const cleanRepo = assertValidRepo(body.repo);
+    try {
+      await assertUserCanMaintainRepo(ghToken, cleanRepo);
+    } catch (err) {
+      if (err instanceof GitHubIntegrationError) {
+        const status =
+          err.code === "FORBIDDEN"
+            ? 403
+            : err.code === "INVALID_REPO"
+              ? 400
+              : 502;
+        throw new ServiceError(err.message, status, err.code);
+      }
+      throw err;
+    }
+
     const maintainer: Person = {
       id: session.userId,
       name: session.name,
@@ -61,8 +97,8 @@ export async function POST(req: NextRequest) {
       initials: session.name.slice(0, 2).toUpperCase(),
     };
 
-    const bounty = await createLiveBounty({
-      repo: body.repo,
+    const result = await createLiveBountyWithFiberStatus({
+      repo: cleanRepo,
       issueNumber: body.issueNumber,
       issueTitle: body.issueTitle,
       issueUrl: body.issueUrl ?? null,
@@ -81,9 +117,13 @@ export async function POST(req: NextRequest) {
       maintainerNotes: body.maintainerNotes || "",
       mode: body.mode === "awaiting_funding" ? "awaiting_funding" : "draft",
       maintainer,
+      idempotencyKey:
+        typeof body.idempotencyKey === "string"
+          ? body.idempotencyKey
+          : undefined,
     });
 
-    return NextResponse.json({ bounty }, { status: 201 });
+    return NextResponse.json(result, { status: 201 });
   } catch (err) {
     return handleApiError(err);
   }

@@ -13,7 +13,16 @@ import {
 } from "@/components/app/StatePanels";
 
 export default function ReceiptsListPage() {
-  const { hydrated, receipts, getBountyById, resetDemoData } = useDemoStore();
+  const {
+    hydrated,
+    dataMode,
+    liveLoading,
+    liveError,
+    refreshLiveData,
+    receipts,
+    getBountyById,
+    resetDemoData,
+  } = useDemoStore();
   const [simulatedError, setSimulatedError] = useState(false);
 
   return (
@@ -21,9 +30,17 @@ export default function ReceiptsListPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <div className="flex items-center gap-2">
-            <DemoBadge label="DEMO RECEIPTS" theme="dark" />
+            {dataMode === "live" ? (
+              <span className="inline-flex items-center rounded-full border border-[#20B985]/35 bg-[#20B985]/15 px-2.5 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-[#91E7C0]">
+                LIVE RECEIPTS
+              </span>
+            ) : (
+              <DemoBadge label="DEMO RECEIPTS" theme="dark" />
+            )}
             <span className="font-mono text-xs text-[#A0ADA6]">
-              Sample evidence records — not network proofs
+              {dataMode === "live"
+                ? "Persisted SQLite evidence receipts"
+                : "Sample evidence records — not network proofs"}
             </span>
           </div>
           <h2 className="mt-2 text-2xl font-semibold text-[#F2F7F3]">
@@ -33,18 +50,26 @@ export default function ReceiptsListPage() {
             Select any receipt to open its shareable public evidence document.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => setSimulatedError((v) => !v)}
-          className="self-start rounded-xl border border-[rgba(160,200,180,0.14)] bg-[#151F1B] px-3 py-2 text-xs font-medium text-[#A0ADA6] hover:text-[#F2F7F3] cursor-pointer"
-        >
-          {simulatedError ? "Clear preview error" : "Preview error state"}
-        </button>
+        {dataMode === "demo" && (
+          <button
+            type="button"
+            onClick={() => setSimulatedError((v) => !v)}
+            className="self-start rounded-xl border border-[rgba(160,200,180,0.14)] bg-[#151F1B] px-3 py-2 text-xs font-medium text-[#A0ADA6] hover:text-[#F2F7F3] cursor-pointer"
+          >
+            {simulatedError ? "Clear preview error" : "Preview error state"}
+          </button>
+        )}
       </div>
 
-      {!hydrated ? (
+      {!hydrated || (dataMode === "live" && liveLoading && receipts.length === 0 && !liveError) ? (
         <AppLoadingSkeleton rows={3} />
-      ) : simulatedError ? (
+      ) : dataMode === "live" && liveError ? (
+        <AppErrorState
+          title="Unable to load live receipts"
+          description={liveError}
+          onRetry={() => void refreshLiveData()}
+        />
+      ) : dataMode === "demo" && simulatedError ? (
         <AppErrorState
           title="Unable to load receipt archive"
           description="Preview of the error state when the backend receipt service is unreachable."
@@ -55,8 +80,9 @@ export default function ReceiptsListPage() {
           icon={ReceiptText}
           title="No receipts generated yet"
           description="Evidence receipts are generated once a bounty pull request completes verification and settlement authorization."
-          actionLabel="Restore sample receipts"
-          onAction={resetDemoData}
+          actionLabel={dataMode === "demo" ? "Restore sample receipts" : "View bounties"}
+          actionHref={dataMode === "live" ? "/app/bounties" : undefined}
+          onAction={dataMode === "demo" ? resetDemoData : undefined}
         />
       ) : (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">

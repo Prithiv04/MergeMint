@@ -1,19 +1,23 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   Activity,
+  AlertCircle,
   Bell,
+  CheckCircle2,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   Compass,
   FolderGit2,
+  GitBranch,
   GitPullRequest,
   LayoutDashboard,
+  Loader2,
   LogOut,
   Menu,
   Plus,
@@ -64,11 +68,112 @@ function getPageMeta(pathname: string) {
   return { title: "Workspace", crumb: "MergeMint" };
 }
 
+const AUTH_ERROR_MESSAGES: Record<string, string> = {
+  oauth_not_configured:
+    "GitHub OAuth is not configured on this server. Set GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, and a 32+ character SESSION_SECRET in .env.local.",
+  access_denied:
+    "GitHub authorization was cancelled before granting repository access.",
+  invalid_state:
+    "GitHub OAuth state was missing or expired. Click Connect GitHub to start a fresh authorization.",
+  oauth_failed:
+    "GitHub OAuth authorization failed while completing sign-in. Verify your GitHub OAuth credentials and callback URL.",
+};
+
+function AuthQueryBanner({
+  githubConnected,
+  username,
+  actionError,
+  onClearActionError,
+}: {
+  githubConnected: boolean;
+  username: string | null;
+  actionError: string | null;
+  onClearActionError: () => void;
+}) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
+  const authErrorCode = searchParams.get("auth_error");
+  const githubParam = searchParams.get("github");
+
+  const dismissParams = () => {
+    const next = new URLSearchParams(searchParams.toString());
+    next.delete("auth_error");
+    next.delete("github");
+    const qs = next.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname);
+  };
+
+  const bannerError =
+    actionError ||
+    (authErrorCode
+      ? AUTH_ERROR_MESSAGES[authErrorCode] ||
+        "GitHub authentication could not be completed."
+      : null);
+
+  if (bannerError) {
+    return (
+      <div className="mb-5 flex items-start justify-between gap-3 rounded-xl border border-rose-400/25 bg-rose-400/10 px-4 py-3 text-xs text-rose-200">
+        <div className="flex items-start gap-2.5">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-300" />
+          <div>
+            <span className="font-semibold">GitHub connection notice: </span>
+            <span>{bannerError}</span>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            onClearActionError();
+            if (authErrorCode) dismissParams();
+          }}
+          className="rounded-md p-1 text-rose-200/80 hover:bg-rose-400/15 hover:text-rose-100 cursor-pointer"
+          aria-label="Dismiss notification"
+        >
+          <X className="h-3.5 w-3.5" />
+        </button>
+      </div>
+    );
+  }
+
+  if (githubParam === "connected" && githubConnected) {
+    return (
+      <div className="mb-5 flex items-center justify-between gap-3 rounded-xl border border-[#20B985]/35 bg-[#20B985]/12 px-4 py-3 text-xs text-[#91E7C0]">
+        <div className="flex items-center gap-2.5">
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-[#20B985]" />
+          <span>
+            <span className="font-semibold">GitHub Connected</span>
+            {username ? ` as @${username}` : ""} with <code className="font-mono">repo</code> scope.
+          </span>
+        </div>
+        <button
+          type="button"
+          onClick={dismissParams}
+          className="rounded-md p-1 text-[#91E7C0]/80 hover:bg-[#20B985]/20 hover:text-[#F2F7F3] cursor-pointer"
+          aria-label="Dismiss connected notice"
+        >
+          <X className="h-3.5 w-3.5" />
+        </button>
+      </div>
+    );
+  }
+
+  return null;
+}
+
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const prefersReduced = useReducedMotion();
   const {
+    dataMode,
+    setDataMode,
+    integrations,
+    authUser,
+    githubConnected,
+    oauthConfigured,
+    disconnectGitHub,
     workspaces,
     activeWorkspace,
     setActiveWorkspaceId,
@@ -78,6 +183,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     settings,
     resetDemoData,
   } = useDemoStore();
+  const [disconnectingGitHub, setDisconnectingGitHub] = useState(false);
+  const [authActionError, setAuthActionError] = useState<string | null>(null);
 
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -123,6 +230,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     e.preventDefault();
     const q = searchValue.trim();
     router.push(q ? `/app/bounties?q=${encodeURIComponent(q)}` : "/app/bounties");
+  };
+
+  const handleDisconnectGitHub = async () => {
+    setDisconnectingGitHub(true);
+    setAuthActionError(null);
+    const result = await disconnectGitHub();
+    if (!result.ok) {
+      setAuthActionError(result.error ?? "Unable to disconnect GitHub.");
+    }
+    setUserOpen(false);
+    setDisconnectingGitHub(false);
   };
 
   const renderSidebarBody = (isMobile = false) => {
@@ -360,11 +478,27 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <span>/</span>
                 <span>{meta.crumb}</span>
               </div>
-              <div className="flex items-center gap-2.5">
+              <div className="flex items-center gap-2">
                 <h1 className="truncate text-base font-semibold text-[#F2F7F3] sm:text-lg">
                   {meta.title}
                 </h1>
-                <DemoBadge label="DEMO MODE" theme="dark" />
+                {dataMode === "live" ? (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-[#20B985]/35 bg-[#20B985]/15 px-2.5 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-[#91E7C0]">
+                    LIVE · SQLITE
+                  </span>
+                ) : (
+                  <DemoBadge label="DEMO MODE" theme="dark" />
+                )}
+                <button
+                  type="button"
+                  onClick={() =>
+                    setDataMode(dataMode === "live" ? "demo" : "live")
+                  }
+                  className="hidden rounded-md border border-[rgba(160,200,180,0.16)] bg-[#151F1B] px-2 py-0.5 font-mono text-[10px] text-[#A0ADA6] hover:border-[#20B985]/40 hover:text-[#F2F7F3] sm:inline-flex cursor-pointer"
+                  title="Switch between real SQLite records and demo fixtures"
+                >
+                  {dataMode === "live" ? "View Demo" : "View Live"}
+                </button>
               </div>
             </div>
           </div>
@@ -391,13 +525,74 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <span>New bounty</span>
             </Link>
 
+            {/* GitHub OAuth Connect / Connected + Disconnect */}
+            {githubConnected && authUser ? (
+              <div className="inline-flex items-center gap-1.5 rounded-lg border border-[#20B985]/35 bg-[#20B985]/12 px-2.5 py-1.5 text-xs">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#20B985]" />
+                <GitBranch className="h-3.5 w-3.5 text-[#91E7C0]" />
+                <span className="font-medium text-[#91E7C0]">
+                  GitHub Connected
+                </span>
+                <span className="hidden font-mono text-[11px] text-[#F2F7F3] md:inline">
+                  @{authUser.handle}
+                </span>
+                <button
+                  type="button"
+                  disabled={disconnectingGitHub}
+                  onClick={() => void handleDisconnectGitHub()}
+                  className="ml-1 hidden rounded-md border border-[rgba(160,200,180,0.18)] bg-[#101917] px-2 py-0.5 text-[11px] font-medium text-[#A0ADA6] hover:border-rose-400/35 hover:text-rose-200 disabled:opacity-50 sm:inline-flex items-center gap-1 cursor-pointer"
+                >
+                  {disconnectingGitHub && (
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                  )}
+                  <span>Disconnect GitHub</span>
+                </button>
+              </div>
+            ) : (
+              <a
+                href="/api/auth/github"
+                title={
+                  oauthConfigured
+                    ? "Authorize MergeMint with GitHub (repo scope)"
+                    : "GitHub OAuth credentials are not configured yet"
+                }
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[rgba(160,200,180,0.22)] bg-[#151F1B] px-3 py-1.5 text-xs font-medium text-[#F2F7F3] transition-colors hover:border-[#20B985]/50 hover:text-[#91E7C0]"
+              >
+                <GitBranch className="h-3.5 w-3.5 text-[#20B985]" />
+                <span>
+                  {authUser ? "Reconnect GitHub" : "Connect GitHub"}
+                </span>
+              </a>
+            )}
+
             {/* Network pill */}
             <span
-              title="No Fiber RPC node connected in demo mode"
-              className="hidden items-center gap-1.5 rounded-lg border border-amber-300/20 bg-amber-300/10 px-2.5 py-1.5 font-mono text-[11px] text-amber-200 xl:inline-flex"
+              title={
+                integrations?.fiber.detail ??
+                "Fiber RPC status from backend /api/integrations/status"
+              }
+              className={cn(
+                "hidden items-center gap-1.5 rounded-lg border px-2.5 py-1.5 font-mono text-[11px] xl:inline-flex",
+                integrations?.fiber.state === "connected"
+                  ? "border-[#20B985]/35 bg-[#20B985]/15 text-[#91E7C0]"
+                  : "border-amber-300/20 bg-amber-300/10 text-amber-200"
+              )}
             >
-              <span className="h-1.5 w-1.5 rounded-full bg-amber-300" />
-              <span>Fiber: Offline (Demo)</span>
+              <span
+                className={cn(
+                  "h-1.5 w-1.5 rounded-full",
+                  integrations?.fiber.state === "connected"
+                    ? "bg-[#20B985]"
+                    : "bg-amber-300"
+                )}
+              />
+              <span>
+                {integrations?.fiber.state === "connected"
+                  ? "Fiber: Testnet"
+                  : dataMode === "live"
+                    ? "Fiber: Not configured"
+                    : "Fiber: Offline (Demo)"}
+              </span>
             </span>
 
             {/* Notifications */}
@@ -473,22 +668,52 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 aria-label="User menu"
               >
                 <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[#20B985]/20 font-mono text-[11px] font-semibold text-[#91E7C0]">
-                  EV
+                  {authUser
+                    ? authUser.handle.slice(0, 2).toUpperCase()
+                    : "EV"}
                 </span>
                 <ChevronDown className="h-3.5 w-3.5 text-[#A0ADA6]" />
               </button>
 
               {userOpen && (
-                <div className="absolute right-0 mt-2 w-60 rounded-xl border border-[rgba(160,200,180,0.16)] bg-[#151F1B] p-2 shadow-2xl z-40">
+                <div className="absolute right-0 mt-2 w-64 rounded-xl border border-[rgba(160,200,180,0.16)] bg-[#151F1B] p-2 shadow-2xl z-40">
                   <div className="border-b border-[rgba(160,200,180,0.12)] px-2.5 py-2">
                     <div className="text-xs font-semibold text-[#F2F7F3]">
-                      {settings.displayName}
+                      {authUser ? authUser.name : settings.displayName}
                     </div>
-                    <div className="font-mono text-[11px] text-[#A0ADA6]">
-                      Local demo profile
+                    <div className="font-mono text-[11px] text-[#91E7C0]">
+                      {githubConnected && authUser
+                        ? `GitHub Connected · @${authUser.handle}`
+                        : authUser
+                          ? `@${authUser.handle} · OAuth cookie missing`
+                          : "Local demo profile"}
                     </div>
                   </div>
                   <div className="mt-1 space-y-1">
+                    {githubConnected || authUser ? (
+                      <button
+                        type="button"
+                        disabled={disconnectingGitHub}
+                        onClick={() => void handleDisconnectGitHub()}
+                        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs text-rose-200 hover:bg-[#18241F] disabled:opacity-50 cursor-pointer"
+                      >
+                        {disconnectingGitHub ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <LogOut className="h-3.5 w-3.5" />
+                        )}
+                        <span>Disconnect GitHub</span>
+                      </button>
+                    ) : (
+                      <a
+                        href="/api/auth/github"
+                        onClick={() => setUserOpen(false)}
+                        className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs text-[#91E7C0] hover:bg-[#18241F]"
+                      >
+                        <GitBranch className="h-3.5 w-3.5" />
+                        <span>Connect GitHub</span>
+                      </a>
+                    )}
                     <Link
                       href="/app/settings"
                       onClick={() => setUserOpen(false)}
@@ -524,7 +749,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </header>
 
         {/* Page Content */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
+        <main className="flex-1 p-4 sm:p-6 lg:p-8">
+          <Suspense fallback={null}>
+            <AuthQueryBanner
+              githubConnected={githubConnected}
+              username={authUser?.handle ?? null}
+              actionError={authActionError}
+              onClearActionError={() => setAuthActionError(null)}
+            />
+          </Suspense>
+          {children}
+        </main>
       </div>
     </div>
   );

@@ -13,6 +13,7 @@ import {
   getContributorPayout,
   getDb,
   getLiveBountyById,
+  getLiveBountyByIdempotencyKey,
   logActivityEvent,
   recordPaymentEvent,
   withTransaction,
@@ -31,8 +32,10 @@ import {
 } from "@/lib/server/github";
 import {
   assertBountyTransition,
+  assertValidBranch,
   assertValidDeadline,
   assertValidId,
+  assertValidOptionalHttpUrl,
   assertValidPositiveInt,
   assertValidRepo,
 } from "@/lib/server/validation";
@@ -73,6 +76,15 @@ export interface CreateLiveBountyInput {
   maintainerNotes: string;
   mode: "draft" | "awaiting_funding";
   maintainer: Person;
+  idempotencyKey?: string;
+}
+
+export interface BountyCreateFiberResult {
+  configured: boolean;
+  invoiceCreated: boolean;
+  network: string;
+  code: string;
+  message: string;
 }
 
 function assertMaintainer(bounty: Bounty, actorUserId: string) {
@@ -97,12 +109,149 @@ function assertParticipant(bounty: Bounty, actorUserId: string) {
   }
 }
 
-export async function createLiveBounty(
-  input: CreateLiveBountyInput,
+export async function generateHoldInvoiceForBounty(
+  bountyId: string,
+  actorUserId: string,
   deps: ServiceRuntimeDeps = {}
 ): Promise<Bounty> {
+  assertValidId(bountyId, "bountyId");
   const env = getServerEnv();
   const fiberClient = deps.fiberClient ?? fiberRpc;
+
+  const bounty = getLiveBountyById(bountyId);
+  if (!bounty) {
+    throw new ServiceError("Bounty not found.", 404, "NOT_FOUND");
+  }
+  assertMaintainer(bounty, actorUserId);
+
+  if (bounty.invoice) {
+    // Idempotent return — never generate duplicate hold invoices
+    return bounty;
+  }
+
+  if (bounty.status !== "awaiting_funding" && bounty.status !== "draft") {
+    throw new ServiceError(
+      `Cannot create hold invoice when bounty status is '${bounty.status}'.`,
+      409,
+      "INVALID_TRANSITION"
+    );
+  }
+
+  if (!deps.skipEnvConfigGate) {
+    if (!env.isFiberConfigured) {
+      throw new ServiceError(
+        "FIBER_RPC_URL is not configured on the server.",
+        503,
+        "FIBER_NOT_CONFIGURED"
+      );
+    }
+    if (env.fiberNetwork !== "testnet") {
+      throw new ServiceError(
+        `Configured Fiber network '${env.fiberNetwork}' is unsupported; expected testnet.`,
+        400,
+        "INVALID_FIBER_NETWORK"
+      );
+    }
+    assertLiveSecuritySecrets();
+  }
+
+  const amountShannons = assertValidShannons(bounty.amountShannons ?? "");
+  const displayCkb = shannonsToCkbString(amountShannons);
+
+  const nodeInfo = await fiberClient.getNodeInfo();
+  if (!nodeInfo || (!nodeInfo.node_id && !nodeInfo.version)) {
+    throw new FiberRpcError(
+      "Fiber node_info did not confirm an active node identity.",
+      "NODE_UNAVAILABLE"
+    );
+  }
+
+  const { preimageHex, paymentHashHex } = generatePreimageAndHash();
+  const encryptedPreimage = encryptPreimage(preimageHex);
+  const expirySeconds = Math.max(
+    3600,
+    Math.floor((Date.parse(bounty.deadline) - Date.now()) / 1000)
+  );
+  const amountHex = shannonsToHex(amountShannons);
+
+  const rpcRes = await fiberClient.createHoldInvoice({
+    amountHex,
+    description: `MergeMint ${bounty.repo} #${bounty.issueNumber} (${displayCkb} CKB)`,
+    expirySeconds,
+    paymentHash: paymentHashHex,
+  });
+
+  const now = new Date().toISOString();
+  const invoiceId = `inv-live-${Date.now().toString(36)}-${Math.random()
+    .toString(36)
+    .slice(2, 5)}`;
+  const paymentHash = rpcRes.invoice.data.payment_hash || paymentHashHex;
+  const expiresAt = new Date(Date.now() + expirySeconds * 1000).toISOString();
+
+  return withTransaction((db) => {
+    const existing = db
+      .prepare("SELECT id FROM fiber_invoices WHERE bounty_id = ?")
+      .get(bountyId) as { id: string } | undefined;
+    if (existing) {
+      return getLiveBountyById(bountyId)!;
+    }
+
+    if (bounty.status === "draft") {
+      assertBountyTransition("draft", "awaiting_funding");
+      db.prepare(
+        `UPDATE bounties SET status = 'awaiting_funding', updated_at = ? WHERE id = ? AND status = 'draft'`
+      ).run(now, bountyId);
+    }
+
+    db.prepare(
+      `INSERT INTO fiber_invoices (
+        id, bounty_id, payment_hash, encrypted_preimage, invoice_string,
+        amount_cents, amount_shannons, display_ckb, network, rpc_status,
+        currency_note, state, funding_confirmed, settlement_observed,
+        created_at, expires_at, note
+      ) VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?, 'Open', ?, 'awaiting_funding', 0, 0, ?, ?, ?)`
+    ).run(
+      invoiceId,
+      bountyId,
+      paymentHash,
+      encryptedPreimage,
+      rpcRes.invoice_address,
+      amountShannons,
+      displayCkb,
+      env.fiberNetwork,
+      `Native CKB (${env.fiberNetwork} ${env.fiberCurrency}) hold invoice`,
+      now,
+      expiresAt,
+      `Hold invoice created (${displayCkb} CKB / ${amountShannons} Shannons). Awaiting incoming payment.`
+    );
+
+    recordPaymentEvent({
+      bountyId,
+      direction: "incoming_hold",
+      eventType: "invoice_created",
+      referenceId: invoiceId,
+      amountShannons,
+      status: "Open",
+      detail: `Hold invoice ${invoiceId} created on Fiber ${env.fiberNetwork}${fiberClient.isSimulated ? " (SIMULATED)" : ""}.`,
+    });
+
+    logActivityEvent({
+      category: "payment",
+      title: `Hold invoice created for #${bounty.issueNumber}`,
+      detail: `${bounty.repo} · ${displayCkb} CKB (${amountShannons} Shannons) awaiting payment.`,
+      bountyId,
+      statusLabel: "Awaiting funding",
+    });
+
+    return getLiveBountyById(bountyId)!;
+  });
+}
+
+export async function createLiveBountyWithFiberStatus(
+  input: CreateLiveBountyInput,
+  deps: ServiceRuntimeDeps = {}
+): Promise<{ bounty: Bounty; fiber: BountyCreateFiberResult }> {
+  const env = getServerEnv();
   const github = deps.githubProvider ?? liveGitHubProvider;
 
   const repo = assertValidRepo(input.repo);
@@ -115,21 +264,44 @@ export async function createLiveBounty(
       "VALIDATION_ERROR"
     );
   }
+  const issueUrl = assertValidOptionalHttpUrl(input.issueUrl);
   const deadline = assertValidDeadline(input.deadline);
   const amountShannons = parseCkbToShannons(input.amountCkb);
   const displayCkb = shannonsToCkbString(amountShannons);
-  const baseBranch = (input.baseBranch || "main").trim() || "main";
+  const baseBranch = assertValidBranch(input.baseBranch);
 
-  if (input.mode === "awaiting_funding") {
-    if (!deps.skipEnvConfigGate) {
-      if (!env.isFiberConfigured) {
-        throw new ServiceError(
-          "Live hold-invoice creation requires FIBER_RPC_URL on the server.",
-          503,
-          "FIBER_NOT_CONFIGURED"
-        );
-      }
-      assertLiveSecuritySecrets();
+  const requiredChecks = input.requiredChecks
+    .map((c) => c.trim())
+    .filter(Boolean)
+    .slice(0, 30);
+  const protectedPaths = input.protectedPaths
+    .map((p) => p.trim())
+    .filter(Boolean)
+    .slice(0, 30);
+
+  const scopedIdempotencyKey = input.idempotencyKey?.trim()
+    ? `${input.maintainer.id}:${assertValidId(input.idempotencyKey.trim(), "idempotencyKey")}`
+    : null;
+
+  if (scopedIdempotencyKey) {
+    const existing = getLiveBountyByIdempotencyKey(scopedIdempotencyKey);
+    if (existing) {
+      return await resolvePostPersistFiber(existing, input.mode, deps);
+    }
+  }
+
+  // Capture resolved base_commit_sha and protected file digests when GitHub App is configured
+  let baseCommitSha: string | null = null;
+  const snapshotDigests: Record<string, string | null> = {};
+  const canQueryGitHub = deps.skipEnvConfigGate
+    ? Boolean(deps.githubProvider)
+    : env.isGitHubAppConfigured;
+
+  if (canQueryGitHub && protectedPaths.length > 0) {
+    baseCommitSha = await github.getBranchHeadSha(repo, baseBranch);
+    for (const p of protectedPaths) {
+      const lookup = await github.getFileSha256AtRef(repo, p, baseCommitSha);
+      snapshotDigests[p] = lookup.status === "ok" ? lookup.sha256 : null;
     }
   }
 
@@ -144,71 +316,26 @@ export async function createLiveBounty(
     terminalNote: null,
   };
 
-  let createdInvoice: {
-    id: string;
-    paymentHash: string;
-    encryptedPreimage: string;
-    invoiceString: string;
-    expiresAt: string;
-    rpcStatus: string;
-  } | null = null;
-
-  if (input.mode === "awaiting_funding") {
-    const { preimageHex, paymentHashHex } = generatePreimageAndHash();
-    const encryptedPreimage = encryptPreimage(preimageHex);
-    const expirySeconds = Math.max(
-      3600,
-      Math.floor((Date.parse(deadline) - Date.now()) / 1000)
-    );
-    const amountHex = shannonsToHex(amountShannons);
-
-    const rpcRes = await fiberClient.createHoldInvoice({
-      amountHex,
-      description: `MergeMint ${repo} #${issueNumber} (${displayCkb} CKB)`,
-      expirySeconds,
-      paymentHash: paymentHashHex,
-    });
-
-    createdInvoice = {
-      id: `inv-live-${Date.now().toString(36)}`,
-      paymentHash: rpcRes.invoice.data.payment_hash || paymentHashHex,
-      encryptedPreimage,
-      invoiceString: rpcRes.invoice_address,
-      expiresAt: new Date(Date.now() + expirySeconds * 1000).toISOString(),
-      rpcStatus: "Open",
-    };
-  }
-
-  // Capture resolved base_commit_sha and protected file digests when GitHub App is configured
-  let baseCommitSha: string | null = null;
-  const snapshotDigests: Record<string, string | null> = {};
-  const canQueryGitHub = deps.skipEnvConfigGate
-    ? Boolean(deps.githubProvider)
-    : env.isGitHubAppConfigured;
-
-  if (canQueryGitHub && input.protectedPaths.length > 0) {
-    baseCommitSha = await github.getBranchHeadSha(repo, baseBranch);
-    for (const p of input.protectedPaths) {
-      const lookup = await github.getFileSha256AtRef(repo, p, baseCommitSha);
-      snapshotDigests[p] = lookup.status === "ok" ? lookup.sha256 : null;
+  const persisted = withTransaction((db) => {
+    if (scopedIdempotencyKey) {
+      const concurrent = getLiveBountyByIdempotencyKey(scopedIdempotencyKey);
+      if (concurrent) return concurrent;
     }
-  }
 
-  withTransaction((db) => {
     db.prepare(
       `INSERT INTO bounties (
         id, source, repo, issue_number, issue_title, issue_url, issue_body,
         reward_cents, amount_shannons, display_ckb, currency,
         deadline, status, maintainer_json, contributor_json,
         acceptance_json, pull_request_json, timeline_json, terminal_confirmed,
-        created_at, updated_at
-      ) VALUES (?, 'live', ?, ?, ?, ?, ?, 0, ?, ?, 'CKB', ?, ?, ?, NULL, ?, NULL, ?, 0, ?, ?)`
+        idempotency_key, created_at, updated_at
+      ) VALUES (?, 'live', ?, ?, ?, ?, ?, 0, ?, ?, 'CKB', ?, ?, ?, NULL, ?, NULL, ?, 0, ?, ?, ?)`
     ).run(
       bountyId,
       repo,
       issueNumber,
       issueTitle,
-      input.issueUrl ?? null,
+      issueUrl,
       input.issueBody.trim(),
       amountShannons,
       displayCkb,
@@ -218,12 +345,13 @@ export async function createLiveBounty(
       JSON.stringify({
         requireMerge: input.requireMerge,
         baseBranch,
-        requiredChecks: input.requiredChecks,
-        protectedPaths: input.protectedPaths,
+        requiredChecks,
+        protectedPaths,
         snapshotNote: input.snapshotNote,
         maintainerNotes: input.maintainerNotes,
       }),
       JSON.stringify(timeline),
+      scopedIdempotencyKey,
       now,
       now
     );
@@ -239,54 +367,116 @@ export async function createLiveBounty(
       now
     );
 
-    if (createdInvoice) {
-      db.prepare(
-        `INSERT INTO fiber_invoices (
-          id, bounty_id, payment_hash, encrypted_preimage, invoice_string,
-          amount_cents, amount_shannons, display_ckb, network, rpc_status,
-          currency_note, state, funding_confirmed, settlement_observed,
-          created_at, expires_at, note
-        ) VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, 'awaiting_funding', 0, 0, ?, ?, ?)`
-      ).run(
-        createdInvoice.id,
-        bountyId,
-        createdInvoice.paymentHash,
-        createdInvoice.encryptedPreimage,
-        createdInvoice.invoiceString,
-        amountShannons,
-        displayCkb,
-        env.fiberNetwork,
-        createdInvoice.rpcStatus,
-        `Native CKB (${env.fiberNetwork} ${env.fiberCurrency}) hold invoice`,
-        now,
-        createdInvoice.expiresAt,
-        `Hold invoice created (${displayCkb} CKB / ${amountShannons} Shannons). Awaiting incoming payment.`
-      );
-
-      recordPaymentEvent({
-        bountyId,
-        direction: "incoming_hold",
-        eventType: "invoice_created",
-        referenceId: createdInvoice.id,
-        amountShannons,
-        status: "Open",
-        detail: `Hold invoice ${createdInvoice.id} created on Fiber ${env.fiberNetwork}${fiberClient.isSimulated ? " (SIMULATED)" : ""}.`,
-      });
-    }
-
     logActivityEvent({
       category: "bounty",
       title: `Bounty created for ${repo} #${issueNumber}`,
       detail:
         input.mode === "draft"
           ? `Saved as draft (${displayCkb} CKB).`
-          : `Hold invoice generated for ${displayCkb} CKB (${amountShannons} Shannons).`,
+          : `Saved awaiting funding (${displayCkb} CKB / ${amountShannons} Shannons).`,
       bountyId,
       statusLabel: input.mode === "draft" ? "Draft" : "Awaiting funding",
     });
+
+    return getLiveBountyById(bountyId)!;
   });
 
-  return getLiveBountyById(bountyId)!;
+  return await resolvePostPersistFiber(persisted, input.mode, deps);
+}
+
+async function resolvePostPersistFiber(
+  bounty: Bounty,
+  mode: "draft" | "awaiting_funding",
+  deps: ServiceRuntimeDeps
+): Promise<{ bounty: Bounty; fiber: BountyCreateFiberResult }> {
+  const env = getServerEnv();
+
+  if (mode === "draft") {
+    return {
+      bounty,
+      fiber: {
+        configured: env.isFiberConfigured,
+        invoiceCreated: false,
+        network: env.fiberNetwork,
+        code: "DRAFT_SAVED",
+        message: "Bounty persisted as a draft without creating a Fiber hold invoice.",
+      },
+    };
+  }
+
+  if (bounty.invoice) {
+    return {
+      bounty,
+      fiber: {
+        configured: true,
+        invoiceCreated: true,
+        network: env.fiberNetwork,
+        code: "INVOICE_CREATED",
+        message: "Fiber hold invoice created and awaiting payment.",
+      },
+    };
+  }
+
+  const fiberReady = deps.skipEnvConfigGate
+    ? Boolean(deps.fiberClient)
+    : env.isFiberConfigured;
+
+  if (!fiberReady) {
+    return {
+      bounty,
+      fiber: {
+        configured: false,
+        invoiceCreated: false,
+        network: env.fiberNetwork,
+        code: "FIBER_NOT_CONFIGURED",
+        message:
+          "Bounty saved in SQLite as awaiting funding. FIBER_RPC_URL is not configured yet, so no Fiber hold invoice was created.",
+      },
+    };
+  }
+
+  try {
+    const updated = await generateHoldInvoiceForBounty(
+      bounty.id,
+      bounty.maintainer.id,
+      deps
+    );
+    return {
+      bounty: updated,
+      fiber: {
+        configured: true,
+        invoiceCreated: true,
+        network: env.fiberNetwork,
+        code: "INVOICE_CREATED",
+        message: "Fiber hold invoice created and awaiting incoming payment.",
+      },
+    };
+  } catch (err) {
+    const code =
+      err instanceof ServiceError || err instanceof FiberRpcError
+        ? err.code
+        : "FIBER_RPC_ERROR";
+    const message =
+      err instanceof Error ? err.message : "Failed to create Fiber hold invoice.";
+    return {
+      bounty: getLiveBountyById(bounty.id)!,
+      fiber: {
+        configured: true,
+        invoiceCreated: false,
+        network: env.fiberNetwork,
+        code,
+        message: `Bounty preserved safely as awaiting funding, but hold invoice creation failed: ${message}`,
+      },
+    };
+  }
+}
+
+export async function createLiveBounty(
+  input: CreateLiveBountyInput,
+  deps: ServiceRuntimeDeps = {}
+): Promise<Bounty> {
+  const res = await createLiveBountyWithFiberStatus(input, deps);
+  return res.bounty;
 }
 
 export async function claimLiveBounty(

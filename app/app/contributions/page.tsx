@@ -17,6 +17,7 @@ import { DemoBadge } from "@/components/shared/DemoBadge";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import {
   AppEmptyState,
+  AppErrorState,
   AppLoadingSkeleton,
 } from "@/components/app/StatePanels";
 
@@ -105,7 +106,15 @@ function ContributionCard({ bounty }: { bounty: Bounty }) {
 }
 
 export default function ContributionsPage() {
-  const { hydrated, bounties, resetDemoData } = useDemoStore();
+  const {
+    hydrated,
+    dataMode,
+    liveLoading,
+    liveError,
+    refreshLiveData,
+    bounties,
+    resetDemoData,
+  } = useDemoStore();
 
   const sections = useMemo(() => {
     const claimed = bounties.filter((b) => b.status === "claimed");
@@ -119,7 +128,10 @@ export default function ContributionsPage() {
     return [
       {
         title: "Claimed bounties",
-        subtitle: "Issues claimed in demo mode awaiting a pull request.",
+        subtitle:
+          dataMode === "live"
+            ? "Live claimed issues awaiting a pull request."
+            : "Issues claimed in demo mode awaiting a pull request.",
         icon: Clock,
         items: claimed,
       },
@@ -142,22 +154,36 @@ export default function ContributionsPage() {
         items: completed,
       },
       {
-        title: "Settled rewards (illustrative fixtures)",
-        subtitle: "Sample records marked settled in demo fixtures.",
+        title:
+          dataMode === "live"
+            ? "Settled rewards"
+            : "Settled rewards (illustrative fixtures)",
+        subtitle:
+          dataMode === "live"
+            ? "Incoming hold invoices confirmed settled on Fiber."
+            : "Sample records marked settled in demo fixtures.",
         icon: CheckCircle2,
         items: settled,
       },
     ];
-  }, [bounties]);
+  }, [bounties, dataMode]);
 
   return (
     <div className="space-y-8">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <div className="flex items-center gap-2">
-            <DemoBadge label="DEMO CONTRIBUTIONS" theme="dark" />
+            {dataMode === "live" ? (
+              <span className="inline-flex items-center rounded-full border border-[#20B985]/35 bg-[#20B985]/15 px-2.5 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-[#91E7C0]">
+                LIVE CONTRIBUTIONS
+              </span>
+            ) : (
+              <DemoBadge label="DEMO CONTRIBUTIONS" theme="dark" />
+            )}
             <span className="font-mono text-xs text-[#A0ADA6]">
-              Contributor view across sample issues
+              {dataMode === "live"
+                ? "Real SQLite contribution statuses"
+                : "Contributor view across sample issues"}
             </span>
           </div>
           <h2 className="mt-2 text-2xl font-semibold text-[#F2F7F3]">
@@ -177,17 +203,27 @@ export default function ContributionsPage() {
         </Link>
       </div>
 
-      {!hydrated ? (
+      {!hydrated || (dataMode === "live" && liveLoading && bounties.length === 0 && !liveError) ? (
         <AppLoadingSkeleton rows={4} />
+      ) : dataMode === "live" && liveError ? (
+        <AppErrorState
+          title="Unable to load live contributions"
+          description={liveError}
+          onRetry={() => void refreshLiveData()}
+        />
       ) : bounties.length === 0 ? (
         <AppEmptyState
           icon={GitPullRequest}
           title="No contributions in this workspace yet"
-          description="Claim a funded issue from Discover or restore sample fixtures to inspect claimed, verifying, and settled contribution stages."
+          description={
+            dataMode === "live"
+              ? "Claimed live bounties and linked pull requests will appear here once active."
+              : "Claim a funded issue from Discover or restore sample fixtures to inspect claimed, verifying, and settled contribution stages."
+          }
           actionLabel="Discover issues"
           actionHref="/app/discover"
-          secondaryLabel="Restore sample data"
-          onSecondary={resetDemoData}
+          secondaryLabel={dataMode === "demo" ? "Restore sample data" : undefined}
+          onSecondary={dataMode === "demo" ? resetDemoData : undefined}
         />
       ) : (
         sections.map((section) => {

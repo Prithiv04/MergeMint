@@ -1,4 +1,4 @@
-# MergeMint — Phase 1 Technical Architecture & Operations Guide
+# MergeMint — Technical Architecture & Operations Guide
 
 ## 1. Architecture Overview
 MergeMint separates public demo/illustrative state from live backend persistence and external integrations:
@@ -16,8 +16,11 @@ All live mutation endpoints unconditionally require a valid HMAC-signed HTTP-onl
 - `POST /api/bounties/[id]/claim`: Atomic SQLite transaction (`WHERE status = 'funded' AND contributor_json IS NULL`). Maintainers are blocked from self-claiming (`403`).
 - `POST /api/bounties/[id]/cancel`: Maintainer-only (`bounty.maintainer.id === session.userId`).
 - `POST /api/bounties/[id]/verify`: Allowed for maintainer, assigned contributor, or trusted `POST /api/webhooks/github` (verified via `X-Hub-Signature-256` + `webhook_deliveries` idempotency).
-- `POST /api/bounties/[id]/sync-invoice` & `POST /api/bounties/[id]/payout`: Restricted to bounty maintainer or assigned contributor.
+- `POST /api/bounties/[id]/sync-invoice`: Restricted to bounty maintainer or assigned contributor.
+- `POST /api/bounties/[id]/payout`: Restricted to the bounty maintainer (`bounty.maintainer.id === session.userId`) after PR verification passes and the incoming hold invoice is confirmed settled.
 - `POST /api/bounties/[id]/payout-invoice`: Restricted to the assigned contributor (`bounty.contributor.id === session.userId`).
+- `GET /api/github/repos` & `GET /api/github/issues`: Require both an active authenticated session and the encrypted HTTP-only GitHub OAuth token cookie (`mergemint_gh_token`).
+- `GET / POST /api/cron/reconcile`: Authenticated strictly via timing-safe `Authorization: Bearer <CRON_SECRET>` (`CRON_SECRET` must be at least 32 characters).
 
 Startup live-mode secrets require `SESSION_SECRET` and `PREIMAGE_ENCRYPTION_KEY` of at least 32 characters. `encrypted_preimage` is never selected in public queries, logs, or API responses.
 
@@ -73,3 +76,8 @@ Settling an incoming hold invoice and paying a contributor are **two separate op
 3. **SQLite Backup & Restore (`.data/mergemint.db`):**
    - Stop the server or run SQLite online backup (`VACUUM INTO 'backup.db'`), or copy `.data/mergemint.db` + `-wal`/`-shm` together while the server is stopped.
    - Restore by stopping the server and copying the backup file back to `.data/mergemint.db`.
+
+## 9. Phase 2 Workflows (GitHub Pickers, Outbound Payout UI, Reconciliation)
+- **GitHub Repository & Open Issue Pickers (`/app/bounties/new`):** When signed in via GitHub OAuth (`repo` scope), `GET /api/github/repos` loads accessible repositories and `GET /api/github/issues?repo=owner/name` loads open issues (excluding pull requests), auto-populating repository, base branch, issue number, title, body, URL, and labels while keeping manual entry available.
+- **Contributor Payout Panel (`/app/bounties/[id]`):** Displays incoming hold vs. outbound payout states side-by-side (`GET /api/bounties/[id]`), lets the assigned contributor submit a testnet/devnet Fiber invoice (`POST /api/bounties/[id]/payout-invoice`), and lets the maintainer initiate `POST /api/bounties/[id]/payout` once verification passes, incoming hold is settled, and `FIBER_RPC_URL` is configured.
+- **Background Reconciliation (`lib/server/reconcile.ts`):** Triggered via `/api/cron/reconcile` (`CRON_SECRET` Bearer auth). Uses an in-process concurrency guard (`409 RECONCILE_IN_PROGRESS`) and conditional SQLite transactions to sync pending invoices against Fiber RPC when configured and handle expired invoices / overdue bounty deadlines without fabricating unverified node confirmations.

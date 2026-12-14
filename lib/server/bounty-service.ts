@@ -373,10 +373,30 @@ export async function syncLiveInvoice(
   }
 
   const fiberClient = deps.fiberClient ?? fiberRpc;
+  const result = await syncInvoiceWithClient(bountyId, fiberClient, {
+    recordUnchanged: true,
+  });
+  return result.bounty;
+}
+
+export async function syncInvoiceWithClient(
+  bountyId: string,
+  fiberClient: FiberClient,
+  options: { recordUnchanged?: boolean } = {}
+): Promise<{ bounty: Bounty; changed: boolean; rpcStatus: string }> {
+  const bounty = getLiveBountyById(bountyId);
+  if (!bounty || !bounty.invoice) {
+    throw new ServiceError(
+      "No Fiber hold invoice is attached to this bounty.",
+      400,
+      "NO_INVOICE"
+    );
+  }
+
   const rpcInvoice = await fiberClient.getInvoice(bounty.invoice.paymentHash);
   const now = new Date().toISOString();
 
-  return withTransaction((db) => {
+  const updated = withTransaction((db) => {
     const fresh = getLiveBountyById(bountyId)!;
     let nextStatus: BountyStatus = fresh.status;
     let invState = fresh.invoice!.state;
@@ -432,6 +452,18 @@ export async function syncLiveInvoice(
       timeline.terminalNote = "Confirmed expired by Fiber node.";
     }
 
+    const changed =
+      fresh.status !== nextStatus ||
+      fresh.invoice!.state !== invState ||
+      fresh.invoice!.rpcStatus !== rpcInvoice.status ||
+      fresh.invoice!.fundingConfirmed !== fundingConfirmed ||
+      fresh.invoice!.settlementObserved !== settlementObserved ||
+      fresh.terminalConfirmed !== terminalConfirmed;
+
+    if (!changed && !options.recordUnchanged) {
+      return { bounty: fresh, changed: false };
+    }
+
     db.prepare(
       `UPDATE fiber_invoices
        SET state = ?, rpc_status = ?, funding_confirmed = ?, settlement_observed = ?, note = ?
@@ -473,8 +505,10 @@ export async function syncLiveInvoice(
       statusLabel: rpcInvoice.status,
     });
 
-    return getLiveBountyById(bountyId)!;
+    return { bounty: getLiveBountyById(bountyId)!, changed };
   });
+
+  return { ...updated, rpcStatus: rpcInvoice.status };
 }
 
 export async function verifyLiveBountyContribution(
@@ -1133,6 +1167,17 @@ export async function submitContributorPayoutInvoice(
       "FORBIDDEN"
     );
   }
+  if (
+    bounty.status === "cancelled" ||
+    bounty.status === "expired" ||
+    bounty.status === "cancellation_pending"
+  ) {
+    throw new ServiceError(
+      `Cannot submit a payout invoice while bounty is ${bounty.status}.`,
+      409,
+      "INVALID_TRANSITION"
+    );
+  }
   const amountShannons = assertValidShannons(bounty.amountShannons ?? "");
   const displayCkb = shannonsToCkbString(amountShannons);
   const env = getServerEnv();
@@ -1214,7 +1259,15 @@ export async function executeContributorPayout(
   if (!bounty) {
     throw new ServiceError("Bounty not found.", 404, "NOT_FOUND");
   }
-  assertParticipant(bounty, actorUserId);
+  assertMaintainer(bounty, actorUserId);
+
+  if (!bounty.timeline.reached.includes("verified")) {
+    throw new ServiceError(
+      "Bounty contribution must be verified before executing contributor payout.",
+      409,
+      "BOUNTY_NOT_VERIFIED"
+    );
+  }
 
   if (!bounty.invoice || !bounty.invoice.settlementObserved) {
     throw new ServiceError(

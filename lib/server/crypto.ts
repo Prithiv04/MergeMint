@@ -17,37 +17,25 @@ export function generatePreimageAndHash(): {
   };
 }
 
-export function encryptPreimage(preimageHex: string): string {
-  const { preimageEncryptionKey } = getServerEnv();
-  if (!preimageEncryptionKey) {
-    throw new Error(
-      "PREIMAGE_ENCRYPTION_KEY is required to encrypt Fiber payment preimages."
-    );
-  }
-  const key = deriveAesKey(preimageEncryptionKey);
+export function encryptWithSecret(plaintext: string, rawSecret: string): string {
+  const key = deriveAesKey(rawSecret);
   const iv = crypto.randomBytes(12);
   const cipher = crypto.createCipheriv("aes-256-gcm", key, iv);
   const encrypted = Buffer.concat([
-    cipher.update(preimageHex, "utf8"),
+    cipher.update(plaintext, "utf8"),
     cipher.final(),
   ]);
   const tag = cipher.getAuthTag();
   return `${iv.toString("hex")}.${tag.toString("hex")}.${encrypted.toString("hex")}`;
 }
 
-export function decryptPreimage(payload: string): string {
-  const { preimageEncryptionKey } = getServerEnv();
-  if (!preimageEncryptionKey) {
-    throw new Error(
-      "PREIMAGE_ENCRYPTION_KEY is required to decrypt Fiber payment preimages."
-    );
-  }
+export function decryptWithSecret(payload: string, rawSecret: string): string {
   const parts = payload.split(".");
   if (parts.length !== 3) {
-    throw new Error("Malformed encrypted preimage payload.");
+    throw new Error("Malformed encrypted payload.");
   }
   const [ivHex, tagHex, dataHex] = parts;
-  const key = deriveAesKey(preimageEncryptionKey);
+  const key = deriveAesKey(rawSecret);
   const decipher = crypto.createDecipheriv(
     "aes-256-gcm",
     key,
@@ -59,6 +47,26 @@ export function decryptPreimage(payload: string): string {
     decipher.final(),
   ]);
   return decrypted.toString("utf8");
+}
+
+export function encryptPreimage(preimageHex: string): string {
+  const { preimageEncryptionKey } = getServerEnv();
+  if (!preimageEncryptionKey) {
+    throw new Error(
+      "PREIMAGE_ENCRYPTION_KEY is required to encrypt Fiber payment preimages."
+    );
+  }
+  return encryptWithSecret(preimageHex, preimageEncryptionKey);
+}
+
+export function decryptPreimage(payload: string): string {
+  const { preimageEncryptionKey } = getServerEnv();
+  if (!preimageEncryptionKey) {
+    throw new Error(
+      "PREIMAGE_ENCRYPTION_KEY is required to decrypt Fiber payment preimages."
+    );
+  }
+  return decryptWithSecret(payload, preimageEncryptionKey);
 }
 
 export function verifyGitHubWebhookSignature(

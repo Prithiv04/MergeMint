@@ -275,10 +275,96 @@ export function buildGitHubOAuthUrl(state: string): string {
   const params = new URLSearchParams({
     client_id: githubClientId,
     redirect_uri: `${appUrl}/api/auth/callback`,
-    scope: "read:user user:email",
+    scope: "read:user user:email repo",
     state,
   });
   return `https://github.com/login/oauth/authorize?${params.toString()}`;
+}
+
+export interface GitHubRepoSummary {
+  name: string;
+  owner: string;
+  fullName: string;
+  url: string;
+  defaultBranch: string;
+  isPrivate: boolean;
+}
+
+export interface GitHubIssueSummary {
+  number: number;
+  title: string;
+  body: string;
+  url: string;
+  state: string;
+  labels: Array<{ name: string; color: string }>;
+}
+
+export async function fetchAccessibleRepos(
+  userAccessToken: string
+): Promise<GitHubRepoSummary[]> {
+  const repos = await githubFetch<
+    Array<{
+      name: string;
+      full_name: string;
+      html_url: string;
+      default_branch: string;
+      private: boolean;
+      owner: { login: string };
+    }>
+  >(
+    "https://api.github.com/user/repos?sort=updated&per_page=50&affiliation=owner,collaborator,organization_member",
+    userAccessToken
+  );
+
+  return repos.map((r) => ({
+    name: r.name,
+    owner: r.owner.login,
+    fullName: r.full_name,
+    url: r.html_url,
+    defaultBranch: r.default_branch || "main",
+    isPrivate: Boolean(r.private),
+  }));
+}
+
+export async function fetchOpenIssuesForRepo(
+  userAccessToken: string,
+  repo: string
+): Promise<GitHubIssueSummary[]> {
+  const cleanRepo = repo.trim();
+  if (!/^[a-zA-Z0-9._-]+\/[a-zA-Z0-9._-]+$/.test(cleanRepo)) {
+    throw new GitHubIntegrationError(
+      "Repository must be in 'owner/repo' format.",
+      "INVALID_REPO"
+    );
+  }
+  const items = await githubFetch<
+    Array<{
+      number: number;
+      title: string;
+      body: string | null;
+      html_url: string;
+      state: string;
+      labels: Array<{ name: string; color?: string }>;
+      pull_request?: unknown;
+    }>
+  >(
+    `https://api.github.com/repos/${cleanRepo}/issues?state=open&per_page=50`,
+    userAccessToken
+  );
+
+  return items
+    .filter((item) => !item.pull_request)
+    .map((item) => ({
+      number: item.number,
+      title: item.title,
+      body: item.body ?? "",
+      url: item.html_url,
+      state: item.state,
+      labels: (item.labels ?? []).map((l) => ({
+        name: l.name,
+        color: l.color || "15966f",
+      })),
+    }));
 }
 
 export async function exchangeOAuthCodeForUser(code: string) {
@@ -332,5 +418,6 @@ export async function exchangeOAuthCodeForUser(code: string) {
     handle: user.login,
     name: user.name || user.login,
     avatarUrl: user.avatar_url,
+    accessToken: tokenJson.access_token,
   };
 }

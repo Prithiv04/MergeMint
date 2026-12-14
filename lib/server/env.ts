@@ -15,6 +15,7 @@ export function getServerEnv() {
 
   const sessionSecret = process.env.SESSION_SECRET || "";
   const preimageEncryptionKey = process.env.PREIMAGE_ENCRYPTION_KEY || "";
+  const cronSecret = process.env.CRON_SECRET || "";
 
   const githubClientId = process.env.GITHUB_CLIENT_ID || "";
   const githubClientSecret = process.env.GITHUB_CLIENT_SECRET || "";
@@ -40,12 +41,14 @@ export function getServerEnv() {
   const hasValidSessionSecret = sessionSecret.length >= MIN_SECRET_LENGTH;
   const hasValidPreimageKey =
     preimageEncryptionKey.length >= MIN_SECRET_LENGTH;
+  const hasValidCronSecret = cronSecret.length >= MIN_SECRET_LENGTH;
 
   return {
     appUrl,
     databasePath,
     sessionSecret,
     preimageEncryptionKey,
+    cronSecret,
     githubClientId,
     githubClientSecret,
     githubAppId,
@@ -57,6 +60,7 @@ export function getServerEnv() {
     fiberCurrency,
     hasValidSessionSecret,
     hasValidPreimageKey,
+    hasValidCronSecret,
     isGitHubOAuthConfigured: Boolean(
       githubClientId && githubClientSecret && hasValidSessionSecret
     ),

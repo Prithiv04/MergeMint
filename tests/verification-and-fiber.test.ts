@@ -158,7 +158,7 @@ describe("Verification engine, receipt versioning, and hold/payout lifecycle", (
 
     const bounty = await setupFundedClaimedBounty(mockFiber, mockGh);
 
-    // Contributor cannot execute payout before settlement
+    // Maintainer cannot execute payout before settlement
     await submitContributorPayoutInvoice(
       bounty.id,
       CONTRIBUTOR.id,
@@ -166,7 +166,7 @@ describe("Verification engine, receipt versioning, and hold/payout lifecycle", (
     );
     await assert.rejects(
       () =>
-        executeContributorPayout(bounty.id, CONTRIBUTOR.id, {
+        executeContributorPayout(bounty.id, MAINTAINER.id, {
           fiberClient: mockFiber,
           skipEnvConfigGate: true,
         }),
@@ -205,15 +205,25 @@ describe("Verification engine, receipt versioning, and hold/payout lifecycle", (
       )
     );
 
-    // Execute separate outbound contributor payout + verify idempotency
-    const payout1 = await executeContributorPayout(bounty.id, CONTRIBUTOR.id, {
+    // Contributor cannot initiate outbound payout directly (maintainer-only)
+    await assert.rejects(
+      () =>
+        executeContributorPayout(bounty.id, CONTRIBUTOR.id, {
+          fiberClient: mockFiber,
+          skipEnvConfigGate: true,
+        }),
+      (err: unknown) => err instanceof ServiceError && err.status === 403
+    );
+
+    // Maintainer executes separate outbound contributor payout + verify idempotency
+    const payout1 = await executeContributorPayout(bounty.id, MAINTAINER.id, {
       fiberClient: mockFiber,
       skipEnvConfigGate: true,
     });
     assert.equal(payout1.status, "paid");
     assert.equal(payout1.amountShannons, "1000000000");
 
-    const payout2 = await executeContributorPayout(bounty.id, CONTRIBUTOR.id, {
+    const payout2 = await executeContributorPayout(bounty.id, MAINTAINER.id, {
       fiberClient: mockFiber,
       skipEnvConfigGate: true,
     });
@@ -380,7 +390,7 @@ describe("Verification engine, receipt versioning, and hold/payout lifecycle", (
 
     mockFiber.failNextSendPayment = true;
     await assert.rejects(() =>
-      executeContributorPayout(bounty.id, CONTRIBUTOR.id, {
+      executeContributorPayout(bounty.id, MAINTAINER.id, {
         fiberClient: mockFiber,
         skipEnvConfigGate: true,
       })
@@ -389,7 +399,7 @@ describe("Verification engine, receipt versioning, and hold/payout lifecycle", (
     const failedPayout = getContributorPayout(bounty.id)!;
     assert.equal(failedPayout.status, "failed");
 
-    const retried = await executeContributorPayout(bounty.id, CONTRIBUTOR.id, {
+    const retried = await executeContributorPayout(bounty.id, MAINTAINER.id, {
       fiberClient: mockFiber,
       skipEnvConfigGate: true,
     });

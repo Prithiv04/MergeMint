@@ -63,7 +63,7 @@ export function assertValidDeadline(iso: string): string {
 }
 
 const ALLOWED_TRANSITIONS: Record<BountyStatus, BountyStatus[]> = {
-  draft: ["awaiting_funding", "cancelled"],
+  draft: ["awaiting_funding", "cancelled", "expired"],
   awaiting_funding: ["funded", "cancellation_pending", "cancelled", "expired"],
   funded: ["claimed", "cancellation_pending", "cancelled", "expired"],
   claimed: [

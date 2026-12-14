@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -11,9 +11,29 @@ import {
   CircleDollarSign,
   FileText,
   GitBranch,
+  Loader2,
+  RefreshCw,
   ShieldCheck,
   WifiOff,
 } from "lucide-react";
+
+interface RepoOption {
+  name: string;
+  owner: string;
+  fullName: string;
+  url: string;
+  defaultBranch: string;
+  isPrivate: boolean;
+}
+
+interface IssueOption {
+  number: number;
+  title: string;
+  body: string;
+  url: string;
+  state: string;
+  labels: Array<{ name: string; color: string }>;
+}
 import { cn } from "@/lib/cn";
 import { parseCkbToShannons, shannonsToCkbString } from "@/lib/ckb";
 import { useDemoStore } from "@/hooks/use-demo-store";
@@ -42,6 +62,7 @@ export default function CreateBountyWizardPage() {
 
   // Form state
   const [repo, setRepo] = useState<string>(demoRepositories[0]);
+  const [baseBranch, setBaseBranch] = useState<string>("main");
   const [issueUrl, setIssueUrl] = useState("");
   const [issueNumber, setIssueNumber] = useState("248");
   const [issueTitle, setIssueTitle] = useState(
@@ -50,6 +71,124 @@ export default function CreateBountyWizardPage() {
   const [issueBody, setIssueBody] = useState(
     "Ensure the polling loop aborts cleanly when the deadline passes and emits a structured timeout event without dropping state."
   );
+
+  // GitHub picker state
+  const [ghRepos, setGhRepos] = useState<RepoOption[]>([]);
+  const [reposLoading, setReposLoading] = useState(true);
+  const [reposStatus, setReposStatus] = useState<
+    "idle" | "ready" | "empty" | "unavailable" | "error"
+  >("idle");
+  const [reposMessage, setReposMessage] = useState<string | null>(null);
+
+  const [ghIssues, setGhIssues] = useState<IssueOption[]>([]);
+  const [issuesLoading, setIssuesLoading] = useState(false);
+  const [issuesStatus, setIssuesStatus] = useState<
+    "idle" | "ready" | "empty" | "error"
+  >("idle");
+  const [issuesMessage, setIssuesMessage] = useState<string | null>(null);
+  const [selectedLabels, setSelectedLabels] = useState<
+    Array<{ name: string; color: string }>
+  >([]);
+
+  const loadIssuesForRepo = async (repoFullName: string) => {
+    setIssuesLoading(true);
+    setIssuesMessage(null);
+    try {
+      const res = await fetch(
+        `/api/github/issues?repo=${encodeURIComponent(repoFullName)}`,
+        { cache: "no-store" }
+      );
+      if (!res.ok) {
+        const data = (await res.json().catch(() => null)) as {
+          error?: string;
+        } | null;
+        setIssuesStatus("error");
+        setIssuesMessage(data?.error || "Unable to fetch open issues.");
+        setGhIssues([]);
+        return;
+      }
+      const data = (await res.json()) as { issues: IssueOption[] };
+      setGhIssues(data.issues ?? []);
+      setIssuesStatus((data.issues?.length ?? 0) > 0 ? "ready" : "empty");
+    } catch {
+      setIssuesStatus("error");
+      setIssuesMessage("Network error while loading issues.");
+      setGhIssues([]);
+    } finally {
+      setIssuesLoading(false);
+    }
+  };
+
+  const loadGitHubRepos = async () => {
+    setReposLoading(true);
+    setReposMessage(null);
+    await applyRepoFetch();
+  };
+
+  async function applyRepoFetch(isCancelled?: () => boolean) {
+    try {
+      const res = await fetch("/api/github/repos", { cache: "no-store" });
+      if (isCancelled?.()) return;
+      if (res.status === 401 || res.status === 503) {
+        const data = (await res.json().catch(() => null)) as {
+          error?: string;
+        } | null;
+        if (isCancelled?.()) return;
+        setReposStatus("unavailable");
+        setReposMessage(
+          data?.error ||
+            "Sign in with GitHub OAuth to browse accessible repositories."
+        );
+        setGhRepos([]);
+        return;
+      }
+      if (!res.ok) {
+        const data = (await res.json().catch(() => null)) as {
+          error?: string;
+        } | null;
+        if (isCancelled?.()) return;
+        setReposStatus("error");
+        setReposMessage(data?.error || "Unable to load repositories.");
+        return;
+      }
+      const data = (await res.json()) as { repos: RepoOption[] };
+      if (isCancelled?.()) return;
+      const list = data.repos ?? [];
+      setGhRepos(list);
+      setReposStatus(list.length > 0 ? "ready" : "empty");
+      if (list.length > 0) {
+        setRepo(list[0].fullName);
+        setBaseBranch(list[0].defaultBranch || "main");
+        const issuesRes = await fetch(
+          `/api/github/issues?repo=${encodeURIComponent(list[0].fullName)}`,
+          { cache: "no-store" }
+        );
+        if (isCancelled?.()) return;
+        if (issuesRes.ok) {
+          const issuesData = (await issuesRes.json()) as { issues: IssueOption[] };
+          if (isCancelled?.()) return;
+          setGhIssues(issuesData.issues ?? []);
+          setIssuesStatus((issuesData.issues?.length ?? 0) > 0 ? "ready" : "empty");
+        }
+      }
+    } catch {
+      if (isCancelled?.()) return;
+      setReposStatus("error");
+      setReposMessage("Network error while loading GitHub repositories.");
+    } finally {
+      if (!isCancelled?.()) {
+        setReposLoading(false);
+      }
+    }
+  }
+
+  useEffect(() => {
+    let cancelled = false;
+    void applyRepoFetch(() => cancelled);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const [amountCkb, setAmountCkb] = useState("10");
   const [requireMerge, setRequireMerge] = useState(true);
@@ -142,6 +281,7 @@ export default function CreateBountyWizardPage() {
       amountCkb: normalizedCkb,
       deadline: new Date(`${deadline}T23:59:00.000Z`).toISOString(),
       requireMerge,
+      baseBranch,
       requiredChecks: parsedChecks,
       protectedPaths: parsedPaths,
       snapshotNote,
@@ -319,7 +459,133 @@ export default function CreateBountyWizardPage() {
               Step 1 — Repository and issue
             </h3>
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {/* Live GitHub Repository & Issue Picker */}
+            <div className="rounded-xl border border-[rgba(160,200,180,0.14)] bg-[#151F1B] p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div className="text-xs font-semibold text-[#F2F7F3]">
+                    Import from GitHub
+                  </div>
+                  <p className="text-[11px] text-[#A0ADA6]">
+                    Pick an accessible repository and open issue, or edit fields
+                    manually below.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={reposLoading}
+                  onClick={() => void loadGitHubRepos()}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[rgba(160,200,180,0.16)] bg-[#101917] px-2.5 py-1.5 text-[11px] font-medium text-[#91E7C0] hover:border-[#20B985]/40 disabled:opacity-50 cursor-pointer"
+                >
+                  {reposLoading ? (
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                  ) : (
+                    <RefreshCw className="h-3 w-3" />
+                  )}
+                  <span>Refresh GitHub</span>
+                </button>
+              </div>
+
+              {reposLoading ? (
+                <div className="h-10 animate-pulse rounded-xl bg-[#18241F]" />
+              ) : reposStatus === "unavailable" ? (
+                <p className="text-xs text-amber-200/90">
+                  {reposMessage} Manual entry remains active below.
+                </p>
+              ) : reposStatus === "error" ? (
+                <p className="text-xs text-rose-300">{reposMessage}</p>
+              ) : reposStatus === "empty" ? (
+                <p className="text-xs text-[#A0ADA6]">
+                  No repositories found for the signed-in GitHub account.
+                </p>
+              ) : ghRepos.length > 0 ? (
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="block text-[11px] font-medium text-[#A0ADA6]">
+                      Select GitHub repository
+                    </label>
+                    <select
+                      value={repo}
+                      onChange={(e) => {
+                        const selected = ghRepos.find(
+                          (r) => r.fullName === e.target.value
+                        );
+                        setRepo(e.target.value);
+                        if (selected) {
+                          setBaseBranch(selected.defaultBranch || "main");
+                        }
+                        setSelectedLabels([]);
+                        void loadIssuesForRepo(e.target.value);
+                      }}
+                      className="mt-1 h-9 w-full rounded-xl border border-[rgba(160,200,180,0.16)] bg-[#101917] px-3 font-mono text-xs text-[#F2F7F3] focus:border-[#20B985] focus:outline-none cursor-pointer"
+                    >
+                      {ghRepos.map((r) => (
+                        <option key={r.fullName} value={r.fullName}>
+                          {r.fullName} ({r.defaultBranch})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-medium text-[#A0ADA6]">
+                      Select open issue
+                    </label>
+                    {issuesLoading ? (
+                      <div className="mt-1 h-9 animate-pulse rounded-xl bg-[#18241F]" />
+                    ) : issuesStatus === "error" ? (
+                      <p className="mt-2 text-xs text-rose-300">
+                        {issuesMessage}
+                      </p>
+                    ) : issuesStatus === "empty" ? (
+                      <p className="mt-2 text-xs text-[#A0ADA6]">
+                        No open issues found in {repo}.
+                      </p>
+                    ) : (
+                      <select
+                        defaultValue=""
+                        onChange={(e) => {
+                          const picked = ghIssues.find(
+                            (iss) => String(iss.number) === e.target.value
+                          );
+                          if (!picked) return;
+                          setIssueNumber(String(picked.number));
+                          setIssueTitle(picked.title);
+                          setIssueUrl(picked.url);
+                          setIssueBody(picked.body || "");
+                          setSelectedLabels(picked.labels || []);
+                        }}
+                        className="mt-1 h-9 w-full rounded-xl border border-[rgba(160,200,180,0.16)] bg-[#101917] px-3 text-xs text-[#F2F7F3] focus:border-[#20B985] focus:outline-none cursor-pointer"
+                      >
+                        <option value="" disabled>
+                          Choose an open issue ({ghIssues.length})...
+                        </option>
+                        {ghIssues.map((iss) => (
+                          <option key={iss.number} value={String(iss.number)}>
+                            #{iss.number} — {iss.title}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                  </div>
+                </div>
+              ) : null}
+
+              {selectedLabels.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {selectedLabels.map((lbl) => (
+                    <span
+                      key={lbl.name}
+                      className="rounded-full border border-[#20B985]/30 bg-[#20B985]/15 px-2 py-0.5 font-mono text-[10px] text-[#91E7C0]"
+                    >
+                      {lbl.name}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <div>
                 <label className="block text-xs font-medium text-[#F2F7F3]">
                   Repository
@@ -332,8 +598,21 @@ export default function CreateBountyWizardPage() {
                   className="mt-1.5 h-10 w-full rounded-xl border border-[rgba(160,200,180,0.16)] bg-[#151F1B] px-3 font-mono text-xs text-[#F2F7F3] focus:border-[#20B985] focus:outline-none"
                 />
                 <p className="mt-1 text-[11px] text-[#A0ADA6]">
-                  GitHub repository slug (sample or target repo).
+                  GitHub repository slug.
                 </p>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[#F2F7F3]">
+                  Target branch
+                </label>
+                <input
+                  type="text"
+                  value={baseBranch}
+                  onChange={(e) => setBaseBranch(e.target.value)}
+                  placeholder="main"
+                  className="mt-1.5 h-10 w-full rounded-xl border border-[rgba(160,200,180,0.16)] bg-[#151F1B] px-3 font-mono text-xs text-[#F2F7F3] focus:border-[#20B985] focus:outline-none"
+                />
               </div>
 
               <div>

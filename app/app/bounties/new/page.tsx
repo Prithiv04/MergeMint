@@ -385,608 +385,615 @@ export default function CreateBountyWizardPage() {
 
   if (createdId) {
     return (
-        <div className="mx-auto max-w-2xl rounded-xl border border-white/[0.08] bg-[#141922] p-6 sm:p-8">
-          <div className="flex items-center gap-2.5">
-            <CheckCircle2 className="h-6 w-6 text-[#10B981]" />
-            <DemoBadge label="LOCAL DEMO RECORD CREATED" theme="dark" />
-          </div>
-            <h2 className="mt-4 text-2xl font-semibold text-[#F3F4F6]">
-              {createdMode === "draft"
-                ? "Bounty saved as a local demo draft"
-                : "Bounty saved in demo mode"}
-            </h2>
-              <p className="mt-2 text-sm leading-relaxed text-[#9CA3AF]">
-                Saved locally in browser state as{" "}
-                <span className="font-mono text-[#93C5FD]">{createdId}</span>.
-                {createdMode === "awaiting_funding"
-                  ? " Because no live Fiber RPC node is connected in this demo, no hold invoice was funded or confirmed."
-                  : " You can review it in the bounty list."}
-              </p>
+      <div className="mx-auto max-w-2xl rounded-xl border border-slate-200 bg-white p-6 sm:p-8 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+        <div className="flex items-center gap-2.5">
+          <CheckCircle2 className="h-6 w-6 text-emerald-600" />
+          <DemoBadge label="LOCAL DEMO RECORD CREATED" theme="light" />
+        </div>
+        <h2 className="mt-4 text-2xl font-semibold text-slate-900">
+          {createdMode === "draft"
+            ? "Bounty saved as a local demo draft"
+            : "Bounty saved in demo mode"}
+        </h2>
+        <p className="mt-2 text-sm leading-relaxed text-slate-600">
+          Saved locally in browser state as{" "}
+          <span className="font-mono font-medium text-blue-700">{createdId}</span>.
+          {createdMode === "awaiting_funding"
+            ? " Because no live Fiber RPC node is connected in this demo, no hold invoice was funded or confirmed."
+            : " You can review it in the bounty list."}
+        </p>
 
-                <div className="mt-6 rounded-xl border border-amber-400/25 bg-amber-400/10 p-4 text-xs text-amber-200 flex items-start gap-2.5">
-                  <WifiOff className="mt-0.5 h-4 w-4 shrink-0" />
-                  <span>
-                    Funding confirmation is never fabricated. Real funding requires a
-                    live MergeMint backend and connected Fiber node.
-                  </span>
-                </div>
+        <div className="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-800 flex items-start gap-2.5">
+          <WifiOff className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+          <span>
+            Funding confirmation is never fabricated. Real funding requires a
+            live MergeMint backend and connected Fiber node.
+          </span>
+        </div>
 
-                <div className="mt-6 flex flex-wrap items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => router.push(`/app/bounties/${createdId}`)}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#3B82F6] cursor-pointer transition-colors"
-                  >
-                    <span>Open bounty detail</span>
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </button>
-                  <Link
-                    href="/app/bounties"
-                    className="rounded-lg border border-white/[0.1] bg-[#191F2B] px-4 py-2.5 text-xs font-medium text-[#F3F4F6] hover:border-white/[0.18] transition-colors"
-                  >
-                    View all bounties
-                  </Link>
-                </div>
-              </div>
-              );
+        <div className="mt-6 flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={() => router.push(`/app/bounties/${createdId}`)}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-4 py-2.5 text-xs font-semibold text-white shadow-2xs hover:bg-[#1D4ED8] cursor-pointer transition-colors"
+          >
+            <span>Open bounty detail</span>
+            <ArrowRight className="h-3.5 w-3.5" />
+          </button>
+          <Link
+            href="/app/bounties"
+            className="rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-xs font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 transition-colors"
+          >
+            View all bounties
+          </Link>
+        </div>
+      </div>
+    );
   }
 
-              return (
-              <div className="mx-auto max-w-4xl space-y-6">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      {isLiveWizard ? (
+  return (
+    <div className="mx-auto max-w-4xl space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div className="flex items-center gap-2">
+            {isLiveWizard ? (
               <>
-                            <span className="inline-flex items-center rounded-full border border-[#3B82F6]/30 bg-[#3B82F6]/12 px-2.5 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-[#93C5FD]">
-                              LIVE WIZARD
-                            </span>
-                              <span className="font-mono text-xs text-[#9CA3AF]">
-                                Persists to SQLite · GitHub authorization &amp; native CKB
-                              </span>
-                            </>
-                            ) : (
-                            <>
-                              <DemoBadge label="DEMO WIZARD" theme="dark" />
-                                <span className="font-mono text-xs text-[#9CA3AF]">
-                                  Demo mode active · switch to Live or Connect GitHub to persist to SQLite
-                                </span>
-                              </>
+                <span className="inline-flex items-center rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-emerald-700">
+                  LIVE WIZARD
+                </span>
+                <span className="font-mono text-xs text-slate-500">
+                  Persists to SQLite · GitHub authorization &amp; native CKB
+                </span>
+              </>
+            ) : (
+              <>
+                <DemoBadge label="DEMO WIZARD" theme="light" />
+                <span className="font-mono text-xs text-slate-500">
+                  Demo mode active · switch to Live or Connect GitHub to persist to SQLite
+                </span>
+              </>
             )}
-                            </div>
-                              <h2 className="mt-2 text-2xl font-semibold tracking-tight text-[#F3F4F6]">
-                                Create a bounty
-                              </h2>
-                            </div>
-                            <Link
-                              href="/app/bounties"
-                              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#9CA3AF] hover:text-[#F3F4F6] transition-colors"
-                            >
-                              <ArrowLeft className="h-3.5 w-3.5" />
-                              <span>Back to bounties</span>
-                            </Link>
-                          </div>
+          </div>
+          <h2 className="mt-2 text-2xl font-semibold tracking-tight text-slate-900">
+            Create a bounty
+          </h2>
+        </div>
+        <Link
+          href="/app/bounties"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-slate-900 transition-colors"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          <span>Back to bounties</span>
+        </Link>
+      </div>
 
-                          {/* Progress indicator */}
-                          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                            {wizardSteps.map((s) => {
-                              const Icon = s.icon;
-                              const active = step === s.num;
-                              const done = step > s.num;
-                              return (
-                                <button
-                                  key={s.num}
-                                  type="button"
-                                  onClick={() => goToStep(s.num)}
-                                  className={cn(
-                                    "flex items-center gap-2.5 rounded-xl border p-3 text-left transition-colors cursor-pointer",
-                                    active
-                                        ? "border-[#3B82F6]/40 bg-[#3B82F6]/12 text-[#93C5FD]"
-                                        : done
-                                            ? "border-white/[0.12] bg-[#141922] text-[#F3F4F6]"
-                                            : "border-white/[0.06] bg-[#0F131A] text-[#9CA3AF] hover:text-[#F3F4F6]"
+      {/* Progress indicator */}
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {wizardSteps.map((s) => {
+          const Icon = s.icon;
+          const active = step === s.num;
+          const done = step > s.num;
+          return (
+            <button
+              key={s.num}
+              type="button"
+              onClick={() => goToStep(s.num)}
+              className={cn(
+                "flex items-center gap-2.5 rounded-xl border p-3 text-left transition-colors cursor-pointer",
+                active
+                  ? "border-blue-300 bg-blue-50/70 text-blue-800 shadow-2xs"
+                  : done
+                    ? "border-slate-200 bg-white text-slate-900"
+                    : "border-slate-200/80 bg-slate-50 text-slate-500 hover:text-slate-800"
               )}
-                                >
-                                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#0A0D12] font-mono text-xs font-semibold">
-                                      {done ? <CheckCircle2 className="h-4 w-4 text-[#10B981]" /> : s.num}
-                                    </span>
-                                    <span className="text-xs font-medium flex items-center gap-1.5">
-                                      <Icon className="h-3.5 w-3.5 hidden sm:inline" />
-                                      {s.title}
-                                    </span>
-                                </button>
-                              );
-                            })}
-                          </div>
+            >
+              <span
+                className={cn(
+                  "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border font-mono text-xs font-semibold",
+                  active
+                    ? "border-blue-200 bg-white text-blue-700"
+                    : "border-slate-200 bg-white text-slate-600"
+                )}
+              >
+                {done ? <CheckCircle2 className="h-4 w-4 text-emerald-600" /> : s.num}
+              </span>
+              <span className="text-xs font-medium flex items-center gap-1.5">
+                <Icon className="h-3.5 w-3.5 hidden sm:inline" />
+                {s.title}
+              </span>
+            </button>
+          );
+        })}
+      </div>
 
-                          {/* Form card */}
-                            <div className="rounded-xl border border-white/[0.08] bg-[#141922] p-6 space-y-5">
-                              {error && (
-                                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-400/25 bg-rose-400/10 px-4 py-3 text-xs text-rose-200">
-                                  <div className="flex items-center gap-2">
-                                    <AlertCircle className="h-4 w-4 shrink-0" />
-                                    <span>{error}</span>
-                                  </div>
-                                  {errorNeedsGitHub && (
-                                    <a
-                                      href="/api/auth/github"
-                                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#3B82F6]/35 bg-[#3B82F6]/15 px-3 py-1 font-medium text-[#93C5FD] hover:bg-[#3B82F6]/25 shrink-0 transition-colors"
-                                    >
-                                      Connect GitHub
-                                    </a>
-                                  )}
-                                </div>
-                              )}
+      {/* Form card */}
+      <div className="rounded-xl border border-slate-200 bg-white p-6 space-y-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+        {error && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800">
+            <div className="flex items-center gap-2">
+              <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />
+              <span>{error}</span>
+            </div>
+            {errorNeedsGitHub && (
+              <a
+                href="/api/auth/github"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-white px-3 py-1 font-medium text-blue-700 hover:bg-blue-50 shrink-0 transition-colors"
+              >
+                Connect GitHub
+              </a>
+            )}
+          </div>
+        )}
 
-                              {step === 1 && (
-                                <div className="space-y-4">
-                                    <h3 className="text-base font-semibold text-[#F3F4F6]">
-                                      Step 1 — Repository and issue
-                                    </h3>
+        {step === 1 && (
+          <div className="space-y-4">
+            <h3 className="text-base font-semibold text-slate-900">
+              Step 1 — Repository and issue
+            </h3>
 
-                                    {/* Live GitHub Repository & Issue Picker */}
-                                      <div className="rounded-xl border border-white/[0.08] bg-[#0F131A] p-4 space-y-3">
-                                        <div className="flex flex-wrap items-center justify-between gap-2">
-                                          <div>
-                                              <div className="text-xs font-semibold text-[#F3F4F6]">
-                                                Import from GitHub
-                                              </div>
-                                                <p className="text-[11px] text-[#9CA3AF]">
-                                                  Pick an accessible repository and open issue, or edit fields
-                                                  manually below.
-                                                </p>
-                                            </div>
-                                            <button
-                                              type="button"
-                                              disabled={reposLoading}
-                                              onClick={() => void loadGitHubRepos()}
-                                              className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.1] bg-[#191F2B] px-2.5 py-1.5 text-[11px] font-medium text-[#93C5FD] hover:border-[#3B82F6]/40 disabled:opacity-50 cursor-pointer transition-colors"
-                                            >
-                                              {reposLoading ? (
-                                                <Loader2 className="h-3 w-3 animate-spin" />
-                                              ) : (
-                                                <RefreshCw className="h-3 w-3" />
-                                              )}
-                                              <span>Refresh GitHub</span>
-                                            </button>
-                                          </div>
+            {/* Live GitHub Repository & Issue Picker */}
+            <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div className="text-xs font-semibold text-slate-900">
+                    Import from GitHub
+                  </div>
+                  <p className="text-[11px] text-slate-500">
+                    Pick an accessible repository and open issue, or edit fields
+                    manually below.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={reposLoading}
+                  onClick={() => void loadGitHubRepos()}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 disabled:opacity-50 cursor-pointer transition-colors"
+                >
+                  {reposLoading ? (
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                  ) : (
+                    <RefreshCw className="h-3 w-3 text-[#2563EB]" />
+                  )}
+                  <span>Refresh GitHub</span>
+                </button>
+              </div>
 
-                                          {reposLoading ? (
-                <div className="h-10 animate-pulse rounded-xl bg-[#191F2B]" />
-                                          ) : reposStatus === "unavailable" ? (
-                                            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-amber-200/90">
-                                              <span>{reposMessage} Manual entry remains active below.</span>
-                                              <a
-                                                href="/api/auth/github"
-                                                className="inline-flex items-center gap-1.5 rounded-lg border border-[#3B82F6]/35 bg-[#3B82F6]/15 px-3 py-1.5 font-medium text-[#93C5FD] hover:bg-[#3B82F6]/25 shrink-0 transition-colors"
-                                              >
-                                                Connect GitHub
-                                              </a>
-                                            </div>
-                                          ) : reposStatus === "error" ? (
-                                            <p className="text-xs text-rose-300">{reposMessage}</p>
-                                          ) : reposStatus === "empty" ? (
-                                              <p className="text-xs text-[#9CA3AF]">
-                                                No repositories found for the signed-in GitHub account.
-                                              </p>
+              {reposLoading ? (
+                <div className="h-10 animate-pulse rounded-xl bg-slate-200/70" />
+              ) : reposStatus === "unavailable" ? (
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-amber-800">
+                  <span>{reposMessage} Manual entry remains active below.</span>
+                  <a
+                    href="/api/auth/github"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-3 py-1.5 font-medium text-white hover:bg-[#1D4ED8] shrink-0 transition-colors"
+                  >
+                    Connect GitHub
+                  </a>
+                </div>
+              ) : reposStatus === "error" ? (
+                <p className="text-xs text-rose-700">{reposMessage}</p>
+              ) : reposStatus === "empty" ? (
+                <p className="text-xs text-slate-500">
+                  No repositories found for the signed-in GitHub account.
+                </p>
               ) : ghRepos.length > 0 ? (
-                                              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                                <div>
-                                                    <label className="block text-[11px] font-medium text-[#9CA3AF]">
-                                                      Select GitHub repository
-                                                    </label>
-                                                    <select
-                                                      value={repo}
-                                                      onChange={(e) => {
-                                                        const selected = ghRepos.find(
-                                                          (r) => r.fullName === e.target.value
-                                                        );
-                                                        setRepo(e.target.value);
-                                                        if (selected) {
-                                                          setBaseBranch(selected.defaultBranch || "main");
-                                                        }
-                                                        setSelectedLabels([]);
-                                                        void loadIssuesForRepo(e.target.value);
-                                                      }}
-                                                      className="mt-1 h-9 w-full rounded-lg border border-white/[0.1] bg-[#191F2B] px-3 font-mono text-xs text-[#F3F4F6] focus:border-[#3B82F6] focus:outline-none cursor-pointer"
-                                                    >
-                                                      {ghRepos.map((r) => (
-                                                        <option key={r.fullName} value={r.fullName}>
-                                                          {r.fullName} ({r.defaultBranch})
-                                                        </option>
-                                                      ))}
-                                                    </select>
-                                                </div>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="block text-[11px] font-medium text-slate-600">
+                      Select GitHub repository
+                    </label>
+                    <select
+                      value={repo}
+                      onChange={(e) => {
+                        const selected = ghRepos.find(
+                          (r) => r.fullName === e.target.value
+                        );
+                        setRepo(e.target.value);
+                        if (selected) {
+                          setBaseBranch(selected.defaultBranch || "main");
+                        }
+                        setSelectedLabels([]);
+                        void loadIssuesForRepo(e.target.value);
+                      }}
+                      className="mt-1 h-9 w-full rounded-lg border border-slate-200 bg-white px-3 font-mono text-xs text-slate-900 focus:border-[#2563EB] focus:outline-none cursor-pointer"
+                    >
+                      {ghRepos.map((r) => (
+                        <option key={r.fullName} value={r.fullName}>
+                          {r.fullName} ({r.defaultBranch})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
 
-                                                <div>
-                                                    <label className="block text-[11px] font-medium text-[#9CA3AF]">
-                                                      Select open issue
-                                                    </label>
-                                                    {issuesLoading ? (
-                      <div className="mt-1 h-9 animate-pulse rounded-lg bg-[#191F2B]" />
-                                                    ) : issuesStatus === "error" ? (
-                                                      <p className="mt-2 text-xs text-rose-300">
-                                                        {issuesMessage}
-                                                      </p>
-                                                    ) : issuesStatus === "empty" ? (
-                                                        <p className="mt-2 text-xs text-[#9CA3AF]">
-                                                          No open issues found in {repo}.
-                                                        </p>
-                                                        ) : (
-                                                        <select
-                                                          defaultValue=""
-                                                          onChange={(e) => {
-                                                            const picked = ghIssues.find(
-                                                              (iss) => String(iss.number) === e.target.value
-                                                            );
-                                                            if (!picked) return;
-                                                            setIssueNumber(String(picked.number));
-                                                            setIssueTitle(picked.title);
-                                                            setIssueUrl(picked.url);
-                                                            setIssueBody(picked.body || "");
-                                                            setSelectedLabels(picked.labels || []);
-                                                          }}
-                                                          className="mt-1 h-9 w-full rounded-lg border border-white/[0.1] bg-[#191F2B] px-3 text-xs text-[#F3F4F6] focus:border-[#3B82F6] focus:outline-none cursor-pointer"
-                                                        >
-                                                          <option value="" disabled>
-                                                            Choose an open issue ({ghIssues.length})...
-                                                          </option>
-                                                          {ghIssues.map((iss) => (
-                                                            <option key={iss.number} value={String(iss.number)}>
-                                                              #{iss.number} — {iss.title}
-                                                            </option>
-                                                          ))}
-                                                        </select>
+                  <div>
+                    <label className="block text-[11px] font-medium text-slate-600">
+                      Select open issue
+                    </label>
+                    {issuesLoading ? (
+                      <div className="mt-1 h-9 animate-pulse rounded-lg bg-slate-200/70" />
+                    ) : issuesStatus === "error" ? (
+                      <p className="mt-2 text-xs text-rose-700">
+                        {issuesMessage}
+                      </p>
+                    ) : issuesStatus === "empty" ? (
+                      <p className="mt-2 text-xs text-slate-500">
+                        No open issues found in {repo}.
+                      </p>
+                    ) : (
+                      <select
+                        defaultValue=""
+                        onChange={(e) => {
+                          const picked = ghIssues.find(
+                            (iss) => String(iss.number) === e.target.value
+                          );
+                          if (!picked) return;
+                          setIssueNumber(String(picked.number));
+                          setIssueTitle(picked.title);
+                          setIssueUrl(picked.url);
+                          setIssueBody(picked.body || "");
+                          setSelectedLabels(picked.labels || []);
+                        }}
+                        className="mt-1 h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-xs text-slate-900 focus:border-[#2563EB] focus:outline-none cursor-pointer"
+                      >
+                        <option value="" disabled>
+                          Choose an open issue ({ghIssues.length})...
+                        </option>
+                        {ghIssues.map((iss) => (
+                          <option key={iss.number} value={String(iss.number)}>
+                            #{iss.number} — {iss.title}
+                          </option>
+                        ))}
+                      </select>
                     )}
-                                                      </div>
+                  </div>
                 </div>
               ) : null}
 
-                                                {selectedLabels.length > 0 && (
-                                                  <div className="flex flex-wrap gap-1.5 pt-1">
-                                                    {selectedLabels.map((lbl) => (
-                                                      <span
-                                                        key={lbl.name}
-                                                        className="rounded-full border border-[#3B82F6]/30 bg-[#3B82F6]/12 px-2 py-0.5 font-mono text-[10px] text-[#93C5FD]"
-                                                      >
-                                                        {lbl.name}
-                                                      </span>
-                                                    ))}
-                                                  </div>
-                                                )}
-                                              </div>
+              {selectedLabels.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {selectedLabels.map((lbl) => (
+                    <span
+                      key={lbl.name}
+                      className="rounded-md border border-blue-200 bg-blue-50 px-2 py-0.5 font-mono text-[10px] font-medium text-blue-700"
+                    >
+                      {lbl.name}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
 
-                                              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                                                <div>
-                                                    <label className="block text-xs font-medium text-[#F3F4F6]">
-                                                      Repository
-                                                    </label>
-                                                    <input
-                                                      type="text"
-                                                      value={repo}
-                                                      onChange={(e) => setRepo(e.target.value)}
-                                                      placeholder="owner/repo"
-                                                      className="mt-1.5 h-10 w-full rounded-lg border border-white/[0.1] bg-[#0F131A] px-3 font-mono text-xs text-[#F3F4F6] focus:border-[#3B82F6] focus:outline-none"
-                                                    />
-                                                      <p className="mt-1 text-[11px] text-[#9CA3AF]">
-                                                        GitHub repository slug.
-                                                      </p>
-                                                    </div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <div>
+                <label className="block text-xs font-medium text-slate-700">
+                  Repository
+                </label>
+                <input
+                  type="text"
+                  value={repo}
+                  onChange={(e) => setRepo(e.target.value)}
+                  placeholder="owner/repo"
+                  className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 font-mono text-xs text-slate-900 focus:border-[#2563EB] focus:bg-white focus:outline-none"
+                />
+                <p className="mt-1 text-[11px] text-slate-500">
+                  GitHub repository slug.
+                </p>
+              </div>
 
-                                                    <div>
-                                                        <label className="block text-xs font-medium text-[#F3F4F6]">
-                                                          Target branch
-                                                        </label>
-                                                        <input
-                                                          type="text"
-                                                          value={baseBranch}
-                                                          onChange={(e) => setBaseBranch(e.target.value)}
-                                                          placeholder="main"
-                                                          className="mt-1.5 h-10 w-full rounded-lg border border-white/[0.1] bg-[#0F131A] px-3 font-mono text-xs text-[#F3F4F6] focus:border-[#3B82F6] focus:outline-none"
-                                                        />
-                                                    </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-700">
+                  Target branch
+                </label>
+                <input
+                  type="text"
+                  value={baseBranch}
+                  onChange={(e) => setBaseBranch(e.target.value)}
+                  placeholder="main"
+                  className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 font-mono text-xs text-slate-900 focus:border-[#2563EB] focus:bg-white focus:outline-none"
+                />
+              </div>
 
-                                                    <div>
-                                                        <label className="block text-xs font-medium text-[#F3F4F6]">
-                                                          Issue number
-                                                        </label>
-                                                        <input
-                                                          type="number"
-                                                          min={1}
-                                                          value={issueNumber}
-                                                          onChange={(e) => setIssueNumber(e.target.value)}
-                                                          className="mt-1.5 h-10 w-full rounded-lg border border-white/[0.1] bg-[#0F131A] px-3 font-mono text-xs text-[#F3F4F6] focus:border-[#3B82F6] focus:outline-none"
-                                                        />
-                                                    </div>
-                                                </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-700">
+                  Issue number
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  value={issueNumber}
+                  onChange={(e) => setIssueNumber(e.target.value)}
+                  className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 font-mono text-xs text-slate-900 focus:border-[#2563EB] focus:bg-white focus:outline-none"
+                />
+              </div>
+            </div>
 
-                                                <div>
-                                                    <label className="block text-xs font-medium text-[#F3F4F6]">
-                                                      GitHub issue URL (optional)
-                                                    </label>
-                                                    <input
-                                                      type="url"
-                                                      value={issueUrl}
-                                                      onChange={(e) => setIssueUrl(e.target.value)}
-                                                      placeholder="https://github.com/owner/repo/issues/248"
-                                                      className="mt-1.5 h-10 w-full rounded-lg border border-white/[0.1] bg-[#0F131A] px-3 font-mono text-xs text-[#F3F4F6] focus:border-[#3B82F6] focus:outline-none"
-                                                    />
-                                                </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-700">
+                GitHub issue URL (optional)
+              </label>
+              <input
+                type="url"
+                value={issueUrl}
+                onChange={(e) => setIssueUrl(e.target.value)}
+                placeholder="https://github.com/owner/repo/issues/248"
+                className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 font-mono text-xs text-slate-900 focus:border-[#2563EB] focus:bg-white focus:outline-none"
+              />
+            </div>
 
-                                                <div>
-                                                    <label className="block text-xs font-medium text-[#F3F4F6]">
-                                                      Issue title
-                                                    </label>
-                                                    <input
-                                                      type="text"
-                                                      value={issueTitle}
-                                                      onChange={(e) => setIssueTitle(e.target.value)}
-                                                      className="mt-1.5 h-10 w-full rounded-lg border border-white/[0.1] bg-[#0F131A] px-3 text-xs text-[#F3F4F6] focus:border-[#3B82F6] focus:outline-none"
-                                                    />
-                                                </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-700">
+                Issue title
+              </label>
+              <input
+                type="text"
+                value={issueTitle}
+                onChange={(e) => setIssueTitle(e.target.value)}
+                className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs text-slate-900 focus:border-[#2563EB] focus:bg-white focus:outline-none"
+              />
+            </div>
 
-                                                <div>
-                                                    <label className="block text-xs font-medium text-[#F3F4F6]">
-                                                      Issue description preview
-                                                    </label>
-                                                    <textarea
-                                                      rows={4}
-                                                      value={issueBody}
-                                                      onChange={(e) => setIssueBody(e.target.value)}
-                                                      className="mt-1.5 w-full rounded-lg border border-white/[0.1] bg-[#0F131A] p-3 text-xs leading-relaxed text-[#F3F4F6] focus:border-[#3B82F6] focus:outline-none"
-                                                    />
-                                                </div>
-                                              </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-700">
+                Issue description preview
+              </label>
+              <textarea
+                rows={4}
+                value={issueBody}
+                onChange={(e) => setIssueBody(e.target.value)}
+                className="mt-1.5 w-full rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs leading-relaxed text-slate-900 focus:border-[#2563EB] focus:bg-white focus:outline-none"
+              />
+            </div>
+          </div>
         )}
 
-                                              {step === 2 && (
-                                                <div className="space-y-4">
-                                                    <h3 className="text-base font-semibold text-[#F3F4F6]">
-                                                      Step 2 — Reward
-                                                    </h3>
+        {step === 2 && (
+          <div className="space-y-4">
+            <h3 className="text-base font-semibold text-slate-900">
+              Step 2 — Reward
+            </h3>
 
-                                                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                                                      <div>
-                                                          <label className="block text-xs font-medium text-[#F3F4F6]">
-                                                            Fixed reward amount (Native CKB)
-                                                          </label>
-                                                          <input
-                                                            type="text"
-                                                            inputMode="decimal"
-                                                            value={amountCkb}
-                                                            onChange={(e) => setAmountCkb(e.target.value)}
-                                                            placeholder="10"
-                                                            className="mt-1.5 h-10 w-full rounded-lg border border-white/[0.1] bg-[#0F131A] px-3 font-mono text-sm text-[#F3F4F6] focus:border-[#3B82F6] focus:outline-none"
-                                                          />
-                                                            <p className="mt-1 text-[11px] text-[#9CA3AF]">
-                                                              {parsedShannons
-                                                                ? `${normalizedCkb} CKB (${parsedShannons} Shannons)`
-                                                                : ckbValidationError || "Invalid CKB amount"}
-                                                            </p>
-                                                          </div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label className="block text-xs font-medium text-slate-700">
+                  Fixed reward amount (Native CKB)
+                </label>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  value={amountCkb}
+                  onChange={(e) => setAmountCkb(e.target.value)}
+                  placeholder="10"
+                  className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 font-mono text-sm text-slate-900 focus:border-[#2563EB] focus:bg-white focus:outline-none"
+                />
+                <p className="mt-1 text-[11px] text-slate-500">
+                  {parsedShannons
+                    ? `${normalizedCkb} CKB (${parsedShannons} Shannons)`
+                    : ckbValidationError || "Invalid CKB amount"}
+                </p>
+              </div>
 
-                                                          <div>
-                                                              <label className="block text-xs font-medium text-[#F3F4F6]">
-                                                                Settlement asset / rail
-                                                              </label>
-                                                                <div className="mt-1.5 rounded-lg border border-white/[0.08] bg-[#0F131A] px-3 py-2.5 text-xs text-[#9CA3AF]">
-                                                                  Native CKB via Fiber Hold Invoice (1 CKB = 100,000,000 Shannons)
-                                                                </div>
-                                                              </div>
-                                                          </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-700">
+                  Settlement asset / rail
+                </label>
+                <div className="mt-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs text-slate-600">
+                  Native CKB via Fiber Hold Invoice (1 CKB = 100,000,000 Shannons)
+                </div>
+              </div>
+            </div>
 
-                                                            <div className="rounded-xl border border-white/[0.08] bg-[#0F131A] p-4 text-xs leading-relaxed text-[#9CA3AF]">
-                                                              <strong className="text-[#F3F4F6]">Funding explanation:</strong>{" "}
-                                                              A Fiber hold invoice locks one fixed reward amount. It does not
-                                                              support partial payouts. Settlement is requested in full by
-                                                              MergeMint&apos;s backend only after verification succeeds.
-                                                            </div>
-                                                          </div>
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs leading-relaxed text-slate-600">
+              <strong className="text-slate-900">Funding explanation:</strong>{" "}
+              A Fiber hold invoice locks one fixed reward amount. It does not
+              support partial payouts. Settlement is requested in full by
+              MergeMint&apos;s backend only after verification succeeds.
+            </div>
+          </div>
         )}
 
-                                                          {step === 3 && (
-                                                            <div className="space-y-4">
-                                                                <h3 className="text-base font-semibold text-[#F3F4F6]">
-                                                                  Step 3 — Acceptance criteria
-                                                                </h3>
+        {step === 3 && (
+          <div className="space-y-4">
+            <h3 className="text-base font-semibold text-slate-900">
+              Step 3 — Acceptance criteria
+            </h3>
 
-                                                                  <label className="flex items-center gap-2.5 rounded-xl border border-white/[0.08] bg-[#0F131A] p-3 text-xs text-[#F3F4F6] cursor-pointer">
-                                                                    <input
-                                                                      type="checkbox"
-                                                                      checked={requireMerge}
-                                                                      onChange={(e) => setRequireMerge(e.target.checked)}
-                                                                      className="accent-[#2563EB]"
-                                                                    />
-                                                                    <span>Require pull request merge into target branch</span>
-                                                                  </label>
+            <label className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-800 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={requireMerge}
+                onChange={(e) => setRequireMerge(e.target.checked)}
+                className="accent-[#2563EB]"
+              />
+              <span>Require pull request merge into target branch</span>
+            </label>
 
-                                                                  <div>
-                                                                      <label className="block text-xs font-medium text-[#F3F4F6]">
-                                                                        Required CI checks (comma-separated)
-                                                                      </label>
-                                                                      <input
-                                                                        type="text"
-                                                                        value={requiredChecksText}
-                                                                        onChange={(e) => setRequiredChecksText(e.target.value)}
-                                                                        className="mt-1.5 h-10 w-full rounded-lg border border-white/[0.1] bg-[#0F131A] px-3 font-mono text-xs text-[#F3F4F6] focus:border-[#3B82F6] focus:outline-none"
-                                                                      />
-                                                                  </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-700">
+                Required CI checks (comma-separated)
+              </label>
+              <input
+                type="text"
+                value={requiredChecksText}
+                onChange={(e) => setRequiredChecksText(e.target.value)}
+                className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 font-mono text-xs text-slate-900 focus:border-[#2563EB] focus:bg-white focus:outline-none"
+              />
+            </div>
 
-                                                                  <div>
-                                                                      <label className="block text-xs font-medium text-[#F3F4F6]">
-                                                                        Protected acceptance file paths (comma-separated)
-                                                                      </label>
-                                                                      <input
-                                                                        type="text"
-                                                                        value={protectedPathsText}
-                                                                        onChange={(e) => setProtectedPathsText(e.target.value)}
-                                                                        className="mt-1.5 h-10 w-full rounded-lg border border-white/[0.1] bg-[#0F131A] px-3 font-mono text-xs text-[#F3F4F6] focus:border-[#3B82F6] focus:outline-none"
-                                                                      />
-                                                                        <p className="mt-1 text-[11px] text-[#9CA3AF]">
-                                                                          Only listed paths are snapshot-locked. Other unit test changes
-                                                                          are allowed unless explicitly added here.
-                                                                        </p>
-                                                                      </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-700">
+                Protected acceptance file paths (comma-separated)
+              </label>
+              <input
+                type="text"
+                value={protectedPathsText}
+                onChange={(e) => setProtectedPathsText(e.target.value)}
+                className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 font-mono text-xs text-slate-900 focus:border-[#2563EB] focus:bg-white focus:outline-none"
+              />
+              <p className="mt-1 text-[11px] text-slate-500">
+                Only listed paths are snapshot-locked. Other unit test changes
+                are allowed unless explicitly added here.
+              </p>
+            </div>
 
-                                                                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                                                                        <div>
-                                                                            <label className="block text-xs font-medium text-[#F3F4F6]">
-                                                                              Snapshot configuration note
-                                                                            </label>
-                                                                            <input
-                                                                              type="text"
-                                                                              value={snapshotNote}
-                                                                              onChange={(e) => setSnapshotNote(e.target.value)}
-                                                                              className="mt-1.5 h-10 w-full rounded-lg border border-white/[0.1] bg-[#0F131A] px-3 text-xs text-[#F3F4F6] focus:border-[#3B82F6] focus:outline-none"
-                                                                            />
-                                                                        </div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label className="block text-xs font-medium text-slate-700">
+                  Snapshot configuration note
+                </label>
+                <input
+                  type="text"
+                  value={snapshotNote}
+                  onChange={(e) => setSnapshotNote(e.target.value)}
+                  className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs text-slate-900 focus:border-[#2563EB] focus:bg-white focus:outline-none"
+                />
+              </div>
 
-                                                                        <div>
-                                                                            <label className="block text-xs font-medium text-[#F3F4F6]">
-                                                                              Deadline
-                                                                            </label>
-                                                                            <input
-                                                                              type="date"
-                                                                              value={deadline}
-                                                                              onChange={(e) => setDeadline(e.target.value)}
-                                                                              className="mt-1.5 h-10 w-full rounded-lg border border-white/[0.1] bg-[#0F131A] px-3 font-mono text-xs text-[#F3F4F6] focus:border-[#3B82F6] focus:outline-none"
-                                                                            />
-                                                                        </div>
-                                                                      </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-700">
+                  Deadline
+                </label>
+                <input
+                  type="date"
+                  value={deadline}
+                  onChange={(e) => setDeadline(e.target.value)}
+                  className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 font-mono text-xs text-slate-900 focus:border-[#2563EB] focus:bg-white focus:outline-none"
+                />
+              </div>
+            </div>
 
-                                                                      <div>
-                                                                          <label className="block text-xs font-medium text-[#F3F4F6]">
-                                                                            Maintainer notes
-                                                                          </label>
-                                                                          <textarea
-                                                                            rows={3}
-                                                                            value={maintainerNotes}
-                                                                            onChange={(e) => setMaintainerNotes(e.target.value)}
-                                                                            className="mt-1.5 w-full rounded-lg border border-white/[0.1] bg-[#0F131A] p-3 text-xs text-[#F3F4F6] focus:border-[#3B82F6] focus:outline-none"
-                                                                          />
-                                                                      </div>
-                                                                  </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-700">
+                Maintainer notes
+              </label>
+              <textarea
+                rows={3}
+                value={maintainerNotes}
+                onChange={(e) => setMaintainerNotes(e.target.value)}
+                className="mt-1.5 w-full rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-900 focus:border-[#2563EB] focus:bg-white focus:outline-none"
+              />
+            </div>
+          </div>
         )}
 
-                                                                  {step === 4 && (
-                                                                    <div className="space-y-4">
-                                                                        <h3 className="text-base font-semibold text-[#F3F4F6]">
-                                                                          Step 4 — Review and proceed to funding
-                                                                        </h3>
+        {step === 4 && (
+          <div className="space-y-4">
+            <h3 className="text-base font-semibold text-slate-900">
+              Step 4 — Review and proceed to funding
+            </h3>
 
-                                                                          <dl className="divide-y divide-white/[0.06] rounded-xl border border-white/[0.08] bg-[#0F131A] px-4 text-xs">
-                                                                            <div className="flex justify-between gap-4 py-3">
-                                                                                <dt className="text-[#9CA3AF]">Repository & issue</dt>
-                                                                                <dd className="font-mono text-[#F3F4F6]">
-                                                                                  {repo} #{issueNumber}
-                                                                                </dd>
-                                                                            </div>
-                                                                            <div className="flex justify-between gap-4 py-3">
-                                                                                <dt className="text-[#9CA3AF]">Issue title</dt>
-                                                                                <dd className="text-right font-medium text-[#F3F4F6]">
-                                                                                  {issueTitle}
-                                                                                </dd>
-                                                                            </div>
-                                                                            <div className="flex justify-between gap-4 py-3">
-                                                                                <dt className="text-[#9CA3AF]">Fixed reward</dt>
-                                                                                <dd className="font-mono font-semibold text-[#F3F4F6]">
-                                                                                  {parsedShannons
-                                                                                    ? `${normalizedCkb} CKB (${parsedShannons} Shannons)`
-                                                                                    : "Invalid"}
-                                                                                </dd>
-                                                                            </div>
-                                                                            <div className="flex justify-between gap-4 py-3">
-                                                                                <dt className="text-[#9CA3AF]">Required CI checks</dt>
-                                                                                <dd className="font-mono text-right text-[#F3F4F6]">
-                                                                                  {parsedChecks.join(", ")}
-                                                                                </dd>
-                                                                            </div>
-                                                                            <div className="flex justify-between gap-4 py-3">
-                                                                                <dt className="text-[#9CA3AF]">Protected snapshot paths</dt>
-                                                                                <dd className="font-mono text-right text-[#F3F4F6]">
-                                                                                  {parsedPaths.length > 0 ? parsedPaths.join(", ") : "None"}
-                                                                                </dd>
-                                                                            </div>
-                                                                            <div className="flex justify-between gap-4 py-3">
-                                                                              <dt className="text-[#9CA3AF]">Deadline</dt>
-                                                                              <dd className="font-mono text-[#F3F4F6]">{deadline}</dd>
-                                                                            </div>
-                                                                          </dl>
+            <dl className="divide-y divide-slate-200/80 rounded-xl border border-slate-200 bg-slate-50/70 px-4 text-xs">
+              <div className="flex justify-between gap-4 py-3">
+                <dt className="text-slate-500">Repository & issue</dt>
+                <dd className="font-mono text-slate-900">
+                  {repo} #{issueNumber}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-4 py-3">
+                <dt className="text-slate-500">Issue title</dt>
+                <dd className="text-right font-medium text-slate-900">
+                  {issueTitle}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-4 py-3">
+                <dt className="text-slate-500">Fixed reward</dt>
+                <dd className="font-mono font-semibold text-slate-900">
+                  {parsedShannons
+                    ? `${normalizedCkb} CKB (${parsedShannons} Shannons)`
+                    : "Invalid"}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-4 py-3">
+                <dt className="text-slate-500">Required CI checks</dt>
+                <dd className="font-mono text-right text-slate-900">
+                  {parsedChecks.join(", ")}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-4 py-3">
+                <dt className="text-slate-500">Protected snapshot paths</dt>
+                <dd className="font-mono text-right text-slate-900">
+                  {parsedPaths.length > 0 ? parsedPaths.join(", ") : "None"}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-4 py-3">
+                <dt className="text-slate-500">Deadline</dt>
+                <dd className="font-mono text-slate-900">{deadline}</dd>
+              </div>
+            </dl>
 
-                                                                          {isLiveWizard ? (
-                                                                            integrations?.fiber.state === "connected" ? (
-                                                                                <div className="rounded-xl border border-[#10B981]/30 bg-[#10B981]/10 p-3.5 text-xs text-[#6EE7B7]">
-                                                                                  Connected to Fiber testnet node. Submitting{" "}
-                                                                                  <strong>Create bounty &amp; await funding</strong> persists this
-                                                                                  bounty to SQLite and creates a fixed native CKB hold invoice (
-                                                                                  <code className="font-mono">Fibt</code>). Preimages remain
-                                                                                  encrypted on the server.
-                                                                                </div>
-                                                                                ) : (
-                                                                                  <div className="rounded-xl border border-amber-400/25 bg-amber-400/10 p-3.5 text-xs text-amber-200">
-                                                                                    <strong>Fiber RPC is not configured yet.</strong> You can
-                                                                                    still persist this real bounty in SQLite as{" "}
-                                                                                    <code className="font-mono">awaiting_funding</code>; no fake
-                                                                                    invoice will be generated, and you can create the hold invoice
-                                                                                    once <code className="font-mono">FIBER_RPC_URL</code> is connected.
-                                                                                  </div>
-                                                                                  )
-                                                                                  ) : (
-                                                                                    <div className="rounded-xl border border-amber-400/20 bg-amber-400/10 p-3.5 text-xs text-amber-200">
-                                                                                      Demo mode is active: submitting saves this sample bounty locally
-                                                                                      in browser state. Switch to Live SQLite or Connect GitHub to
-                                                                                      create real database-backed bounties.
-                                                                                    </div>
+            {isLiveWizard ? (
+              integrations?.fiber.state === "connected" ? (
+                <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-xs text-emerald-800">
+                  Connected to Fiber testnet node. Submitting{" "}
+                  <strong>Create bounty &amp; await funding</strong> persists this
+                  bounty to SQLite and creates a fixed native CKB hold invoice (
+                  <code className="font-mono">Fibt</code>). Preimages remain
+                  encrypted on the server.
+                </div>
+              ) : (
+                <div className="rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-800">
+                  <strong>Fiber RPC is not configured yet.</strong> You can
+                  still persist this real bounty in SQLite as{" "}
+                  <code className="font-mono">awaiting_funding</code>; no fake
+                  invoice will be generated, and you can create the hold invoice
+                  once <code className="font-mono">FIBER_RPC_URL</code> is connected.
+                </div>
+              )
+            ) : (
+              <div className="rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-800">
+                Demo mode is active: submitting saves this sample bounty locally
+                in browser state. Switch to Live SQLite or Connect GitHub to
+                create real database-backed bounties.
+              </div>
             )}
-                                                                                  </div>
+          </div>
         )}
 
-                                                                                  {/* Wizard footer navigation */}
-                                                                                    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.07] pt-4">
-                                                                                      <button
-                                                                                        type="button"
-                                                                                        disabled={step === 1}
-                                                                                        onClick={() => goToStep(step - 1)}
-                                                                                        className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.1] bg-[#191F2B] px-4 py-2 text-xs font-medium text-[#F3F4F6] hover:border-white/[0.18] disabled:opacity-40 cursor-pointer transition-colors"
-                                                                                      >
-                                                                                        <ArrowLeft className="h-3.5 w-3.5" />
-                                                                                        <span>Previous</span>
-                                                                                      </button>
+        {/* Wizard footer navigation */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
+          <button
+            type="button"
+            disabled={step === 1}
+            onClick={() => goToStep(step - 1)}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 disabled:opacity-40 cursor-pointer transition-colors"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>Previous</span>
+          </button>
 
-                                                                                      {step < 4 ? (
-                                                                                        <button
-                                                                                          type="button"
-                                                                                          onClick={() => goToStep(step + 1)}
-                                                                                          className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#3B82F6] cursor-pointer transition-colors"
-                                                                                        >
-                                                                                          <span>Next step</span>
-                                                                                          <ArrowRight className="h-3.5 w-3.5" />
-                                                                                        </button>
-                                                                                      ) : (
-                                                                                        <div className="flex flex-wrap items-center gap-2.5">
-                                                                                          <button
-                                                                                            type="button"
-                                                                                            disabled={submitting}
-                                                                                            onClick={() => void handleCreate("draft")}
-                                                                                            className="rounded-lg border border-white/[0.1] bg-[#191F2B] px-4 py-2.5 text-xs font-medium text-[#F3F4F6] hover:border-white/[0.18] disabled:opacity-50 cursor-pointer transition-colors"
-                                                                                          >
-                                                                                            Save as draft
-                                                                                          </button>
-                                                                                          <button
-                                                                                            type="button"
-                                                                                            disabled={submitting}
-                                                                                            onClick={() => void handleCreate("awaiting_funding")}
-                                                                                            className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#3B82F6] disabled:opacity-50 cursor-pointer transition-colors"
-                                                                                          >
-                                                                                            <span>
-                                                                                              {submitting ? "Creating..." : "Create bounty & await funding"}
-                                                                                            </span>
-                                                                                            <ArrowRight className="h-3.5 w-3.5" />
-                                                                                          </button>
-                                                                                        </div>
-                                                                                      )}
-                                                                                    </div>
-                                                                                  </div>
-                                                                                </div>
-                                                                                );
+          {step < 4 ? (
+            <button
+              type="button"
+              onClick={() => goToStep(step + 1)}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-5 py-2.5 text-xs font-semibold text-white shadow-2xs hover:bg-[#1D4ED8] cursor-pointer transition-colors"
+            >
+              <span>Next step</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          ) : (
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={() => void handleCreate("draft")}
+                className="rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-xs font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 disabled:opacity-50 cursor-pointer transition-colors"
+              >
+                Save as draft
+              </button>
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={() => void handleCreate("awaiting_funding")}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-5 py-2.5 text-xs font-semibold text-white shadow-2xs hover:bg-[#1D4ED8] disabled:opacity-50 cursor-pointer transition-colors"
+              >
+                <span>
+                  {submitting ? "Creating..." : "Create bounty & await funding"}
+                </span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
 }

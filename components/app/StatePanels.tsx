@@ -8,7 +8,7 @@ export function AppLoadingSkeleton({ rows = 3 }: { rows?: number }) {
       {Array.from({ length: rows }).map((_, i) => (
         <div
           key={i}
-          className="h-24 animate-pulse rounded-xl border border-white/[0.07] bg-[#141922]"
+          className="h-24 animate-pulse rounded-xl border border-slate-200 bg-white"
         />
       ))}
     </div>
@@ -35,12 +35,12 @@ export function AppEmptyState({
   onSecondary?: () => void;
 }) {
   return (
-    <div className="rounded-xl border border-white/[0.08] bg-[#141922] p-8 sm:p-10 text-center">
-      <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl border border-white/[0.1] bg-[#191F2B] text-[#93C5FD]">
+    <div className="rounded-xl border border-slate-200 bg-white p-8 sm:p-10 text-center shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+      <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-[#2563EB]">
         <Icon className="h-5 w-5" />
       </div>
-      <h3 className="mt-3.5 text-sm font-semibold text-[#F3F4F6]">{title}</h3>
-      <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-[#8B949E]">
+      <h3 className="mt-3.5 text-sm font-semibold text-slate-900">{title}</h3>
+      <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-slate-500">
         {description}
       </p>
       {(actionLabel || secondaryLabel) && (
@@ -48,7 +48,7 @@ export function AppEmptyState({
           {actionLabel && actionHref && (
             <Link
               href={actionHref}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#3B82F6]"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#1D4ED8]"
             >
               {actionLabel}
             </Link>
@@ -57,7 +57,7 @@ export function AppEmptyState({
             <button
               type="button"
               onClick={onAction}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#3B82F6] cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#1D4ED8] cursor-pointer"
             >
               {actionLabel}
             </button>
@@ -66,7 +66,7 @@ export function AppEmptyState({
             <button
               type="button"
               onClick={onSecondary}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.1] bg-[#191F2B] px-4 py-2 text-xs font-medium text-[#E5E7EB] transition-colors hover:border-white/[0.2] hover:bg-[#202736] cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50 cursor-pointer"
             >
               {secondaryLabel}
             </button>
@@ -91,20 +91,20 @@ export function AppErrorState({
   return (
     <div
       role="alert"
-      className="rounded-xl border border-rose-500/25 bg-rose-500/[0.07] p-8 text-center"
+      className="rounded-xl border border-rose-200 bg-rose-50/70 p-8 text-center"
     >
-      <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl border border-rose-500/30 bg-rose-500/15 text-rose-300">
+      <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl border border-rose-200 bg-white text-rose-600">
         <AlertTriangle className="h-5 w-5" />
       </div>
-      <h3 className="mt-3.5 text-sm font-semibold text-[#F3F4F6]">{title}</h3>
-      <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-[#9CA3AF]">
+      <h3 className="mt-3.5 text-sm font-semibold text-slate-900">{title}</h3>
+      <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-slate-600">
         {description}
       </p>
       {onRetry && (
         <button
           type="button"
           onClick={onRetry}
-          className="mt-5 rounded-lg border border-white/[0.12] bg-[#191F2B] px-4 py-2 text-xs font-medium text-[#F3F4F6] transition-colors hover:border-[#3B82F6]/40 hover:bg-[#202736] cursor-pointer"
+          className="mt-5 rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50 cursor-pointer"
         >
           {retryLabel}
         </button>

@@ -95,7 +95,7 @@ export function HeroSection() {
             initial={prefersReduced ? false : { opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.45 }}
-            className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-medium text-[#0F172A] shadow-2xs"
+            className="inline-flex items-center gap-2 rounded-md border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-700"
           >
             <span className="h-2 w-2 rounded-full bg-[#2563EB]" />
             <span>GitHub Bounties · Powered by Fiber</span>
@@ -133,7 +133,7 @@ export function HeroSection() {
           >
             <Link
               href="/app"
-              className="group inline-flex items-center gap-2 rounded-lg bg-[#0F172A] px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#1E293B]"
+              className="group inline-flex items-center gap-2 rounded-lg bg-[#2563EB] px-6 py-3.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#1D4ED8]"
             >
               <span>Launch MergeMint</span>
               <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
@@ -354,10 +354,10 @@ export function HeroSection() {
                                     </div>
                                     <span
                                       className={cn(
-                                        "rounded-full px-2 py-0.5 font-mono text-[10px] font-medium",
+                                        "rounded-md px-2 py-0.5 font-mono text-[10px] font-medium",
                                         stage >= 2
-                                            ? "bg-blue-50 text-[#1D4ED8]"
-                                            : "bg-slate-100 text-[#64748B]"
+                                            ? "bg-blue-50 text-blue-700"
+                                            : "bg-slate-100 text-slate-600"
                                       )}
                                     >
                                       {stage >= 2 ? "Merged · 9f3d41a8" : "Awaiting PR merge"}
@@ -402,8 +402,8 @@ export function HeroSection() {
                                     className={cn(
                                       "rounded-xl border p-3 transition-all duration-300",
                                       stage >= 4
-                                          ? "border-emerald-300/70 bg-[#0F172A] text-white"
-                                          : "border-slate-200 bg-[#FAFAFB] text-[#64748B]"
+                                          ? "border-emerald-200 bg-emerald-50/70 text-slate-900"
+                                          : "border-slate-200 bg-[#F8FAFC] text-slate-600"
                                     )}
                                   >
                                     <div className="flex items-center justify-between">
@@ -411,16 +411,16 @@ export function HeroSection() {
                                         <Zap
                                           className={cn(
                                             "h-3.5 w-3.5",
-                                            stage >= 4 ? "text-[#34D399]" : "text-slate-400"
+                                            stage >= 4 ? "text-[#059669]" : "text-slate-400"
                                           )}
                                         />
                                         Reward Settled
                                       </span>
-                                        <span className="font-mono text-[10px] text-slate-300">
+                                        <span className={cn("font-mono text-[10px]", stage >= 4 ? "text-emerald-700" : "text-slate-500")}>
                                           {stage >= 4 ? "Demo fixture" : "Held"}
                                         </span>
                                     </div>
-                                    <p className="mt-1.5 text-xs opacity-90">
+                                    <p className="mt-1.5 text-xs text-slate-600">
                                       {stage >= 4
                                         ? "Illustrative full-invoice settlement after 3/3 checks passed."
                                         : "Held pending merge, CI checks, and snapshot match."}

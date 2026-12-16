@@ -161,61 +161,61 @@ export default function ActivityHistoryPage() {
                       ? FolderGit2
                       : Activity;
 
-          return (
-            <div
-              key={ev.id}
-              className="flex flex-col gap-3 rounded-xl border border-white/[0.08] bg-[#141922] p-4 sm:flex-row sm:items-center sm:justify-between"
-            >
-              <div className="flex items-start gap-3">
-                <span
-                  className={cn(
-                    "mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/[0.07] bg-[#191F2B]",
-                    ev.category === "payment" || ev.category === "verification"
-                      ? "text-[#34D399]"
-                      : "text-[#60A5FA]"
-                  )}
-                >
-                  <Icon className="h-4 w-4" />
-                </span>
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-sm font-semibold text-[#F3F4F6]">
-                      {ev.title}
-                    </span>
-                    <span className="rounded border border-white/[0.08] bg-[#0F131A] px-2 py-0.5 font-mono text-[10px] uppercase text-[#93C5FD]">
-                      {ev.category}
-                    </span>
-                  </div>
-                  <p className="mt-1 text-xs text-[#9CA3AF]">{ev.detail}</p>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between gap-4 sm:flex-col sm:items-end shrink-0">
-                <span className="font-mono text-[11px] text-[#8B949E]">
-                  {formatDateTime(ev.at)}
-                </span>
-                <div className="flex items-center gap-3">
+            return (
+              <div
+                key={ev.id}
+                className="flex flex-col gap-3 rounded-xl border border-white/[0.08] bg-[#141922] p-4 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="flex items-start gap-3">
                   <span
                     className={cn(
-                      "font-mono text-[11px]",
+                      "mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/[0.07] bg-[#191F2B]",
                       ev.category === "payment" || ev.category === "verification"
                         ? "text-[#34D399]"
-                        : "text-[#93C5FD]"
+                        : "text-[#60A5FA]"
                     )}
                   >
-                    {ev.statusLabel}
+                    <Icon className="h-4 w-4" />
                   </span>
-                  {ev.bountyId && (
-                    <Link
-                      href={`/app/bounties/${ev.bountyId}`}
-                      className="text-xs font-medium text-[#60A5FA] hover:text-[#93C5FD]"
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-sm font-semibold text-[#F3F4F6]">
+                        {ev.title}
+                      </span>
+                      <span className="rounded border border-white/[0.08] bg-[#0F131A] px-2 py-0.5 font-mono text-[10px] uppercase text-[#93C5FD]">
+                        {ev.category}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-xs text-[#9CA3AF]">{ev.detail}</p>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between gap-4 sm:flex-col sm:items-end shrink-0">
+                  <span className="font-mono text-[11px] text-[#8B949E]">
+                    {formatDateTime(ev.at)}
+                  </span>
+                  <div className="flex items-center gap-3">
+                    <span
+                      className={cn(
+                        "font-mono text-[11px]",
+                        ev.category === "payment" || ev.category === "verification"
+                          ? "text-[#34D399]"
+                          : "text-[#93C5FD]"
+                      )}
                     >
-                      Inspect →
-                    </Link>
-                  )}
+                      {ev.statusLabel}
+                    </span>
+                    {ev.bountyId && (
+                      <Link
+                        href={`/app/bounties/${ev.bountyId}`}
+                        className="text-xs font-medium text-[#60A5FA] hover:text-[#93C5FD]"
+                      >
+                        Inspect →
+                      </Link>
+                    )}
+                  </div>
                 </div>
               </div>
-            </div>
             );
           })}
         </div>

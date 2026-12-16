@@ -65,7 +65,7 @@ export function Navbar() {
         className={cn(
           "sticky top-0 z-50 transition-all duration-300",
           scrolled
-              ? "border-b border-slate-200/90 bg-[#FAFAFB]/90 backdrop-blur-md shadow-xs"
+              ? "border-b border-slate-200 bg-white/95 backdrop-blur-md shadow-2xs"
               : "border-b border-transparent bg-transparent"
         )}
       >
@@ -88,16 +88,16 @@ export function Navbar() {
                   href={`#${item.id}`}
                   onClick={() => setActiveId(item.id)}
                   className={cn(
-                    "relative rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors",
+                    "relative rounded-md px-3.5 py-1.5 text-sm font-medium transition-colors",
                     active
                         ? "text-[#2563EB]"
-                        : "text-[#64748B] hover:text-[#0F172A]"
+                        : "text-slate-600 hover:text-slate-900"
                   )}
                 >
                   {active && (
                     <motion.span
                       layoutId="mm-nav-pill"
-                      className="absolute inset-0 -z-10 rounded-full bg-blue-50 border border-blue-200/80"
+                      className="absolute inset-0 -z-10 rounded-md bg-blue-50 border border-blue-200/80"
                       transition={{ type: "spring", stiffness: 380, damping: 32 }}
                     />
                   )}
@@ -117,7 +117,7 @@ export function Navbar() {
             </button>
             <Link
               href="/app"
-              className="group inline-flex items-center gap-1.5 rounded-lg bg-[#0F172A] px-4 py-2 text-sm font-medium text-white shadow-xs transition-all hover:bg-[#1E293B]"
+              className="group inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-4 py-2 text-sm font-medium text-white shadow-xs transition-all hover:bg-[#1D4ED8]"
             >
               <span>Launch app</span>
               <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
@@ -167,7 +167,7 @@ export function Navbar() {
                     <Link
                       href="/app"
                       onClick={() => setMobileOpen(false)}
-                      className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#0F172A] px-4 py-2 text-sm font-medium text-white"
+                      className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#2563EB] px-4 py-2 text-sm font-medium text-white hover:bg-[#1D4ED8]"
                     >
                       <span>Launch app</span>
                       <ArrowRight className="h-3.5 w-3.5" />

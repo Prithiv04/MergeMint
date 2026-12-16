@@ -79,25 +79,25 @@ export function FeaturesSection() {
           {/* Feature 2 — GitHub verification */}
           <Reveal
             delay={0.05}
-            className="lg:col-span-5 rounded-2xl border border-slate-800 bg-[#0F131A] p-6 sm:p-7 text-white"
+            className="lg:col-span-5 rounded-xl border border-slate-200 bg-white p-6 sm:p-7 shadow-[0_1px_2px_rgba(15,23,42,0.03)]"
           >
-            <span className="inline-flex items-center gap-2 rounded-lg border border-white/[0.1] bg-[#191F2B] px-2.5 py-1 text-xs font-semibold text-[#93C5FD]">
-              <GitMerge className="h-3.5 w-3.5 text-[#34D399]" />
+            <span className="inline-flex items-center gap-2 rounded-md border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700">
+              <GitMerge className="h-3.5 w-3.5 text-[#059669]" />
               02 · GitHub verification
             </span>
-            <h3 className="mt-4 text-xl font-semibold text-white">
+            <h3 className="mt-4 text-xl font-semibold text-slate-900">
               Connect merged pull requests with predefined acceptance conditions.
             </h3>
-            <p className="mt-2 text-sm leading-relaxed text-slate-400">
+            <p className="mt-2 text-sm leading-relaxed text-slate-600">
               MergeMint binds the funded issue to the linked pull request and
               evaluates exact merge state before verification can succeed.
             </p>
-            <div className="mt-5 space-y-2 rounded-xl border border-white/[0.08] bg-[#141922] p-3.5 font-mono text-xs">
+            <div className="mt-5 space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 font-mono text-xs">
               <div className="flex items-center justify-between">
-                <span className="text-slate-300">Issue #142</span>
-                <span className="text-[#34D399]">Linked → PR #158</span>
+                <span className="text-slate-700">Issue #142</span>
+                <span className="font-medium text-[#059669]">Linked → PR #158</span>
               </div>
-              <div className="flex items-center justify-between text-slate-400">
+              <div className="flex items-center justify-between text-slate-600">
                 <span>Merge target</span>
                 <span>refs/heads/main</span>
               </div>

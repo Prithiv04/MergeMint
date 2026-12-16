@@ -14,18 +14,12 @@ export function MergeMintLogo({
   compact = false,
   className,
 }: MergeMintLogoProps) {
-  const isDark = theme === "dark";
-
   return (
-    <span className={cn("inline-flex items-center gap-2.5 select-none", className)}>
-      <span
-        className={cn(
-          "relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition-colors",
-          isDark
-            ? "border-white/[0.12] bg-[#141922]"
-            : "border-slate-800/15 bg-[#0F172A]"
-        )}
-      >
+    <span
+      data-theme={theme}
+      className={cn("inline-flex items-center gap-2.5 select-none", className)}
+    >
+      <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-900/10 bg-[#0F172A] shadow-2xs transition-colors">
         <svg
           width="18"
           height="18"
@@ -71,13 +65,8 @@ export function MergeMintLogo({
         </svg>
       </span>
       {!compact && (
-        <span
-          className={cn(
-            "text-[16px] font-semibold tracking-tight",
-            isDark ? "text-[#F3F4F6]" : "text-[#0F172A]"
-          )}
-        >
-          Merge<span className={isDark ? "text-[#93C5FD]" : "text-[#2563EB]"}>Mint</span>
+        <span className="text-[16px] font-semibold tracking-tight text-[#0F172A]">
+          Merge<span className="text-[#2563EB]">Mint</span>
         </span>
       )}
     </span>

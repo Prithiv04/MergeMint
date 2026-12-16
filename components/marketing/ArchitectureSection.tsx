@@ -189,19 +189,19 @@ export function ArchitectureSection() {
               </p>
             </div>
 
-            <div className="rounded-2xl border border-slate-800 bg-[#0F131A] p-6 text-white">
-              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#93C5FD]">
-                <ShieldAlert className="h-4 w-4 text-[#10B981]" />
+            <div className="rounded-xl border border-slate-200 bg-white p-6 text-slate-900 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-blue-700">
+                <ShieldAlert className="h-4 w-4 text-[#059669]" />
                 <span>Technical boundary</span>
               </div>
-              <p className="mt-3 text-sm leading-relaxed text-slate-200">
+              <p className="mt-3 text-sm leading-relaxed text-slate-600">
                 MergeMint&apos;s backend evaluates GitHub evidence and controls
                 settlement authorization. Fiber provides the payment-channel
                 infrastructure; it does not independently verify GitHub
                 contributions.
               </p>
-              <div className="mt-4 flex items-start gap-2 rounded-xl border border-white/[0.08] bg-[#141922] p-3 text-xs text-slate-300">
-                <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#60A5FA]" />
+              <div className="mt-4 flex items-start gap-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs text-slate-600">
+                <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#2563EB]" />
                 <span>
                   Payment preimages remain on MergeMint&apos;s backend and are
                   never exposed to the frontend.

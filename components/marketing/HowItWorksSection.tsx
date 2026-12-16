@@ -174,7 +174,7 @@ export function HowItWorksSection() {
                         {step.num}
                       </span>
                     </div>
-                    <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-[#FAFAFB] px-2.5 py-0.5 font-mono text-[10px] font-medium text-[#0F172A]">
+                    <span className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 font-mono text-[10px] font-medium text-slate-800">
                       <span
                         className={`h-1.5 w-1.5 rounded-full ${
                           step.num === "05" || step.num === "06"

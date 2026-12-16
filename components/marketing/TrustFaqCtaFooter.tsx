@@ -107,12 +107,12 @@ export function TrustFaqCtaFooter() {
               </ul>
             </div>
 
-            <div className="rounded-2xl border border-slate-800 bg-[#0F131A] p-6 text-white">
-              <div className="flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-wider text-[#93C5FD]">
-                <AlertCircle className="h-4 w-4 text-amber-300" />
+            <div className="rounded-xl border border-amber-200/80 bg-white p-6 text-slate-900 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+              <div className="flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-wider text-amber-800">
+                <AlertCircle className="h-4 w-4 text-amber-600" />
                 <span>Payment & trust limitations</span>
               </div>
-              <ul className="mt-3 space-y-2 text-sm leading-relaxed text-slate-300">
+              <ul className="mt-3 space-y-2 text-sm leading-relaxed text-slate-600">
                 <li>
                   • Not fully trustless: MergeMint&apos;s backend retains the
                   payment preimage and authorizes settlement or cancellation.
@@ -129,16 +129,16 @@ export function TrustFaqCtaFooter() {
       </section>
 
       {/* SECTION 14: FAQ */}
-      <section id="faq" className="bg-[#FAFAFB] py-20 sm:py-24">
+      <section id="faq" className="bg-[#F8FAFC] py-20 sm:py-24">
         <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
           <Reveal className="text-center">
             <span className="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-[#2563EB]">
               Technical FAQ
             </span>
-            <h2 className="mt-3 text-3xl font-semibold tracking-tight text-[#0F172A] sm:text-4xl">
+            <h2 className="mt-3 text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl">
               Questions & accurate answers
             </h2>
-            <p className="mt-3 text-base text-[#64748B]">
+            <p className="mt-3 text-base text-slate-600">
               Straightforward details on hold invoices, verification boundaries,
               and what is implemented in this demo.
             </p>
@@ -151,10 +151,10 @@ export function TrustFaqCtaFooter() {
                 <div
                   key={item.question}
                   className={cn(
-                    "overflow-hidden rounded-2xl border transition-colors",
+                    "overflow-hidden rounded-xl border transition-colors",
                     isOpen
-                      ? "border-blue-200 bg-white shadow-xs"
-                      : "border-slate-200 bg-white/90 hover:border-slate-300"
+                      ? "border-blue-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]"
+                      : "border-slate-200 bg-white hover:border-slate-300"
                   )}
                 >
                   <button
@@ -163,7 +163,7 @@ export function TrustFaqCtaFooter() {
                     aria-expanded={isOpen}
                     className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left cursor-pointer"
                   >
-                    <span className="text-sm font-semibold text-[#0F172A] sm:text-base">
+                    <span className="text-sm font-semibold text-slate-900 sm:text-base">
                       {idx + 1}. {item.question}
                     </span>
                     <ChevronDown
@@ -182,7 +182,7 @@ export function TrustFaqCtaFooter() {
                         transition={{ duration: 0.24 }}
                         className="overflow-hidden"
                       >
-                        <div className="border-t border-slate-200/70 px-5 py-4 text-sm leading-relaxed text-[#64748B]">
+                        <div className="border-t border-slate-200/80 px-5 py-4 text-sm leading-relaxed text-slate-600">
                           {item.answer}
                         </div>
                       </motion.div>
@@ -196,14 +196,14 @@ export function TrustFaqCtaFooter() {
       </section>
 
       {/* SECTION 15: Final CTA */}
-      <section className="px-4 pb-20 sm:px-6 lg:px-8">
-        <Reveal className="relative mx-auto max-w-7xl overflow-hidden rounded-2xl border border-slate-800 bg-[#0F131A] px-6 py-14 text-white shadow-sm sm:px-12 sm:py-16">
+      <section className="bg-white px-4 py-16 sm:px-6 lg:px-8">
+        <Reveal className="relative mx-auto max-w-7xl overflow-hidden rounded-2xl border border-slate-200 bg-[#F8FAFC] px-6 py-12 text-slate-900 shadow-[0_1px_2px_rgba(15,23,42,0.03)] sm:px-12 sm:py-14">
           <div className="relative flex flex-col items-start justify-between gap-8 lg:flex-row lg:items-center">
             <div className="max-w-2xl">
-              <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">
+              <h2 className="text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl">
                 Turn open issues into funded opportunities.
               </h2>
-              <p className="mt-3 text-base text-slate-300">
+              <p className="mt-3 text-base text-slate-600">
                 Give contributors a reason to build. Give maintainers confidence
                 in what gets paid.
               </p>
@@ -211,14 +211,14 @@ export function TrustFaqCtaFooter() {
             <div className="flex flex-wrap items-center gap-3">
               <Link
                 href="/app"
-                className="group inline-flex items-center gap-2 rounded-lg bg-[#2563EB] px-6 py-3.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#3B82F6]"
+                className="group inline-flex items-center gap-2 rounded-lg bg-[#2563EB] px-6 py-3 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#1D4ED8]"
               >
                 <span>Start with MergeMint</span>
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
               </Link>
               <a
                 href="#how-it-works"
-                className="inline-flex items-center gap-2 rounded-lg border border-white/[0.14] bg-[#191F2B] px-5 py-3.5 text-sm font-semibold text-white transition-colors hover:border-white/[0.25]"
+                className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 hover:border-slate-300"
               >
                 Explore the workflow
               </a>
@@ -228,7 +228,7 @@ export function TrustFaqCtaFooter() {
       </section>
 
       {/* SECTION 16: Footer */}
-      <footer className="border-t border-slate-200/80 bg-[#F3F5F8] py-12">
+      <footer className="border-t border-slate-200 bg-[#F8FAFC] py-12">
         <div className="mx-auto grid max-w-7xl grid-cols-1 gap-10 px-4 sm:grid-cols-2 sm:px-6 lg:grid-cols-12 lg:px-8">
           <div className="lg:col-span-5">
             <MergeMintLogo theme="light" />

@@ -46,7 +46,7 @@ export function ReceiptShowcaseSection() {
 
             <Link
               href="/receipt/rcpt-142"
-              className="group inline-flex items-center gap-2 self-start rounded-lg bg-[#0F172A] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#1E293B]"
+              className="group inline-flex items-center gap-2 self-start rounded-lg border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-900 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-colors hover:bg-slate-50 hover:border-slate-300"
             >
               <span>View sample receipt</span>
               <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
@@ -108,7 +108,7 @@ export function ReceiptShowcaseSection() {
                                       transfer occurred)
                                     </p>
                                   </div>
-                                    <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 font-mono text-xs font-medium text-emerald-700">
+                                    <span className="inline-flex items-center gap-1.5 rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-mono text-xs font-medium text-emerald-700">
                                       <ShieldCheck className="h-3.5 w-3.5 text-[#059669]" />
                                       Completed (demo fixture)
                                     </span>

@@ -66,22 +66,22 @@ export default function VerificationCentrePage() {
         <div>
           <div className="flex items-center gap-2">
             {dataMode === "live" ? (
-              <span className="inline-flex items-center rounded-full border border-[#3B82F6]/30 bg-[#3B82F6]/12 px-2.5 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-[#93C5FD]">
+              <span className="inline-flex items-center rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-emerald-700">
                 LIVE VERIFIER
               </span>
             ) : (
-              <DemoBadge label="DEMO VERIFIER" theme="dark" />
+              <DemoBadge label="DEMO VERIFIER" theme="light" />
             )}
-            <span className="font-mono text-xs text-[#9CA3AF]">
+            <span className="font-mono text-xs text-slate-500">
               {dataMode === "live"
                 ? "Deterministic PR, CI & snapshot runs from SQLite"
                 : "Deterministic GitHub + Snapshot evaluation fixtures"}
             </span>
           </div>
-          <h2 className="mt-2 text-2xl font-semibold tracking-tight text-[#F3F4F6]">
+          <h2 className="mt-2 text-2xl font-semibold tracking-tight text-slate-900">
             Verification Centre
           </h2>
-          <p className="mt-1 text-sm text-[#9CA3AF]">
+          <p className="mt-1 text-sm text-slate-500">
             Inspect pull request merge states, required CI runs, acceptance
             snapshot comparisons, and settlement authorization decisions.
           </p>
@@ -90,25 +90,25 @@ export default function VerificationCentrePage() {
           <button
             type="button"
             onClick={() => setSimulatedError((v) => !v)}
-            className="self-start rounded-lg border border-white/[0.1] bg-[#191F2B] px-3 py-2 text-xs font-medium text-[#9CA3AF] hover:border-white/[0.18] hover:text-[#F3F4F6] cursor-pointer transition-colors"
+            className="self-start rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 shadow-2xs hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 cursor-pointer transition-colors"
           >
             {simulatedError ? "Clear preview error" : "Preview error state"}
           </button>
         )}
       </div>
 
-      {/* Summary pills */}
+      {/* Summary cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <button
           type="button"
           onClick={() => setFilter("in_progress")}
-          className="rounded-xl border border-white/[0.08] bg-[#141922] p-4 text-left hover:border-amber-400/35 cursor-pointer transition-colors"
+          className="rounded-xl border border-slate-200 bg-white p-4 text-left shadow-[0_1px_2px_rgba(15,23,42,0.03)] hover:border-amber-300 cursor-pointer transition-colors"
         >
-          <div className="flex items-center justify-between text-xs text-[#9CA3AF]">
+          <div className="flex items-center justify-between text-xs text-slate-500">
             <span>Pending verification jobs</span>
-            <Clock className="h-4 w-4 text-amber-300" />
+            <Clock className="h-4 w-4 text-amber-600" />
           </div>
-          <div className="mt-2 font-mono text-2xl font-semibold tabular-nums text-[#F3F4F6]">
+          <div className="mt-2 font-mono text-2xl font-semibold tabular-nums text-slate-900">
             {counts.pending}
           </div>
         </button>
@@ -116,13 +116,13 @@ export default function VerificationCentrePage() {
         <button
           type="button"
           onClick={() => setFilter("passed")}
-          className="rounded-xl border border-white/[0.08] bg-[#141922] p-4 text-left hover:border-[#10B981]/35 cursor-pointer transition-colors"
+          className="rounded-xl border border-slate-200 bg-white p-4 text-left shadow-[0_1px_2px_rgba(15,23,42,0.03)] hover:border-emerald-300 cursor-pointer transition-colors"
         >
-          <div className="flex items-center justify-between text-xs text-[#9CA3AF]">
+          <div className="flex items-center justify-between text-xs text-slate-500">
             <span>Successful verifications</span>
-            <CheckCircle2 className="h-4 w-4 text-[#10B981]" />
+            <CheckCircle2 className="h-4 w-4 text-emerald-600" />
           </div>
-          <div className="mt-2 font-mono text-2xl font-semibold tabular-nums text-[#34D399]">
+          <div className="mt-2 font-mono text-2xl font-semibold tabular-nums text-emerald-700">
             {counts.passed}
           </div>
         </button>
@@ -130,13 +130,13 @@ export default function VerificationCentrePage() {
         <button
           type="button"
           onClick={() => setFilter("failed")}
-          className="rounded-xl border border-white/[0.08] bg-[#141922] p-4 text-left hover:border-rose-400/35 cursor-pointer transition-colors"
+          className="rounded-xl border border-slate-200 bg-white p-4 text-left shadow-[0_1px_2px_rgba(15,23,42,0.03)] hover:border-rose-300 cursor-pointer transition-colors"
         >
-          <div className="flex items-center justify-between text-xs text-[#9CA3AF]">
+          <div className="flex items-center justify-between text-xs text-slate-500">
             <span>Failed verifications</span>
-            <XCircle className="h-4 w-4 text-rose-400" />
+            <XCircle className="h-4 w-4 text-rose-600" />
           </div>
-          <div className="mt-2 font-mono text-2xl font-semibold tabular-nums text-rose-300">
+          <div className="mt-2 font-mono text-2xl font-semibold tabular-nums text-rose-700">
             {counts.failed}
           </div>
         </button>
@@ -157,10 +157,10 @@ export default function VerificationCentrePage() {
             type="button"
             onClick={() => setFilter(tab.key)}
             className={cn(
-              "rounded-full border px-3.5 py-1.5 text-xs font-medium cursor-pointer transition-colors",
+              "rounded-md border px-3.5 py-1.5 text-xs font-medium cursor-pointer transition-colors",
               filter === tab.key
-                ? "border-[#3B82F6]/35 bg-[#3B82F6]/15 text-[#93C5FD]"
-                : "border-white/[0.08] bg-[#191F2B] text-[#9CA3AF] hover:border-white/[0.15] hover:text-[#F3F4F6]"
+                ? "border-blue-200 bg-blue-50 text-blue-700"
+                : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900"
             )}
           >
             {tab.label}
@@ -218,244 +218,244 @@ export default function VerificationCentrePage() {
         />
       ) : (
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-        {/* Job list */}
-        <div className="xl:col-span-4 space-y-3">
-          {filtered.map((job) => {
-            const b = getBountyById(job.bountyId);
-            const isSelected = active?.id === job.id;
-            return (
-              <button
-                key={job.id}
-                type="button"
-                onClick={() => setSelectedId(job.id)}
-                className={cn(
-                  "w-full rounded-xl border p-4 text-left transition-colors cursor-pointer",
-                  isSelected
-                    ? "border-[#3B82F6]/45 bg-[#191F2B]"
-                    : "border-white/[0.08] bg-[#141922] hover:border-white/[0.16]"
-                )}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-xs text-[#93C5FD]">
-                    {b?.repo ?? job.bountyId}
-                  </span>
-                  <span
-                    className={cn(
-                      "rounded-full px-2 py-0.5 font-mono text-[10px] font-medium",
-                      job.outcome === "passed"
-                        ? "bg-[#10B981]/15 text-[#34D399]"
-                        : job.outcome === "failed"
-                          ? "bg-rose-400/15 text-rose-300"
-                          : "bg-amber-400/15 text-amber-200"
-                    )}
-                  >
-                    {job.outcome.replace("_", " ")}
-                  </span>
-                </div>
-                <div className="mt-1.5 text-sm font-semibold text-[#F3F4F6]">
-                  {job.prTitle}
-                </div>
-                <div className="mt-1 font-mono text-[11px] text-[#9CA3AF]">
-                  {job.mergeCommit
-                    ? `Merge SHA ${job.mergeCommit}`
-                    : "PR open (not merged)"}
-                </div>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Selected verification inspector */}
-        {active && (
-          <div className="xl:col-span-8 space-y-5">
-            <div className="rounded-xl border border-white/[0.08] bg-[#141922] p-6 space-y-5">
-              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-white/[0.07] pb-4">
-                <div>
-                  <div className="flex items-center gap-2 font-mono text-xs text-[#93C5FD]">
-                    {active.mergeState === "merged" ? (
-                      <GitMerge className="h-4 w-4 text-[#10B981]" />
-                    ) : (
-                      <GitPullRequest className="h-4 w-4 text-amber-300" />
-                    )}
-                    <span>{active.prTitle}</span>
-                  </div>
-                  <div className="mt-1.5 flex flex-wrap items-center gap-3 font-mono text-xs text-[#9CA3AF]">
-                    <span>Workflow: {active.requiredWorkflow}</span>
-                    <span>·</span>
-                    <span>
-                      Timestamp:{" "}
-                      {active.timestamp
-                        ? formatDateTime(active.timestamp)
-                        : "In progress"}
+          {/* Job list */}
+          <div className="xl:col-span-4 space-y-3">
+            {filtered.map((job) => {
+              const b = getBountyById(job.bountyId);
+              const isSelected = active?.id === job.id;
+              return (
+                <button
+                  key={job.id}
+                  type="button"
+                  onClick={() => setSelectedId(job.id)}
+                  className={cn(
+                    "w-full rounded-xl border p-4 text-left shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-colors cursor-pointer",
+                    isSelected
+                      ? "border-blue-300 bg-blue-50/50"
+                      : "border-slate-200 bg-white hover:border-slate-300"
+                  )}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-xs font-medium text-blue-700">
+                      {b?.repo ?? job.bountyId}
+                    </span>
+                    <span
+                      className={cn(
+                        "rounded-md border px-2 py-0.5 font-mono text-[10px] font-medium",
+                        job.outcome === "passed"
+                          ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                          : job.outcome === "failed"
+                            ? "border-rose-200 bg-rose-50 text-rose-700"
+                            : "border-amber-200 bg-amber-50 text-amber-800"
+                      )}
+                    >
+                      {job.outcome.replace("_", " ")}
                     </span>
                   </div>
-                </div>
-
-                <div className="text-right">
-                  <div className="text-[11px] text-[#9CA3AF]">
-                    Settlement authorization
+                  <div className="mt-1.5 text-sm font-semibold text-slate-900">
+                    {job.prTitle}
                   </div>
-                  <div
-                    className={cn(
-                      "mt-0.5 font-mono text-xs font-semibold",
-                      active.settlement === "authorized"
-                        ? "text-[#34D399]"
-                        : "text-amber-200"
-                    )}
-                  >
-                    {active.settlement === "authorized"
-                      ? "Authorized (demo fixture)"
-                      : "Not authorized"}
+                  <div className="mt-1 font-mono text-[11px] text-slate-500">
+                    {job.mergeCommit
+                      ? `Merge SHA ${job.mergeCommit}`
+                      : "PR open (not merged)"}
                   </div>
-                </div>
-              </div>
+                </button>
+              );
+            })}
+          </div>
 
-              {/* Failure explanation banner when applicable */}
-              {active.failureSummary && (
-                <div className="flex items-start gap-2.5 rounded-xl border border-rose-400/25 bg-rose-400/10 p-4 text-xs leading-relaxed text-rose-200">
-                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+          {/* Selected verification inspector */}
+          {active && (
+            <div className="xl:col-span-8 space-y-5">
+              <div className="rounded-xl border border-slate-200 bg-white p-6 space-y-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
                   <div>
-                    <div className="font-semibold">Why verification failed</div>
-                    <p className="mt-1">{active.failureSummary}</p>
-                  </div>
-                </div>
-              )}
-
-              {/* 7-step deterministic sequence */}
-              <div>
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-[#9CA3AF]">
-                  7-step verification sequence
-                </h3>
-                <div className="mt-3 space-y-2">
-                  {active.steps.map((step, i) => (
-                    <div
-                      key={step.id}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/[0.07] bg-[#0F131A] px-3.5 py-2.5 text-xs"
-                    >
-                      <div className="flex items-center gap-2.5">
-                        {step.status === "passed" ? (
-                          <CheckCircle2 className="h-4 w-4 text-[#10B981]" />
-                        ) : step.status === "failed" ? (
-                          <XCircle className="h-4 w-4 text-rose-400" />
-                        ) : step.status === "pending" ? (
-                          <Clock className="h-4 w-4 text-amber-300" />
-                        ) : (
-                          <span className="h-3.5 w-3.5 rounded-full border border-[#6B7280]" />
-                        )}
-                        <span className="font-medium text-[#F3F4F6]">
-                          {i + 1}. {step.label}
-                        </span>
-                      </div>
-                      <span className="font-mono text-[11px] text-[#9CA3AF]">
-                        {step.detail}
+                    <div className="flex items-center gap-2 font-mono text-xs font-medium text-blue-700">
+                      {active.mergeState === "merged" ? (
+                        <GitMerge className="h-4 w-4 text-emerald-600" />
+                      ) : (
+                        <GitPullRequest className="h-4 w-4 text-amber-600" />
+                      )}
+                      <span>{active.prTitle}</span>
+                    </div>
+                    <div className="mt-1.5 flex flex-wrap items-center gap-3 font-mono text-xs text-slate-500">
+                      <span>Workflow: {active.requiredWorkflow}</span>
+                      <span>·</span>
+                      <span>
+                        Timestamp:{" "}
+                        {active.timestamp
+                          ? formatDateTime(active.timestamp)
+                          : "In progress"}
                       </span>
                     </div>
-                  ))}
-                </div>
-              </div>
+                  </div>
 
-              {/* Individual CI checks */}
-              <div>
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-[#9CA3AF]">
-                  Required CI results
-                </h3>
-                <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                  {active.checks.map((c) => (
+                  <div className="text-right">
+                    <div className="text-[11px] text-slate-500">
+                      Settlement authorization
+                    </div>
                     <div
-                      key={c.name}
-                      className="rounded-lg border border-white/[0.07] bg-[#0F131A] p-3.5 text-xs"
+                      className={cn(
+                        "mt-0.5 font-mono text-xs font-semibold",
+                        active.settlement === "authorized"
+                          ? "text-emerald-700"
+                          : "text-amber-700"
+                      )}
                     >
-                      <div className="flex items-center justify-between">
-                        <span className="font-mono font-semibold text-[#F3F4F6]">
-                          {c.name}
-                        </span>
-                        <span
-                          className={cn(
-                            "font-mono text-[11px]",
-                            c.status === "passed"
-                              ? "text-[#34D399]"
-                              : c.status === "failed"
-                                ? "text-rose-300"
-                                : "text-amber-200"
+                      {active.settlement === "authorized"
+                        ? "Authorized (demo fixture)"
+                        : "Not authorized"}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Failure explanation banner when applicable */}
+                {active.failureSummary && (
+                  <div className="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs leading-relaxed text-rose-800">
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+                    <div>
+                      <div className="font-semibold">Why verification failed</div>
+                      <p className="mt-1">{active.failureSummary}</p>
+                    </div>
+                  </div>
+                )}
+
+                {/* 7-step deterministic sequence */}
+                <div>
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                    7-step verification sequence
+                  </h3>
+                  <div className="mt-3 space-y-2">
+                    {active.steps.map((step, i) => (
+                      <div
+                        key={step.id}
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs"
+                      >
+                        <div className="flex items-center gap-2.5">
+                          {step.status === "passed" ? (
+                            <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                          ) : step.status === "failed" ? (
+                            <XCircle className="h-4 w-4 text-rose-600" />
+                          ) : step.status === "pending" ? (
+                            <Clock className="h-4 w-4 text-amber-600" />
+                          ) : (
+                            <span className="h-3.5 w-3.5 rounded-full border border-slate-300" />
                           )}
-                        >
-                          {c.status}
+                          <span className="font-medium text-slate-900">
+                            {i + 1}. {step.label}
+                          </span>
+                        </div>
+                        <span className="font-mono text-[11px] text-slate-500">
+                          {step.detail}
                         </span>
                       </div>
-                      <p className="mt-1 text-[#9CA3AF]">{c.detail}</p>
-                    </div>
-                  ))}
+                    ))}
+                  </div>
                 </div>
-              </div>
 
-              {/* Snapshot comparison */}
-              <div className="rounded-lg border border-white/[0.07] bg-[#0F131A] p-4">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="flex items-center gap-2 text-xs font-semibold text-[#F3F4F6]">
-                    <FileCheck2 className="h-4 w-4 text-[#60A5FA]" />
-                    Acceptance snapshot comparison
-                  </span>
-                  <span className="font-mono text-xs text-[#93C5FD]">
-                    {active.snapshot.status}
-                  </span>
+                {/* Individual CI checks */}
+                <div>
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                    Required CI results
+                  </h3>
+                  <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                    {active.checks.map((c) => (
+                      <div
+                        key={c.name}
+                        className="rounded-lg border border-slate-200 bg-slate-50/70 p-3.5 text-xs"
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="font-mono font-semibold text-slate-900">
+                            {c.name}
+                          </span>
+                          <span
+                            className={cn(
+                              "font-mono text-[11px] font-medium",
+                              c.status === "passed"
+                                ? "text-emerald-700"
+                                : c.status === "failed"
+                                  ? "text-rose-700"
+                                  : "text-amber-700"
+                            )}
+                          >
+                            {c.status}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-slate-600">{c.detail}</p>
+                      </div>
+                    ))}
+                  </div>
                 </div>
-                <p className="mt-1 text-xs text-[#9CA3AF]">
-                  {active.snapshot.summary}
-                </p>
 
-                <div className="mt-3 space-y-2">
-                  {active.snapshot.paths.map((p) => (
-                    <div
-                      key={p.path}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/[0.06] bg-[#141922] px-3 py-2 font-mono text-[11px]"
-                    >
-                      <span className="text-[#F3F4F6]">{p.path}</span>
-                      <div className="flex items-center gap-3 text-[#9CA3AF]">
-                        <span>exp: {p.expected}</span>
-                        <span>got: {p.actual ?? "pending"}</span>
-                        <span
-                          className={
-                            p.matched === true
-                              ? "text-[#34D399]"
+                {/* Snapshot comparison */}
+                <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="flex items-center gap-2 text-xs font-semibold text-slate-900">
+                      <FileCheck2 className="h-4 w-4 text-[#2563EB]" />
+                      Acceptance snapshot comparison
+                    </span>
+                    <span className="font-mono text-xs font-medium text-blue-700">
+                      {active.snapshot.status}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-xs text-slate-600">
+                    {active.snapshot.summary}
+                  </p>
+
+                  <div className="mt-3 space-y-2">
+                    {active.snapshot.paths.map((p) => (
+                      <div
+                        key={p.path}
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 font-mono text-[11px]"
+                      >
+                        <span className="text-slate-900">{p.path}</span>
+                        <div className="flex items-center gap-3 text-slate-500">
+                          <span>exp: {p.expected}</span>
+                          <span>got: {p.actual ?? "pending"}</span>
+                          <span
+                            className={
+                              p.matched === true
+                                ? "font-semibold text-emerald-700"
+                                : p.matched === false
+                                  ? "font-semibold text-rose-700"
+                                  : "font-semibold text-amber-700"
+                            }
+                          >
+                            {p.matched === true
+                              ? "MATCH"
                               : p.matched === false
-                                ? "text-rose-300"
-                                : "text-amber-200"
-                          }
-                        >
-                          {p.matched === true
-                            ? "MATCH"
-                            : p.matched === false
-                              ? "MISMATCH"
-                              : "PENDING"}
-                        </span>
+                                ? "MISMATCH"
+                                : "PENDING"}
+                          </span>
+                        </div>
                       </div>
-                    </div>
-                  ))}
+                    ))}
+                  </div>
                 </div>
-              </div>
 
-              {linkedBounty && (
-                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.07] pt-4">
-                  <Link
-                    href={`/app/bounties/${linkedBounty.id}`}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#60A5FA] hover:underline"
-                  >
-                    <ShieldCheck className="h-3.5 w-3.5" />
-                    <span>View linked bounty ({linkedBounty.id}) →</span>
-                  </Link>
-                  {linkedBounty.receiptId && (
+                {linkedBounty && (
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
                     <Link
-                      href={`/receipt/${linkedBounty.receiptId}`}
-                      className="text-xs font-medium text-[#34D399] hover:underline"
+                      href={`/app/bounties/${linkedBounty.id}`}
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2563EB] hover:underline"
                     >
-                      Open public receipt ({linkedBounty.receiptId}) →
+                      <ShieldCheck className="h-3.5 w-3.5" />
+                      <span>View linked bounty ({linkedBounty.id}) →</span>
                     </Link>
-                  )}
-                </div>
-              )}
+                    {linkedBounty.receiptId && (
+                      <Link
+                        href={`/receipt/${linkedBounty.receiptId}`}
+                        className="text-xs font-medium text-emerald-700 hover:underline"
+                      >
+                        Open public receipt ({linkedBounty.receiptId}) →
+                      </Link>
+                    )}
+                  </div>
+                )}
+              </div>
             </div>
-          </div>
-        )}
+          )}
         </div>
       )}
     </div>

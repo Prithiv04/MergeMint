@@ -157,7 +157,7 @@ export function InteractiveDemoSection() {
           <button
             type="button"
             onClick={handleReplay}
-            className="inline-flex items-center gap-2 self-start rounded-lg bg-[#0F172A] px-5 py-3 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#1E293B] cursor-pointer"
+            className="inline-flex items-center gap-2 self-start rounded-lg bg-[#2563EB] px-5 py-3 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#1D4ED8] cursor-pointer"
           >
             {playing ? (
               <RotateCcw className="h-4 w-4" />

@@ -115,9 +115,9 @@ function AuthQueryBanner({
 
   if (bannerError) {
     return (
-      <div className="mb-5 flex items-start justify-between gap-3 rounded-lg border border-rose-500/25 bg-rose-500/[0.08] px-4 py-3 text-xs text-rose-200">
+      <div className="mb-5 flex items-start justify-between gap-3 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800">
         <div className="flex items-start gap-2.5">
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
           <div>
             <span className="font-semibold">GitHub connection notice: </span>
             <span>{bannerError}</span>
@@ -129,7 +129,7 @@ function AuthQueryBanner({
             onClearActionError();
             if (authErrorCode) dismissParams();
           }}
-          className="rounded-md p-1 text-rose-200/80 hover:bg-rose-500/15 hover:text-rose-100 cursor-pointer"
+          className="rounded-md p-1 text-rose-700/70 hover:bg-rose-100 hover:text-rose-900 cursor-pointer"
           aria-label="Dismiss notification"
         >
           <X className="h-3.5 w-3.5" />
@@ -140,19 +140,19 @@ function AuthQueryBanner({
 
   if (githubParam === "connected" && githubConnected) {
     return (
-      <div className="mb-5 flex items-center justify-between gap-3 rounded-lg border border-[#10B981]/30 bg-[#10B981]/[0.08] px-4 py-3 text-xs text-[#D1FAE5]">
+      <div className="mb-5 flex items-center justify-between gap-3 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-900">
         <div className="flex items-center gap-2.5">
-          <CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981]" />
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
           <span>
             <span className="font-semibold">GitHub Connected</span>
             {username ? ` as @${username}` : ""} with{" "}
-            <code className="font-mono text-[#6EE7B7]">repo</code> scope.
+            <code className="font-mono font-medium text-emerald-700">repo</code> scope.
           </span>
         </div>
         <button
           type="button"
           onClick={dismissParams}
-          className="rounded-md p-1 text-[#A7F3D0]/80 hover:bg-[#10B981]/15 hover:text-white cursor-pointer"
+          className="rounded-md p-1 text-emerald-700/70 hover:bg-emerald-100 hover:text-emerald-900 cursor-pointer"
           aria-label="Dismiss connected notice"
         >
           <X className="h-3.5 w-3.5" />
@@ -174,9 +174,9 @@ function getFiberStatusSummary(
       kind: "connected" as const,
       shortLabel: "Fiber: Testnet",
       sidebarLabel: "Connected",
-      badgeClass: "border-[#10B981]/30 bg-[#10B981]/12 text-[#34D399]",
-      dotClass: "bg-[#10B981]",
-      textClass: "text-[#34D399]",
+      badgeClass: "border-emerald-200 bg-emerald-50 text-emerald-700",
+      dotClass: "bg-emerald-600",
+      textClass: "text-emerald-700",
     };
   }
   if (fiber?.state === "disconnected") {
@@ -189,135 +189,135 @@ function getFiberStatusSummary(
         kind: "error" as const,
         shortLabel: "Fiber: RPC Error",
         sidebarLabel: "Error",
-        badgeClass: "border-rose-500/25 bg-rose-500/10 text-rose-300",
-        dotClass: "bg-rose-400",
-        textClass: "text-rose-300",
+        badgeClass: "border-rose-200 bg-rose-50 text-rose-700",
+        dotClass: "bg-rose-500",
+        textClass: "text-rose-700",
       };
     }
     return {
       kind: "offline" as const,
       shortLabel: dataMode === "live" ? "Fiber: Offline" : "Fiber: Offline (Demo)",
       sidebarLabel: "Offline",
-      badgeClass: "border-amber-400/25 bg-amber-400/10 text-amber-200",
-      dotClass: "bg-amber-400",
-      textClass: "text-amber-300",
+      badgeClass: "border-amber-200 bg-amber-50 text-amber-800",
+      dotClass: "bg-amber-500",
+      textClass: "text-amber-700",
     };
   }
   return {
     kind: "not_configured" as const,
     shortLabel: dataMode === "live" ? "Fiber: Not configured" : "Fiber: Demo mode",
     sidebarLabel: "Not configured",
-    badgeClass: "border-white/[0.1] bg-white/[0.04] text-[#9CA3AF]",
-    dotClass: "bg-[#8B949E]",
-    textClass: "text-[#9CA3AF]",
+    badgeClass: "border-slate-200 bg-slate-100 text-slate-600",
+    dotClass: "bg-slate-400",
+    textClass: "text-slate-600",
   };
 }
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+            export function AppShell({children}: {children: React.ReactNode }) {
   const pathname = usePathname();
-  const router = useRouter();
-  const prefersReduced = useReducedMotion();
-  const {
-    dataMode,
-    setDataMode,
-    integrations,
-    authUser,
-    githubConnected,
-    oauthConfigured,
-    disconnectGitHub,
-    workspaces,
-    activeWorkspace,
-    setActiveWorkspaceId,
-    bounties,
-    verifications,
-    activity,
-    settings,
-    resetDemoData,
+            const router = useRouter();
+            const prefersReduced = useReducedMotion();
+            const {
+              dataMode,
+              setDataMode,
+              integrations,
+              authUser,
+              githubConnected,
+              oauthConfigured,
+              disconnectGitHub,
+              workspaces,
+              activeWorkspace,
+              setActiveWorkspaceId,
+              bounties,
+              verifications,
+              activity,
+              settings,
+              resetDemoData,
   } = useDemoStore();
-  const [disconnectingGitHub, setDisconnectingGitHub] = useState(false);
-  const [authActionError, setAuthActionError] = useState<string | null>(null);
+            const [disconnectingGitHub, setDisconnectingGitHub] = useState(false);
+            const [authActionError, setAuthActionError] = useState<string | null>(null);
 
-  const [collapsed, setCollapsed] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const [notifOpen, setNotifOpen] = useState(false);
-  const [userOpen, setUserOpen] = useState(false);
-  const [searchValue, setSearchValue] = useState("");
-  const menusRef = useRef<HTMLDivElement | null>(null);
+            const [collapsed, setCollapsed] = useState(false);
+            const [mobileOpen, setMobileOpen] = useState(false);
+            const [notifOpen, setNotifOpen] = useState(false);
+            const [userOpen, setUserOpen] = useState(false);
+            const [searchValue, setSearchValue] = useState("");
+            const menusRef = useRef<HTMLDivElement | null>(null);
 
   const meta = useMemo(() => getPageMeta(pathname), [pathname]);
-  const fiberSummary = useMemo(
+            const fiberSummary = useMemo(
     () => getFiberStatusSummary(integrations, dataMode),
-    [integrations, dataMode]
-  );
+            [integrations, dataMode]
+            );
 
   useEffect(() => {
     const onPointerDown = (e: MouseEvent) => {
       if (menusRef.current && !menusRef.current.contains(e.target as Node)) {
-        setNotifOpen(false);
-        setUserOpen(false);
+              setNotifOpen(false);
+            setUserOpen(false);
       }
     };
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        setNotifOpen(false);
-        setUserOpen(false);
-        setMobileOpen(false);
+              setNotifOpen(false);
+            setUserOpen(false);
+            setMobileOpen(false);
       }
     };
-    document.addEventListener("mousedown", onPointerDown);
-    document.addEventListener("keydown", onKeyDown);
+            document.addEventListener("mousedown", onPointerDown);
+            document.addEventListener("keydown", onKeyDown);
     return () => {
-      document.removeEventListener("mousedown", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
+              document.removeEventListener("mousedown", onPointerDown);
+            document.removeEventListener("keydown", onKeyDown);
     };
   }, []);
 
-  const navCounts = useMemo(
+            const navCounts = useMemo(
     () => ({
-      "/app/bounties": bounties.length,
+              "/app/bounties": bounties.length,
       "/app/verification": verifications.filter((v) => v.outcome === "in_progress")
-        .length,
+            .length,
     }),
-    [bounties.length, verifications]
-  );
+            [bounties.length, verifications]
+            );
 
   const handleSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const q = searchValue.trim();
-    router.push(q ? `/app/bounties?q=${encodeURIComponent(q)}` : "/app/bounties");
+              e.preventDefault();
+            const q = searchValue.trim();
+            router.push(q ? `/app/bounties?q=${encodeURIComponent(q)}` : "/app/bounties");
   };
 
   const handleDisconnectGitHub = async () => {
-    setDisconnectingGitHub(true);
-    setAuthActionError(null);
-    const result = await disconnectGitHub();
-    if (!result.ok) {
-      setAuthActionError(result.error ?? "Unable to disconnect GitHub.");
+              setDisconnectingGitHub(true);
+            setAuthActionError(null);
+            const result = await disconnectGitHub();
+            if (!result.ok) {
+              setAuthActionError(result.error ?? "Unable to disconnect GitHub.");
     }
-    setUserOpen(false);
-    setDisconnectingGitHub(false);
+            setUserOpen(false);
+            setDisconnectingGitHub(false);
   };
 
   const renderSidebarBody = (isMobile = false) => {
     const isCollapsed = !isMobile && collapsed;
     return (
-      <div className="flex h-full flex-col justify-between bg-[#0F131A] text-[#F3F4F6]">
+      <div className="flex h-full flex-col justify-between bg-[#F8FAFC] text-slate-900">
         <div>
           {/* Brand + collapse toggle */}
-          <div className="flex h-16 items-center justify-between border-b border-white/[0.08] px-4">
+          <div className="flex h-16 items-center justify-between border-b border-slate-200 px-4">
             <Link
               href="/"
               onClick={() => setMobileOpen(false)}
               className="flex items-center focus:outline-none"
               title="Back to landing page"
             >
-              <MergeMintLogo theme="dark" compact={isCollapsed} />
+              <MergeMintLogo theme="light" compact={isCollapsed} />
             </Link>
             {isMobile ? (
               <button
                 type="button"
                 onClick={() => setMobileOpen(false)}
-                className="rounded-lg p-1.5 text-[#8B949E] hover:bg-white/[0.06] hover:text-[#F3F4F6] cursor-pointer"
+                className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-200/70 hover:text-slate-900 cursor-pointer"
                 aria-label="Close sidebar"
               >
                 <X className="h-4 w-4" />
@@ -326,7 +326,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <button
                 type="button"
                 onClick={() => setCollapsed((v) => !v)}
-                className="rounded-lg p-1.5 text-[#8B949E] hover:bg-white/[0.06] hover:text-[#F3F4F6] cursor-pointer"
+                className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-200/70 hover:text-slate-900 cursor-pointer"
                 aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
               >
                 {isCollapsed ? (
@@ -340,15 +340,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
           {/* Workspace selector */}
           {!isCollapsed && (
-            <div className="border-b border-white/[0.08] p-3">
-              <label className="block font-mono text-[10px] uppercase tracking-wider text-[#8B949E]">
+            <div className="border-b border-slate-200 p-3">
+              <label className="block font-mono text-[10px] font-medium uppercase tracking-wider text-slate-500">
                 Workspace
               </label>
               <div className="relative mt-1.5">
                 <select
                   value={activeWorkspace.id}
                   onChange={(e) => setActiveWorkspaceId(e.target.value)}
-                  className="w-full appearance-none rounded-lg border border-white/[0.09] bg-[#141922] py-2 pr-8 pl-3 text-xs font-medium text-[#F3F4F6] focus:border-[#3B82F6] focus:outline-none cursor-pointer"
+                  className="w-full appearance-none rounded-lg border border-slate-200 bg-white py-2 pr-8 pl-3 text-xs font-medium text-slate-900 shadow-2xs focus:border-[#2563EB] focus:outline-none cursor-pointer"
                   aria-label="Select workspace"
                 >
                   {workspaces.map((ws) => (
@@ -357,7 +357,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     </option>
                   ))}
                 </select>
-                <ChevronDown className="pointer-events-none absolute top-2.5 right-2.5 h-3.5 w-3.5 text-[#8B949E]" />
+                <ChevronDown className="pointer-events-none absolute top-2.5 right-2.5 h-3.5 w-3.5 text-slate-400" />
               </div>
             </div>
           )}
@@ -383,15 +383,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   className={cn(
                     "group relative flex items-center justify-between gap-2.5 rounded-lg px-3 py-2 text-[13px] font-medium transition-colors",
                     active
-                      ? "border border-[#3B82F6]/25 bg-[#3B82F6]/12 text-[#93C5FD]"
-                      : "border border-transparent text-[#8B949E] hover:bg-white/[0.04] hover:text-[#F3F4F6]",
+                      ? "border border-blue-200/80 bg-blue-50/90 text-[#1D4ED8] shadow-2xs"
+                      : "border border-transparent text-slate-600 hover:bg-slate-200/60 hover:text-slate-900",
                     isCollapsed && "justify-center px-2"
                   )}
                 >
                   {active && !isCollapsed && !prefersReduced && (
                     <motion.span
                       layoutId="mm-sidebar-active-bar"
-                      className="absolute top-2 bottom-2 left-0.5 w-0.5 rounded-full bg-[#3B82F6]"
+                      className="absolute top-2 bottom-2 left-0.5 w-0.5 rounded-full bg-[#2563EB]"
                       transition={{ type: "spring", stiffness: 360, damping: 30 }}
                     />
                   )}
@@ -400,8 +400,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       className={cn(
                         "h-4 w-4 shrink-0",
                         active
-                          ? "text-[#60A5FA]"
-                          : "text-[#8B949E] group-hover:text-[#F3F4F6]"
+                          ? "text-[#2563EB]"
+                          : "text-slate-400 group-hover:text-slate-700"
                       )}
                     />
                     {!isCollapsed && (
@@ -413,8 +413,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       className={cn(
                         "rounded-md px-1.5 py-0.5 font-mono text-[10px] font-medium tabular-nums",
                         active
-                          ? "bg-[#3B82F6]/20 text-[#93C5FD]"
-                          : "bg-white/[0.05] text-[#8B949E]"
+                          ? "bg-blue-100 text-[#1D4ED8]"
+                          : "bg-slate-200/70 text-slate-600"
                       )}
                     >
                       {badgeCount}
@@ -427,14 +427,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
 
         {/* Bottom status & profile */}
-        <div className="border-t border-white/[0.08] p-3 space-y-2.5">
+        <div className="border-t border-slate-200 p-3 space-y-2.5">
           {!isCollapsed ? (
-            <div className="rounded-lg border border-white/[0.07] bg-[#141922] p-3 space-y-2 text-xs">
+            <div className="rounded-lg border border-slate-200 bg-white p-3 space-y-2 text-xs shadow-2xs">
               <div className="flex items-center justify-between">
-                <span className="text-[#8B949E]">Fiber network</span>
+                <span className="text-slate-500">Fiber network</span>
                 <span
                   className={cn(
-                    "inline-flex items-center gap-1 font-mono text-[11px]",
+                    "inline-flex items-center gap-1 font-mono text-[11px] font-medium",
                     fiberSummary.textClass
                   )}
                 >
@@ -447,11 +447,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-[#8B949E]">GitHub OAuth</span>
+                <span className="text-slate-500">GitHub OAuth</span>
                 <span
                   className={cn(
                     "font-mono text-[11px]",
-                    githubConnected ? "text-[#34D399]" : "text-[#8B949E]"
+                    githubConnected ? "font-medium text-emerald-700" : "text-slate-500"
                   )}
                 >
                   {githubConnected && authUser
@@ -475,19 +475,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
           <div
             className={cn(
-              "flex items-center gap-2.5 rounded-lg border border-white/[0.07] bg-[#141922] p-2.5",
+              "flex items-center gap-2.5 rounded-lg border border-slate-200 bg-white p-2.5 shadow-2xs",
               isCollapsed && "justify-center"
             )}
           >
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-white/[0.08] bg-[#191F2B] font-mono text-xs font-semibold text-[#93C5FD]">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-slate-200 bg-slate-100 font-mono text-xs font-semibold text-slate-700">
               {authUser ? authUser.handle.slice(0, 2).toUpperCase() : "EV"}
             </div>
             {!isCollapsed && (
               <div className="min-w-0 flex-1">
-                <div className="truncate text-xs font-medium text-[#F3F4F6]">
+                <div className="truncate text-xs font-medium text-slate-900">
                   {authUser ? authUser.name : settings.displayName}
                 </div>
-                <div className="truncate font-mono text-[10px] text-[#8B949E]">
+                <div className="truncate font-mono text-[10px] text-slate-500">
                   {githubConnected && authUser
                     ? `@${authUser.handle} · GitHub`
                     : "@evance · Demo profile"}
@@ -501,11 +501,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <div className="flex min-h-screen bg-[#0A0D12] text-[#F3F4F6] selection:bg-[#3B82F6]/30 selection:text-white">
+    <div className="flex min-h-screen bg-[#F8FAFC] text-slate-900 selection:bg-blue-100 selection:text-slate-900">
       {/* Desktop Sidebar */}
       <aside
         className={cn(
-          "hidden shrink-0 border-r border-white/[0.08] lg:block transition-all duration-200",
+          "hidden shrink-0 border-r border-slate-200 lg:block transition-all duration-200",
           collapsed ? "w-[74px]" : "w-64"
         )}
       >
@@ -521,14 +521,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setMobileOpen(false)}
-              className="fixed inset-0 bg-black/70 backdrop-blur-xs"
+              className="fixed inset-0 bg-slate-900/35 backdrop-blur-xs"
             />
             <motion.aside
               initial={{ x: -270 }}
               animate={{ x: 0 }}
               exit={{ x: -270 }}
               transition={{ duration: 0.2 }}
-              className="relative z-10 w-72 max-w-[85vw] border-r border-white/[0.08]"
+              className="relative z-10 w-72 max-w-[85vw] border-r border-slate-200 shadow-xl"
             >
               {renderSidebarBody(true)}
             </motion.aside>
@@ -539,40 +539,40 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Main Column */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Topbar */}
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-white/[0.08] bg-[#0A0D12]/90 px-4 backdrop-blur-md sm:px-6">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-slate-200 bg-white/95 px-4 backdrop-blur-md sm:px-6">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/[0.09] bg-[#141922] text-[#F3F4F6] lg:hidden cursor-pointer"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 lg:hidden cursor-pointer"
               aria-label="Open menu"
             >
               <Menu className="h-4 w-4" />
             </button>
             <div className="min-w-0">
-              <div className="hidden items-center gap-1.5 font-mono text-[11px] text-[#8B949E] sm:flex">
+              <div className="hidden items-center gap-1.5 font-mono text-[11px] text-slate-400 sm:flex">
                 <span>MergeMint</span>
                 <span>/</span>
                 <span>{meta.crumb}</span>
               </div>
               <div className="flex items-center gap-2">
-                <h1 className="truncate text-base font-semibold tracking-tight text-[#F3F4F6] sm:text-lg">
+                <h1 className="truncate text-base font-semibold tracking-tight text-slate-900 sm:text-lg">
                   {meta.title}
                 </h1>
                 {dataMode === "live" ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-md border border-[#10B981]/30 bg-[#10B981]/10 px-2 py-0.5 font-mono text-[10px] font-medium tracking-wider text-[#34D399]">
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
+                  <span className="inline-flex items-center gap-1.5 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-mono text-[10px] font-medium tracking-wider text-emerald-700">
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
                     LIVE · SQLITE
                   </span>
                 ) : (
-                  <DemoBadge label="DEMO MODE" theme="dark" />
+                  <DemoBadge label="DEMO MODE" theme="light" />
                 )}
                 <button
                   type="button"
                   onClick={() =>
                     setDataMode(dataMode === "live" ? "demo" : "live")
                   }
-                  className="hidden rounded-md border border-white/[0.1] bg-[#141922] px-2 py-0.5 font-mono text-[10px] text-[#9CA3AF] transition-colors hover:border-[#3B82F6]/40 hover:text-[#93C5FD] sm:inline-flex cursor-pointer"
+                  className="hidden rounded-md border border-slate-200 bg-white px-2 py-0.5 font-mono text-[10px] text-slate-600 transition-colors hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 sm:inline-flex cursor-pointer"
                   title="Switch between real SQLite records and demo fixtures"
                 >
                   {dataMode === "live" ? "View Demo" : "View Live"}
@@ -584,20 +584,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div ref={menusRef} className="flex items-center gap-2">
             {/* Search */}
             <form onSubmit={handleSearchSubmit} className="relative hidden md:block">
-              <Search className="pointer-events-none absolute top-2.5 left-3 h-3.5 w-3.5 text-[#8B949E]" />
+              <Search className="pointer-events-none absolute top-2.5 left-3 h-3.5 w-3.5 text-slate-400" />
               <input
                 type="search"
                 value={searchValue}
                 onChange={(e) => setSearchValue(e.target.value)}
                 placeholder="Search bounties or issues..."
-                className="h-9 w-52 rounded-lg border border-white/[0.09] bg-[#141922] pr-3 pl-8 text-xs text-[#F3F4F6] placeholder-[#8B949E] transition-colors focus:border-[#3B82F6] focus:outline-none lg:w-60"
+                className="h-9 w-52 rounded-lg border border-slate-200 bg-slate-50 pr-3 pl-8 text-xs text-slate-900 placeholder-slate-400 transition-colors focus:border-[#2563EB] focus:bg-white focus:outline-none lg:w-60"
               />
             </form>
 
             {/* Quick create */}
             <Link
               href="/app/bounties/new"
-              className="hidden items-center gap-1.5 rounded-lg bg-[#2563EB] px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-[#3B82F6] sm:inline-flex"
+              className="hidden items-center gap-1.5 rounded-lg bg-[#2563EB] px-3 py-2 text-xs font-medium text-white shadow-2xs transition-colors hover:bg-[#1D4ED8] sm:inline-flex"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>New bounty</span>
@@ -605,20 +605,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
             {/* GitHub OAuth Connect / Connected + Disconnect */}
             {githubConnected && authUser ? (
-              <div className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.1] bg-[#141922] px-2.5 py-1.5 text-xs">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
-                <GitBranch className="h-3.5 w-3.5 text-[#34D399]" />
-                <span className="font-medium text-[#E5E7EB]">
+              <div className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs shadow-2xs">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
+                <GitBranch className="h-3.5 w-3.5 text-emerald-600" />
+                <span className="font-medium text-slate-800">
                   GitHub Connected
                 </span>
-                <span className="hidden font-mono text-[11px] text-[#93C5FD] md:inline">
+                <span className="hidden font-mono text-[11px] text-blue-700 md:inline">
                   @{authUser.handle}
                 </span>
                 <button
                   type="button"
                   disabled={disconnectingGitHub}
                   onClick={() => void handleDisconnectGitHub()}
-                  className="ml-1 hidden rounded-md border border-white/[0.1] bg-[#191F2B] px-2 py-0.5 text-[11px] font-medium text-[#9CA3AF] transition-colors hover:border-rose-400/35 hover:text-rose-200 disabled:opacity-50 sm:inline-flex items-center gap-1 cursor-pointer"
+                  className="ml-1 hidden rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-600 transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 disabled:opacity-50 sm:inline-flex items-center gap-1 cursor-pointer"
                 >
                   {disconnectingGitHub && (
                     <Loader2 className="h-3 w-3 animate-spin" />
@@ -634,23 +634,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     ? "Authorize MergeMint with GitHub (repo scope)"
                     : "GitHub OAuth credentials are not configured yet"
                 }
-                className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.12] bg-[#141922] px-3 py-1.5 text-xs font-medium text-[#F3F4F6] transition-colors hover:border-[#3B82F6]/50 hover:text-[#93C5FD]"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 shadow-2xs transition-colors hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900"
               >
-                <GitBranch className="h-3.5 w-3.5 text-[#60A5FA]" />
+                <GitBranch className="h-3.5 w-3.5 text-[#2563EB]" />
                 <span>
                   {authUser ? "Reconnect GitHub" : "Connect GitHub"}
                 </span>
               </a>
             )}
 
-            {/* Network pill */}
+            {/* Network badge */}
             <span
               title={
                 integrations?.fiber.detail ??
                 "Fiber RPC status from backend /api/integrations/status"
               }
               className={cn(
-                "hidden items-center gap-1.5 rounded-lg border px-2.5 py-1.5 font-mono text-[11px] xl:inline-flex",
+                "hidden items-center gap-1.5 rounded-md border px-2.5 py-1.5 font-mono text-[11px] font-medium xl:inline-flex",
                 fiberSummary.badgeClass
               )}
             >
@@ -666,32 +666,32 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   setNotifOpen((v) => !v);
                   setUserOpen(false);
                 }}
-                className="relative flex h-9 w-9 items-center justify-center rounded-lg border border-white/[0.09] bg-[#141922] text-[#8B949E] transition-colors hover:border-white/[0.18] hover:text-[#F3F4F6] cursor-pointer"
+                className="relative flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition-colors hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 cursor-pointer"
                 aria-label="Notifications"
               >
                 <Bell className="h-4 w-4" />
                 {activity.length > 0 && (
-                  <span className="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-[#3B82F6]" />
+                  <span className="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-[#2563EB]" />
                 )}
               </button>
 
               {notifOpen && (
-                <div className="absolute right-0 mt-2 w-80 rounded-xl border border-white/[0.1] bg-[#141922] p-3 shadow-2xl z-40">
-                  <div className="flex items-center justify-between border-b border-white/[0.08] pb-2">
-                    <span className="text-xs font-semibold text-[#F3F4F6]">
+                <div className="absolute right-0 mt-2 w-80 rounded-xl border border-slate-200 bg-white p-3 shadow-lg z-40">
+                  <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                    <span className="text-xs font-semibold text-slate-900">
                       {dataMode === "live" ? "Live activity feed" : "Sample activity feed"}
                     </span>
                     {dataMode === "live" ? (
-                      <span className="font-mono text-[10px] uppercase tracking-wider text-[#34D399]">
+                      <span className="font-mono text-[10px] font-medium uppercase tracking-wider text-emerald-700">
                         LIVE
                       </span>
                     ) : (
-                      <DemoBadge label="DEMO" theme="dark" />
+                      <DemoBadge label="DEMO" theme="light" />
                     )}
                   </div>
                   <div className="mt-2 max-h-64 space-y-2 overflow-y-auto">
                     {activity.length === 0 ? (
-                      <p className="rounded-lg bg-[#0F131A] p-3 text-center text-xs text-[#8B949E]">
+                      <p className="rounded-lg bg-slate-50 p-3 text-center text-xs text-slate-500">
                         No notifications in this workspace.
                       </p>
                     ) : (
@@ -704,12 +704,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                               : "/app/history"
                           }
                           onClick={() => setNotifOpen(false)}
-                          className="block rounded-lg border border-transparent bg-[#0F131A] p-2.5 text-xs transition-colors hover:border-[#3B82F6]/35"
+                          className="block rounded-lg border border-slate-100 bg-slate-50/70 p-2.5 text-xs transition-colors hover:border-blue-200 hover:bg-blue-50/40"
                         >
-                          <div className="font-medium text-[#F3F4F6]">
+                          <div className="font-medium text-slate-900">
                             {ev.title}
                           </div>
-                          <div className="mt-0.5 text-[11px] text-[#8B949E]">
+                          <div className="mt-0.5 text-[11px] text-slate-500">
                             {ev.statusLabel}
                           </div>
                         </Link>
@@ -719,7 +719,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <Link
                     href="/app/history"
                     onClick={() => setNotifOpen(false)}
-                    className="mt-2 block text-center text-xs font-medium text-[#60A5FA] hover:underline"
+                    className="mt-2 block text-center text-xs font-medium text-[#2563EB] hover:underline"
                   >
                     View full activity →
                   </Link>
@@ -735,27 +735,27 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   setUserOpen((v) => !v);
                   setNotifOpen(false);
                 }}
-                className="flex h-9 items-center gap-2 rounded-lg border border-white/[0.09] bg-[#141922] px-2.5 text-xs font-medium text-[#F3F4F6] transition-colors hover:border-white/[0.18] cursor-pointer"
+                className="flex h-9 items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-900 transition-colors hover:border-slate-300 hover:bg-slate-50 cursor-pointer"
                 aria-label="User menu"
               >
-                <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[#191F2B] font-mono text-[11px] font-semibold text-[#93C5FD]">
+                <span className="flex h-6 w-6 items-center justify-center rounded-md bg-slate-100 font-mono text-[11px] font-semibold text-slate-700">
                   {authUser
                     ? authUser.handle.slice(0, 2).toUpperCase()
                     : "EV"}
                 </span>
-                <ChevronDown className="h-3.5 w-3.5 text-[#8B949E]" />
+                <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
               </button>
 
               {userOpen && (
-                <div className="absolute right-0 mt-2 w-64 rounded-xl border border-white/[0.1] bg-[#141922] p-2 shadow-2xl z-40">
-                  <div className="border-b border-white/[0.08] px-2.5 py-2">
-                    <div className="text-xs font-semibold text-[#F3F4F6]">
+                <div className="absolute right-0 mt-2 w-64 rounded-xl border border-slate-200 bg-white p-2 shadow-lg z-40">
+                  <div className="border-b border-slate-100 px-2.5 py-2">
+                    <div className="text-xs font-semibold text-slate-900">
                       {authUser ? authUser.name : settings.displayName}
                     </div>
                     <div
                       className={cn(
                         "font-mono text-[11px]",
-                        githubConnected ? "text-[#34D399]" : "text-[#8B949E]"
+                        githubConnected ? "text-emerald-700" : "text-slate-500"
                       )}
                     >
                       {githubConnected && authUser
@@ -771,7 +771,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                         type="button"
                         disabled={disconnectingGitHub}
                         onClick={() => void handleDisconnectGitHub()}
-                        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs text-rose-300 hover:bg-white/[0.05] disabled:opacity-50 cursor-pointer"
+                        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs text-rose-700 hover:bg-rose-50 disabled:opacity-50 cursor-pointer"
                       >
                         {disconnectingGitHub ? (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -784,7 +784,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       <a
                         href="/api/auth/github"
                         onClick={() => setUserOpen(false)}
-                        className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs text-[#60A5FA] hover:bg-white/[0.05]"
+                        className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs text-[#2563EB] hover:bg-blue-50/70"
                       >
                         <GitBranch className="h-3.5 w-3.5" />
                         <span>Connect GitHub</span>
@@ -793,7 +793,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     <Link
                       href="/app/settings"
                       onClick={() => setUserOpen(false)}
-                      className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs text-[#9CA3AF] hover:bg-white/[0.05] hover:text-[#F3F4F6]"
+                      className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs text-slate-600 hover:bg-slate-100 hover:text-slate-900"
                     >
                       <Settings className="h-3.5 w-3.5" />
                       <span>Workspace settings</span>
@@ -804,7 +804,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                         resetDemoData();
                         setUserOpen(false);
                       }}
-                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs text-[#9CA3AF] hover:bg-white/[0.05] hover:text-[#F3F4F6] cursor-pointer"
+                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs text-slate-600 hover:bg-slate-100 hover:text-slate-900 cursor-pointer"
                     >
                       <RotateCcw className="h-3.5 w-3.5" />
                       <span>Reset demo fixtures</span>
@@ -812,7 +812,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     <Link
                       href="/"
                       onClick={() => setUserOpen(false)}
-                      className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs text-[#60A5FA] hover:bg-white/[0.05]"
+                      className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs text-[#2563EB] hover:bg-blue-50/70"
                     >
                       <LogOut className="h-3.5 w-3.5" />
                       <span>Back to marketing site</span>

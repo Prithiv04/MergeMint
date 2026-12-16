@@ -14,7 +14,7 @@ import { TrustFaqCtaFooter } from "@/components/marketing/TrustFaqCtaFooter";
 
 export default function LandingPage() {
   return (
-    <div className="min-h-screen bg-[#FAFAFB] text-[#0F172A] selection:bg-blue-100 selection:text-[#0F172A]">
+    <div className="min-h-screen bg-white text-slate-900 selection:bg-blue-100 selection:text-slate-900">
       <Navbar />
       <main>
         <HeroSection />

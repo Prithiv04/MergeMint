@@ -33,7 +33,7 @@ export type StatusTone = "neutral" | "blue" | "mint" | "emerald" | "sand" | "ros
 export const statusTone: Record<BountyStatus, StatusTone> = {
   draft: "neutral",
   awaiting_funding: "sand",
-  funded: "blue",
+  funded: "emerald",
   claimed: "blue",
   pr_submitted: "sand",
   verifying: "blue",

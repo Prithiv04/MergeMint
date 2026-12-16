@@ -130,8 +130,8 @@ export default function DashboardOverviewPage() {
     if (fiber?.state === "connected") {
       return {
         label: "Connected (Testnet)",
-        badgeClass: "border-[#10B981]/30 bg-[#10B981]/12 text-[#34D399]",
-        rpcClass: "text-[#34D399]",
+        badgeClass: "border-emerald-200 bg-emerald-50 text-emerald-700",
+        rpcClass: "text-emerald-700 font-medium",
         rpcLabel: fiber.nodeId ? `${fiber.nodeId.slice(0, 14)}…` : "Connected",
         icon: Wifi,
       };
@@ -144,24 +144,24 @@ export default function DashboardOverviewPage() {
       if (isError) {
         return {
           label: "Error",
-          badgeClass: "border-rose-500/25 bg-rose-500/10 text-rose-300",
-          rpcClass: "text-rose-300",
+          badgeClass: "border-rose-200 bg-rose-50 text-rose-700",
+          rpcClass: "text-rose-700 font-medium",
           rpcLabel: "RPC unreachable / error",
           icon: AlertTriangle,
         };
       }
       return {
         label: "Offline",
-        badgeClass: "border-amber-400/25 bg-amber-400/10 text-amber-200",
-        rpcClass: "text-amber-200",
+        badgeClass: "border-amber-200 bg-amber-50 text-amber-800",
+        rpcClass: "text-amber-700 font-medium",
         rpcLabel: "Disconnected",
         icon: WifiOff,
       };
     }
     return {
       label: "Not configured",
-      badgeClass: "border-white/[0.1] bg-white/[0.04] text-[#9CA3AF]",
-      rpcClass: "text-[#9CA3AF]",
+      badgeClass: "border-slate-200 bg-slate-100 text-slate-600",
+      rpcClass: "text-slate-600",
       rpcLabel: "FIBER_RPC_URL unset",
       icon: WifiOff,
     };
@@ -173,15 +173,15 @@ export default function DashboardOverviewPage() {
   return (
     <div className="mx-auto max-w-[1440px] space-y-6">
       {/* Workspace Header */}
-      <div className="flex flex-col gap-3 border-b border-white/[0.07] pb-5 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-3 border-b border-slate-200 pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h2 className="text-xl font-semibold tracking-tight text-[#F3F4F6] sm:text-2xl">
+          <h2 className="text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl">
             Bounty Workspace
           </h2>
-          <p className="mt-1 text-xs text-[#8B949E] sm:text-sm">
+          <p className="mt-1 text-xs text-slate-500 sm:text-sm">
             Track funded issues, verification checks, and Fiber hold-invoice
             settlement in{" "}
-            <span className="rounded bg-[#191F2B] px-1.5 py-0.5 font-mono text-[11px] text-[#93C5FD]">
+            <span className="rounded-md border border-slate-200 bg-white px-1.5 py-0.5 font-mono text-[11px] font-medium text-blue-700">
               {activeWorkspace.name}
             </span>
           </p>
@@ -193,7 +193,7 @@ export default function DashboardOverviewPage() {
               <button
                 type="button"
                 onClick={clearDemoData}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.1] bg-[#141922] px-3 py-1.5 text-xs font-medium text-[#9CA3AF] transition-colors hover:border-white/[0.2] hover:text-[#F3F4F6] cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 shadow-2xs transition-colors hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 cursor-pointer"
               >
                 <span>Preview empty state</span>
               </button>
@@ -201,7 +201,7 @@ export default function DashboardOverviewPage() {
               <button
                 type="button"
                 onClick={resetDemoData}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#3B82F6]/30 bg-[#3B82F6]/12 px-3 py-1.5 text-xs font-medium text-[#93C5FD] transition-colors hover:bg-[#3B82F6]/20 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-medium text-blue-700 transition-colors hover:bg-blue-100 cursor-pointer"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 <span>Restore sample data</span>
@@ -212,9 +212,9 @@ export default function DashboardOverviewPage() {
               type="button"
               disabled={liveLoading}
               onClick={() => void refreshLiveData()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.1] bg-[#141922] px-3 py-1.5 text-xs font-medium text-[#93C5FD] transition-colors hover:border-[#3B82F6]/40 disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 shadow-2xs transition-colors hover:border-slate-300 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
             >
-              <RotateCcw className="h-3.5 w-3.5" />
+              <RotateCcw className="h-3.5 w-3.5 text-[#2563EB]" />
               <span>{liveLoading ? "Refreshing..." : "Refresh live data"}</span>
             </button>
           )}
@@ -229,13 +229,13 @@ export default function DashboardOverviewPage() {
             {[1, 2, 3, 4].map((n) => (
               <div
                 key={n}
-                className="h-28 animate-pulse rounded-xl border border-white/[0.07] bg-[#141922]"
+                className="h-28 animate-pulse rounded-xl border border-slate-200 bg-white"
               />
             ))}
           </div>
           <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-            <div className="xl:col-span-8 h-80 animate-pulse rounded-xl border border-white/[0.07] bg-[#141922]" />
-            <div className="xl:col-span-4 h-80 animate-pulse rounded-xl border border-white/[0.07] bg-[#141922]" />
+            <div className="xl:col-span-8 h-80 animate-pulse rounded-xl border border-slate-200 bg-white" />
+            <div className="xl:col-span-4 h-80 animate-pulse rounded-xl border border-slate-200 bg-white" />
           </div>
         </div>
       ) : dataMode === "live" && liveError ? (
@@ -248,21 +248,21 @@ export default function DashboardOverviewPage() {
         <>
           {/* New-user onboarding empty state banner */}
           {isEmptyWorkspace && (
-            <div className="rounded-xl border border-white/[0.1] bg-[#141922] p-6">
+            <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
               <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
                 <div className="max-w-2xl">
-                  <span className="inline-flex items-center gap-1.5 rounded-md border border-[#3B82F6]/25 bg-[#3B82F6]/10 px-2.5 py-1 font-mono text-[11px] font-medium text-[#93C5FD]">
+                  <span className="inline-flex items-center gap-1.5 rounded-md border border-blue-200 bg-blue-50 px-2.5 py-1 font-mono text-[11px] font-medium text-blue-700">
                     <Sparkles className="h-3.5 w-3.5" />
                     {dataMode === "live"
                       ? "Live SQLite workspace ready"
                       : "New workspace ready"}
                   </span>
-                  <h3 className="mt-3 text-lg font-semibold text-[#F3F4F6]">
+                  <h3 className="mt-3 text-lg font-semibold text-slate-900">
                     {dataMode === "live"
                       ? "No live bounties persisted in SQLite yet"
                       : "No bounties in this workspace yet"}
                   </h3>
-                  <p className="mt-1 text-xs leading-relaxed text-[#8B949E] sm:text-sm">
+                  <p className="mt-1 text-xs leading-relaxed text-slate-500 sm:text-sm">
                     {dataMode === "live"
                       ? "Create a real bounty backed by GitHub issue metadata and native CKB accounting, or switch to demo fixtures to inspect sample flows."
                       : "Attach acceptance criteria and a fixed hold-invoice target to a GitHub issue, or load illustrative demo fixtures to explore the verification and receipt flows."}
@@ -271,7 +271,7 @@ export default function DashboardOverviewPage() {
                 <div className="flex flex-wrap items-center gap-2.5 shrink-0">
                   <Link
                     href="/app/bounties/new"
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#3B82F6]"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-medium text-white shadow-2xs transition-colors hover:bg-[#1D4ED8]"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     <span>Create your first bounty</span>
@@ -280,7 +280,7 @@ export default function DashboardOverviewPage() {
                     <button
                       type="button"
                       onClick={() => setDataMode("demo")}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.1] bg-[#191F2B] px-4 py-2 text-xs font-medium text-[#E5E7EB] hover:border-white/[0.2] cursor-pointer"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 cursor-pointer"
                     >
                       <span>View demo fixtures</span>
                     </button>
@@ -288,9 +288,9 @@ export default function DashboardOverviewPage() {
                     <button
                       type="button"
                       onClick={resetDemoData}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.1] bg-[#191F2B] px-4 py-2 text-xs font-medium text-[#E5E7EB] hover:border-white/[0.2] cursor-pointer"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 cursor-pointer"
                     >
-                      <RotateCcw className="h-3.5 w-3.5 text-[#60A5FA]" />
+                      <RotateCcw className="h-3.5 w-3.5 text-[#2563EB]" />
                       <span>Load sample fixtures</span>
                     </button>
                   )}
@@ -308,14 +308,14 @@ export default function DashboardOverviewPage() {
                     value: formatCkbFromShannons(stats.fundedShannons),
                     note: "Active & settled SQLite CKB",
                     icon: CircleDollarSign,
-                    accent: "blue" as const,
+                    accent: "emerald" as const,
                   }
                 : {
                     label: "Total funded (demo)",
                     value: formatUsd(stats.fundedCents),
                     note: "Illustrative hold-invoice volume",
                     icon: CircleDollarSign,
-                    accent: "blue" as const,
+                    accent: "emerald" as const,
                   },
               {
                 label: "Active bounties",
@@ -351,29 +351,29 @@ export default function DashboardOverviewPage() {
               return (
                 <div
                   key={card.label}
-                  className="rounded-xl border border-white/[0.08] bg-[#141922] p-5 transition-colors hover:border-white/[0.14]"
+                  className="rounded-xl border border-slate-200 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-colors hover:border-slate-300"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-medium text-[#8B949E]">
+                    <span className="text-xs font-medium text-slate-500">
                       {card.label}
                     </span>
                     <span
                       className={cn(
-                        "flex h-7 w-7 items-center justify-center rounded-md border border-white/[0.07] bg-[#191F2B]",
+                        "flex h-7 w-7 items-center justify-center rounded-md border",
                         card.accent === "emerald"
-                          ? "text-[#10B981]"
+                          ? "border-emerald-200/80 bg-emerald-50 text-emerald-600"
                           : card.accent === "blue"
-                            ? "text-[#60A5FA]"
-                            : "text-[#9CA3AF]"
+                            ? "border-blue-200/80 bg-blue-50 text-[#2563EB]"
+                            : "border-slate-200 bg-slate-50 text-slate-600"
                       )}
                     >
                       <Icon className="h-3.5 w-3.5" />
                     </span>
                   </div>
-                  <div className="mt-3 font-mono text-2xl font-semibold tracking-tight tabular-nums text-[#F3F4F6]">
+                  <div className="mt-3 font-mono text-2xl font-semibold tracking-tight tabular-nums text-slate-900">
                     {card.value}
                   </div>
-                  <div className="mt-1.5 text-[11px] text-[#8B949E]">
+                  <div className="mt-1.5 text-[11px] text-slate-500">
                     {card.note}
                   </div>
                 </div>
@@ -383,22 +383,22 @@ export default function DashboardOverviewPage() {
 
           {/* Chart + Fiber status */}
           <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-            <div className="xl:col-span-8 rounded-xl border border-white/[0.08] bg-[#141922] p-5 sm:p-6">
+            <div className="xl:col-span-8 rounded-xl border border-slate-200 bg-white p-5 sm:p-6 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
               <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h3 className="text-sm font-semibold text-[#F3F4F6]">
+                  <h3 className="text-sm font-semibold text-slate-900">
                     Bounty activity
                   </h3>
-                  <p className="mt-0.5 text-xs text-[#8B949E]">
+                  <p className="mt-0.5 text-xs text-slate-500">
                     Weekly lifecycle counts — toggle series in the legend
                   </p>
                 </div>
                 {dataMode === "live" ? (
-                  <span className="inline-flex items-center rounded-md border border-[#10B981]/30 bg-[#10B981]/10 px-2 py-0.5 font-mono text-[10px] font-medium tracking-wider text-[#34D399]">
+                  <span className="inline-flex items-center rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-mono text-[10px] font-medium tracking-wider text-emerald-700">
                     LIVE SERIES
                   </span>
                 ) : (
-                  <DemoBadge label="SAMPLE SERIES" theme="dark" />
+                  <DemoBadge label="SAMPLE SERIES" theme="light" />
                 )}
               </div>
               <ActivityChart
@@ -409,15 +409,15 @@ export default function DashboardOverviewPage() {
             </div>
 
             {/* Fiber network status */}
-            <div className="xl:col-span-4 flex flex-col justify-between rounded-xl border border-white/[0.08] bg-[#141922] p-5 sm:p-6">
+            <div className="xl:col-span-4 flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 sm:p-6 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
               <div>
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-sm font-semibold text-[#F3F4F6]">
+                  <h3 className="text-sm font-semibold text-slate-900">
                     Fiber network status
                   </h3>
                   <span
                     className={cn(
-                      "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[11px]",
+                      "inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 font-mono text-[11px] font-medium",
                       fiberStatus.badgeClass
                     )}
                   >
@@ -427,35 +427,35 @@ export default function DashboardOverviewPage() {
                 </div>
 
                 {integrations?.fiber.detail && (
-                  <p className="mt-2.5 text-[11px] leading-relaxed text-[#8B949E]">
+                  <p className="mt-2.5 text-[11px] leading-relaxed text-slate-500">
                     {integrations.fiber.detail}
                   </p>
                 )}
 
-                <dl className="mt-3.5 space-y-2 rounded-lg border border-white/[0.07] bg-[#0F131A] p-3.5 text-xs">
+                <dl className="mt-3.5 space-y-2 rounded-lg border border-slate-200 bg-slate-50/70 p-3.5 text-xs">
                   <div className="flex items-center justify-between gap-2">
-                    <dt className="text-[#8B949E]">Node RPC</dt>
+                    <dt className="text-slate-500">Node RPC</dt>
                     <dd className={cn("font-mono", fiberStatus.rpcClass)}>
                       {fiberStatus.rpcLabel}
                     </dd>
                   </div>
                   <div className="flex items-center justify-between gap-2">
-                    <dt className="text-[#8B949E]">Environment</dt>
-                    <dd className="font-mono text-[#E5E7EB]">
+                    <dt className="text-slate-500">Environment</dt>
+                    <dd className="font-mono text-slate-800">
                       {dataMode === "live"
                         ? "Testnet (Fibt) · No mainnet"
                         : "Demo · No mainnet"}
                     </dd>
                   </div>
                   <div className="flex items-center justify-between gap-2">
-                    <dt className="text-[#8B949E]">Hold model</dt>
-                    <dd className="font-mono text-[#E5E7EB]">
+                    <dt className="text-slate-500">Hold model</dt>
+                    <dd className="font-mono text-slate-800">
                       Fixed hold · Separate payout
                     </dd>
                   </div>
                   <div className="flex items-center justify-between gap-2">
-                    <dt className="text-[#8B949E]">Preimage custody</dt>
-                    <dd className="font-mono text-[#34D399]">
+                    <dt className="text-slate-500">Preimage custody</dt>
+                    <dd className="font-mono font-medium text-emerald-700">
                       Encrypted · Server-only
                     </dd>
                   </div>
@@ -463,36 +463,36 @@ export default function DashboardOverviewPage() {
 
                 {/* Breakdown */}
                 <div className="mt-3 grid grid-cols-3 gap-2 text-center font-mono text-[11px]">
-                  <div className="rounded-lg border border-white/[0.07] bg-[#0F131A] py-2">
-                    <div className="text-sm font-semibold tabular-nums text-[#93C5FD]">
+                  <div className="rounded-lg border border-slate-200 bg-slate-50/70 py-2">
+                    <div className="text-sm font-semibold tabular-nums text-blue-700">
                       {invoiceSummary.held}
                     </div>
-                    <div className="text-[10px] text-[#8B949E]">
+                    <div className="text-[10px] text-slate-500">
                       {dataMode === "live" ? "Held" : "Held (demo)"}
                     </div>
                   </div>
-                  <div className="rounded-lg border border-white/[0.07] bg-[#0F131A] py-2">
-                    <div className="text-sm font-semibold tabular-nums text-[#F3F4F6]">
+                  <div className="rounded-lg border border-slate-200 bg-slate-50/70 py-2">
+                    <div className="text-sm font-semibold tabular-nums text-amber-700">
                       {invoiceSummary.awaiting}
                     </div>
-                    <div className="text-[10px] text-[#8B949E]">Awaiting</div>
+                    <div className="text-[10px] text-slate-500">Awaiting</div>
                   </div>
-                  <div className="rounded-lg border border-white/[0.07] bg-[#0F131A] py-2">
-                    <div className="text-sm font-semibold tabular-nums text-[#34D399]">
+                  <div className="rounded-lg border border-slate-200 bg-slate-50/70 py-2">
+                    <div className="text-sm font-semibold tabular-nums text-emerald-700">
                       {invoiceSummary.settled}
                     </div>
-                    <div className="text-[10px] text-[#8B949E]">Settled</div>
+                    <div className="text-[10px] text-slate-500">Settled</div>
                   </div>
                 </div>
 
                 <div className="mt-4">
-                  <div className="text-xs font-medium text-[#E5E7EB]">
+                  <div className="text-xs font-medium text-slate-700">
                     {dataMode === "live"
                       ? "Recent live Fiber invoices"
                       : "Recent invoice fixtures"}
                   </div>
                   {invoiceSummary.recent.length === 0 ? (
-                    <p className="mt-2 rounded-lg border border-dashed border-white/[0.09] bg-[#0F131A] p-3 text-xs text-[#8B949E]">
+                    <p className="mt-2 rounded-lg border border-dashed border-slate-200 bg-slate-50/70 p-3 text-xs text-slate-500">
                       {dataMode === "live"
                         ? "No Fiber hold invoices generated for live bounties yet."
                         : "No invoice fixtures in this workspace."}
@@ -503,17 +503,17 @@ export default function DashboardOverviewPage() {
                         <Link
                           key={b.id}
                           href={`/app/bounties/${b.id}`}
-                          className="flex items-center justify-between gap-2 rounded-lg border border-white/[0.07] bg-[#0F131A] px-3 py-2 text-xs transition-colors hover:border-[#3B82F6]/35"
+                          className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50/60 px-3 py-2 text-xs transition-colors hover:border-blue-300 hover:bg-blue-50/30"
                         >
                           <div className="min-w-0">
-                            <div className="truncate font-mono text-[#F3F4F6]">
+                            <div className="truncate font-mono text-slate-900">
                               {b.invoice?.id}
                             </div>
-                            <div className="font-mono text-[10px] text-[#8B949E]">
+                            <div className="font-mono text-[10px] text-slate-500">
                               {b.invoice ? invoiceStateLabel[b.invoice.state] : ""}
                             </div>
                           </div>
-                          <span className="font-mono font-semibold tabular-nums text-[#93C5FD] shrink-0">
+                          <span className="font-mono font-semibold tabular-nums text-slate-900 shrink-0">
                             {formatBountyReward(b)}
                           </span>
                         </Link>
@@ -525,10 +525,10 @@ export default function DashboardOverviewPage() {
 
               <Link
                 href="/app/settings"
-                className="mt-4 inline-flex items-center justify-between rounded-lg border border-white/[0.09] bg-[#191F2B] px-3.5 py-2 text-xs font-medium text-[#93C5FD] transition-colors hover:border-[#3B82F6]/40"
+                className="mt-4 inline-flex items-center justify-between rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900"
               >
                 <span>Integration settings</span>
-                <ArrowRight className="h-3.5 w-3.5" />
+                <ArrowRight className="h-3.5 w-3.5 text-[#2563EB]" />
               </Link>
             </div>
           </div>
@@ -536,26 +536,26 @@ export default function DashboardOverviewPage() {
           {/* Active bounties + Recent activity */}
           <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
             {/* Active bounties */}
-            <div className="xl:col-span-8 rounded-xl border border-white/[0.08] bg-[#141922] p-5 sm:p-6">
+            <div className="xl:col-span-8 rounded-xl border border-slate-200 bg-white p-5 sm:p-6 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
               <div className="mb-4 flex items-center justify-between gap-2">
-                <h3 className="text-sm font-semibold text-[#F3F4F6]">
+                <h3 className="text-sm font-semibold text-slate-900">
                   Active bounties
                 </h3>
                 <Link
                   href="/app/bounties"
-                  className="text-xs font-medium text-[#60A5FA] hover:text-[#93C5FD] hover:underline"
+                  className="text-xs font-medium text-[#2563EB] hover:text-[#1D4ED8] hover:underline"
                 >
                   View all →
                 </Link>
               </div>
 
               {activeList.length === 0 ? (
-                <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-white/[0.1] bg-[#0F131A] px-4 py-10 text-center">
-                  <FolderGit2 className="h-6 w-6 text-[#60A5FA]" />
-                  <p className="mt-3 text-xs font-semibold text-[#F3F4F6]">
+                <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-slate-200 bg-slate-50/70 px-4 py-10 text-center">
+                  <FolderGit2 className="h-6 w-6 text-[#2563EB]" />
+                  <p className="mt-3 text-xs font-semibold text-slate-900">
                     No active bounties
                   </p>
-                  <p className="mt-1 max-w-sm text-xs text-[#8B949E]">
+                  <p className="mt-1 max-w-sm text-xs text-slate-500">
                     {dataMode === "live"
                       ? "Create a live bounty or switch to demo fixtures to inspect all lifecycle states."
                       : "Create a bounty for an issue or restore sample data to inspect all lifecycle states."}
@@ -569,22 +569,22 @@ export default function DashboardOverviewPage() {
                       <Link
                         key={b.id}
                         href={`/app/bounties/${b.id}`}
-                        className="block rounded-lg border border-white/[0.07] bg-[#0F131A] p-3.5 transition-colors hover:border-[#3B82F6]/35"
+                        className="block rounded-lg border border-slate-200 bg-slate-50/60 p-3.5 transition-colors hover:border-blue-300"
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-mono text-[11px] text-[#93C5FD]">
+                          <span className="font-mono text-[11px] text-blue-700">
                             {b.repo} #{b.issueNumber}
                           </span>
-                          <span className="font-mono text-xs font-semibold tabular-nums text-[#F3F4F6]">
+                          <span className="font-mono text-xs font-semibold tabular-nums text-slate-900">
                             {formatBountyReward(b)}
                           </span>
                         </div>
-                        <div className="mt-1.5 text-sm font-medium text-[#F3F4F6]">
+                        <div className="mt-1.5 text-sm font-medium text-slate-900">
                           {b.issueTitle}
                         </div>
                         <div className="mt-2.5 flex items-center justify-between gap-2">
-                          <StatusBadge status={b.status} theme="dark" />
-                          <span className="font-mono text-[11px] tabular-nums text-[#8B949E]">
+                          <StatusBadge status={b.status} theme="light" />
+                          <span className="font-mono text-[11px] tabular-nums text-slate-500">
                             {b.timeline.reached.length}/7 steps
                           </span>
                         </div>
@@ -596,7 +596,7 @@ export default function DashboardOverviewPage() {
                   <div className="hidden sm:block overflow-x-auto">
                     <table className="w-full min-w-[660px] text-left text-xs">
                       <thead>
-                        <tr className="border-b border-white/[0.08] font-mono text-[10px] uppercase tracking-wider text-[#8B949E]">
+                        <tr className="border-b border-slate-200 font-mono text-[10px] uppercase tracking-wider text-slate-500">
                           <th className="pb-3 pr-4 font-medium">Issue</th>
                           <th className="pb-3 pr-4 font-medium">Repository</th>
                           <th className="pb-3 pr-4 font-medium">Reward</th>
@@ -606,7 +606,7 @@ export default function DashboardOverviewPage() {
                           <th className="pb-3 font-medium">Progress</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-white/[0.05]">
+                      <tbody className="divide-y divide-slate-100">
                         {activeList.map((b) => {
                           const pct = Math.min(
                             100,
@@ -617,51 +617,51 @@ export default function DashboardOverviewPage() {
                           return (
                             <tr
                               key={b.id}
-                              className="group transition-colors hover:bg-white/[0.025]"
+                              className="group transition-colors hover:bg-slate-50/80"
                             >
                               <td className="py-3 pr-4 max-w-[230px]">
                                 <Link
                                   href={`/app/bounties/${b.id}`}
-                                  className="block truncate font-medium text-[#F3F4F6] group-hover:text-[#93C5FD]"
+                                  className="block truncate font-medium text-slate-900 group-hover:text-[#2563EB]"
                                 >
-                                  <span className="font-mono text-[#8B949E] mr-1.5">
+                                  <span className="font-mono text-slate-400 mr-1.5">
                                     #{b.issueNumber}
                                   </span>
                                   {b.issueTitle}
                                 </Link>
                               </td>
-                              <td className="py-3 pr-4 font-mono text-[11px] text-[#9CA3AF]">
+                              <td className="py-3 pr-4 font-mono text-[11px] text-slate-600">
                                 {b.repo}
                               </td>
-                              <td className="py-3 pr-4 font-mono font-semibold tabular-nums text-[#F3F4F6]">
+                              <td className="py-3 pr-4 font-mono font-semibold tabular-nums text-slate-900">
                                 {formatBountyReward(b)}
                               </td>
-                              <td className="py-3 pr-4 font-mono text-[11px] text-[#9CA3AF]">
+                              <td className="py-3 pr-4 font-mono text-[11px] text-slate-600">
                                 {b.contributor
                                   ? `@${b.contributor.handle}`
                                   : "Unclaimed"}
                               </td>
                               <td className="py-3 pr-4">
-                                <StatusBadge status={b.status} theme="dark" />
+                                <StatusBadge status={b.status} theme="light" />
                               </td>
-                              <td className="py-3 pr-4 font-mono text-[11px] tabular-nums text-[#9CA3AF]">
+                              <td className="py-3 pr-4 font-mono text-[11px] tabular-nums text-slate-600">
                                 {formatDate(b.deadline)}{" "}
-                                <span className="text-[10px] text-[#8B949E]">
+                                <span className="text-[10px] text-slate-400">
                                   ({d >= 0 ? `${d}d` : "past"})
                                 </span>
                               </td>
                               <td className="py-3">
                                 <div className="flex items-center gap-2">
-                                  <div className="h-1.5 w-16 overflow-hidden rounded-full bg-white/[0.07]">
+                                  <div className="h-1.5 w-16 overflow-hidden rounded-full bg-slate-100">
                                     <div
                                       className={cn(
                                         "h-full rounded-full",
-                                        complete ? "bg-[#10B981]" : "bg-[#3B82F6]"
+                                        complete ? "bg-emerald-600" : "bg-[#2563EB]"
                                       )}
                                       style={{ width: `${pct}%` }}
                                     />
                                   </div>
-                                  <span className="font-mono text-[10px] tabular-nums text-[#8B949E]">
+                                  <span className="font-mono text-[10px] tabular-nums text-slate-500">
                                     {b.timeline.reached.length}/7
                                   </span>
                                 </div>
@@ -677,26 +677,26 @@ export default function DashboardOverviewPage() {
             </div>
 
             {/* Recent activity timeline */}
-            <div className="xl:col-span-4 rounded-xl border border-white/[0.08] bg-[#141922] p-5 sm:p-6">
+            <div className="xl:col-span-4 rounded-xl border border-slate-200 bg-white p-5 sm:p-6 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
               <div className="mb-4 flex items-center justify-between gap-2">
-                <h3 className="text-sm font-semibold text-[#F3F4F6]">
+                <h3 className="text-sm font-semibold text-slate-900">
                   Recent activity
                 </h3>
                 <Link
                   href="/app/history"
-                  className="text-xs font-medium text-[#60A5FA] hover:text-[#93C5FD] hover:underline"
+                  className="text-xs font-medium text-[#2563EB] hover:text-[#1D4ED8] hover:underline"
                 >
                   History →
                 </Link>
               </div>
 
               {activity.length === 0 ? (
-                <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-white/[0.1] bg-[#0F131A] px-4 py-10 text-center">
-                  <Activity className="h-6 w-6 text-[#60A5FA]" />
-                  <p className="mt-3 text-xs font-semibold text-[#F3F4F6]">
+                <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-slate-200 bg-slate-50/70 px-4 py-10 text-center">
+                  <Activity className="h-6 w-6 text-[#2563EB]" />
+                  <p className="mt-3 text-xs font-semibold text-slate-900">
                     No events recorded yet
                   </p>
-                  <p className="mt-1 text-[11px] text-[#8B949E]">
+                  <p className="mt-1 text-[11px] text-slate-500">
                     Bounty, GitHub, verification, and invoice events appear here.
                   </p>
                 </div>
@@ -708,12 +708,14 @@ export default function DashboardOverviewPage() {
                     return (
                       <div
                         key={ev.id}
-                        className="flex gap-3 rounded-lg border border-white/[0.07] bg-[#0F131A] p-3"
+                        className="flex gap-3 rounded-lg border border-slate-200/80 bg-slate-50/60 p-3"
                       >
                         <span
                           className={cn(
-                            "mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-white/[0.07] bg-[#141922]",
-                            isPositive ? "text-[#10B981]" : "text-[#60A5FA]"
+                            "mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md border bg-white",
+                            isPositive
+                              ? "border-emerald-200 text-emerald-600"
+                              : "border-slate-200 text-[#2563EB]"
                           )}
                         >
                           {ev.category === "verification" ? (
@@ -728,20 +730,20 @@ export default function DashboardOverviewPage() {
                         </span>
                         <div className="min-w-0 flex-1">
                           <div className="flex items-start justify-between gap-2">
-                            <span className="truncate text-xs font-medium text-[#F3F4F6]">
+                            <span className="truncate text-xs font-medium text-slate-900">
                               {ev.title}
                             </span>
-                            <span className="shrink-0 font-mono text-[10px] text-[#8B949E]">
+                            <span className="shrink-0 font-mono text-[10px] text-slate-400">
                               {formatDate(ev.at)}
                             </span>
                           </div>
-                          <p className="mt-0.5 text-[11px] leading-relaxed text-[#8B949E]">
+                          <p className="mt-0.5 text-[11px] leading-relaxed text-slate-500">
                             {ev.detail}
                           </p>
                           <div className="mt-1.5 flex items-center justify-between font-mono text-[10px]">
                             <span
                               className={cn(
-                                isPositive ? "text-[#34D399]" : "text-[#9CA3AF]"
+                                isPositive ? "font-medium text-emerald-700" : "text-slate-500"
                               )}
                               title={formatDateTime(ev.at)}
                             >
@@ -750,7 +752,7 @@ export default function DashboardOverviewPage() {
                             {ev.bountyId && (
                               <Link
                                 href={`/app/bounties/${ev.bountyId}`}
-                                className="text-[#60A5FA] hover:text-[#93C5FD] hover:underline"
+                                className="font-medium text-[#2563EB] hover:text-[#1D4ED8] hover:underline"
                               >
                                 Inspect →
                               </Link>

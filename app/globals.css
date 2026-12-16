@@ -2,27 +2,19 @@
 @config "../tailwind.config.ts";
 
 :root {
-  --mm-light-bg: #fafafb;
-  --mm-light-secondary: #f3f5f8;
-  --mm-light-forest: #0f172a;
+  --mm-light-bg: #ffffff;
+  --mm-light-canvas: #f8fafc;
+  --mm-light-secondary: #f3f4f6;
+  --mm-light-sidebar: #f8fafc;
+  --mm-light-charcoal: #0f172a;
   --mm-light-emerald: #059669;
   --mm-light-blue: #2563eb;
   --mm-light-mint: #d1fae5;
   --mm-light-mint-soft: #eff6ff;
   --mm-light-text: #0f172a;
   --mm-light-muted: #64748b;
+  --mm-light-border: #e2e8f0;
   --mm-light-sand: #f1f5f9;
-
-  --mm-dark-bg: #0a0d12;
-  --mm-dark-sidebar: #0f131a;
-  --mm-dark-elevated: #191f2b;
-  --mm-dark-card: #141922;
-  --mm-dark-blue: #3b82f6;
-  --mm-dark-emerald: #10b981;
-  --mm-dark-mint: #93c5fd;
-  --mm-dark-text: #f3f4f6;
-  --mm-dark-muted: #8b949e;
-  --mm-dark-border: rgba(255, 255, 255, 0.08);
 }
 
 html {

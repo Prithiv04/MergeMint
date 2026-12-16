@@ -78,20 +78,20 @@ export function AudienceAndFiberSection() {
 
           <div className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-2">
             {/* FOR MAINTAINERS */}
-            <Reveal className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-7 shadow-xs">
+            <Reveal className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-7 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
               <div>
-                <div className="inline-flex items-center gap-2 rounded-lg bg-blue-50 px-3 py-1 font-mono text-xs font-semibold text-[#1D4ED8]">
+                <div className="inline-flex items-center gap-2 rounded-md border border-blue-200 bg-blue-50 px-3 py-1 font-mono text-xs font-semibold text-blue-700">
                   <Shield className="h-3.5 w-3.5 text-[#2563EB]" />
                   FOR MAINTAINERS
                 </div>
-                <h3 className="mt-4 text-2xl font-semibold text-[#0F172A]">
+                <h3 className="mt-4 text-2xl font-semibold text-slate-900">
                   Attach clear rules and conditional funding to priority issues.
                 </h3>
                 <ul className="mt-5 space-y-3">
                   {maintainerPoints.map((item) => (
                     <li
                       key={item}
-                      className="flex items-center gap-2.5 text-sm text-[#64748B]"
+                      className="flex items-center gap-2.5 text-sm text-slate-600"
                     >
                       <CheckCircle2 className="h-4 w-4 shrink-0 text-[#059669]" />
                       <span>{item}</span>
@@ -99,10 +99,10 @@ export function AudienceAndFiberSection() {
                   ))}
                 </ul>
               </div>
-              <div className="mt-7 pt-5 border-t border-slate-200/80">
+              <div className="mt-7 pt-5 border-t border-slate-200">
                 <Link
                   href="/app/bounties/new"
-                  className="group inline-flex items-center gap-2 rounded-lg bg-[#0F172A] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#1E293B]"
+                  className="group inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-900 transition-colors hover:bg-slate-50 hover:border-slate-300"
                 >
                   <span>Create a bounty</span>
                   <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
@@ -113,32 +113,32 @@ export function AudienceAndFiberSection() {
             {/* FOR CONTRIBUTORS */}
             <Reveal
               delay={0.08}
-              className="flex flex-col justify-between rounded-2xl border border-slate-800 bg-[#0F131A] p-7 text-white shadow-sm"
+              className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-7 text-slate-900 shadow-[0_1px_2px_rgba(15,23,42,0.03)]"
             >
               <div>
-                <div className="inline-flex items-center gap-2 rounded-lg border border-white/[0.1] bg-[#191F2B] px-3 py-1 font-mono text-xs font-semibold text-[#93C5FD]">
-                  <Users className="h-3.5 w-3.5 text-[#60A5FA]" />
+                <div className="inline-flex items-center gap-2 rounded-md border border-slate-200 bg-slate-50 px-3 py-1 font-mono text-xs font-semibold text-slate-700">
+                  <Users className="h-3.5 w-3.5 text-[#2563EB]" />
                   FOR CONTRIBUTORS
                 </div>
-                <h3 className="mt-4 text-2xl font-semibold text-white">
+                <h3 className="mt-4 text-2xl font-semibold text-slate-900">
                   Build against explicit acceptance criteria and inspectable proof.
                 </h3>
                 <ul className="mt-5 space-y-3">
                   {contributorPoints.map((item) => (
                     <li
                       key={item}
-                      className="flex items-center gap-2.5 text-sm text-slate-300"
+                      className="flex items-center gap-2.5 text-sm text-slate-600"
                     >
-                      <CheckCircle2 className="h-4 w-4 shrink-0 text-[#34D399]" />
+                      <CheckCircle2 className="h-4 w-4 shrink-0 text-[#059669]" />
                       <span>{item}</span>
                     </li>
                   ))}
                 </ul>
               </div>
-              <div className="mt-7 pt-5 border-t border-white/10">
+              <div className="mt-7 pt-5 border-t border-slate-200">
                 <Link
                   href="/app/bounties"
-                  className="group inline-flex items-center gap-2 rounded-lg bg-[#2563EB] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#3B82F6]"
+                  className="group inline-flex items-center gap-2 rounded-lg bg-[#2563EB] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#1D4ED8]"
                 >
                   <span>Explore bounties</span>
                   <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />

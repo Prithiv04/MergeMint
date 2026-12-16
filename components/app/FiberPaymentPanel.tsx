@@ -23,16 +23,16 @@ export function FiberPaymentPanel({
 }) {
   if (!invoice) {
     return (
-      <div className="rounded-2xl border border-[rgba(160,200,180,0.12)] bg-[#18241F] p-5">
+      <div className="rounded-xl border border-white/[0.08] bg-[#141922] p-5">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-sm font-semibold text-[#F2F7F3]">
+          <h3 className="text-sm font-semibold text-[#F3F4F6]">
             Fiber Hold Invoice
           </h3>
           <DemoBadge label="NOT CREATED" theme="dark" />
         </div>
-        <p className="mt-2 text-xs leading-relaxed text-[#A0ADA6]">
-          No Fiber hold invoice has been generated for this draft yet. Moving
-          from draft to funding requires a connected backend Fiber node.
+        <p className="mt-2 text-xs leading-relaxed text-[#8B949E]">
+          No Fiber hold invoice has been generated for this bounty yet.
+          Generating a hold invoice requires a connected backend Fiber node.
         </p>
       </div>
     );
@@ -47,39 +47,44 @@ export function FiberPaymentPanel({
         : 2;
 
   return (
-    <div className="rounded-2xl border border-[rgba(160,200,180,0.12)] bg-[#18241F] p-5 space-y-4">
+    <div className="rounded-xl border border-white/[0.08] bg-[#141922] p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <div className="flex items-center gap-2">
-            <h3 className="text-sm font-semibold text-[#F2F7F3]">
-              Fiber Payment Lifecycle
+            <h3 className="text-sm font-semibold text-[#F3F4F6]">
+              Fiber Hold Invoice Lifecycle
             </h3>
-            <DemoBadge
-              label={isLive ? "LIVE FIBER INVOICE" : "DEMO FIXTURE"}
-              theme="dark"
-            />
+            {isLive ? (
+              <span className="inline-flex items-center rounded-md border border-[#3B82F6]/30 bg-[#3B82F6]/12 px-2 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wider text-[#93C5FD]">
+                LIVE FIBER INVOICE
+              </span>
+            ) : (
+              <DemoBadge label="DEMO FIXTURE" theme="dark" />
+            )}
           </div>
-          <p className="mt-0.5 text-xs text-[#A0ADA6]">
-            Fixed-amount hold invoice · Full-invoice settlement only
+          <p className="mt-0.5 text-xs text-[#8B949E]">
+            Fixed-amount incoming hold invoice · Full-invoice settlement only
           </p>
         </div>
 
         <span
           className={cn(
             "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[11px]",
-            isLive && invoice.fundingConfirmed
-              ? "border-[#20B985]/35 bg-[#20B985]/15 text-[#91E7C0]"
-              : "border-amber-300/25 bg-amber-300/10 text-amber-200"
+            isLive && invoice.settlementObserved
+              ? "border-[#10B981]/30 bg-[#10B981]/12 text-[#34D399]"
+              : isLive && invoice.fundingConfirmed
+                ? "border-[#3B82F6]/30 bg-[#3B82F6]/12 text-[#93C5FD]"
+                : "border-amber-400/25 bg-amber-400/10 text-amber-200"
           )}
         >
-          {isLive && invoice.fundingConfirmed ? (
+          {isLive && (invoice.fundingConfirmed || invoice.settlementObserved) ? (
             <CheckCircle2 className="h-3 w-3" />
           ) : (
             <WifiOff className="h-3 w-3" />
           )}
           {isLive
             ? invoice.rpcStatus || "Live node tracked"
-            : "No live node"}
+            : "Simulated fixture"}
         </span>
       </div>
 
@@ -87,14 +92,21 @@ export function FiberPaymentPanel({
       <div className="grid grid-cols-3 gap-2">
         {lifecycleStages.map((stage, i) => {
           const active = i <= stageIndex;
+          const settledStage =
+            i === 2 &&
+            active &&
+            (invoice.settlementObserved ||
+              invoice.state === "illustrative_settled");
           return (
             <div
               key={stage.key}
               className={cn(
-                "rounded-xl border px-3 py-2 text-xs",
-                active
-                  ? "border-[#20B985]/35 bg-[#20B985]/10 text-[#91E7C0]"
-                  : "border-[rgba(160,200,180,0.1)] bg-[#151F1B] text-[#A0ADA6]"
+                "rounded-lg border px-3 py-2 text-xs",
+                settledStage
+                  ? "border-[#10B981]/30 bg-[#10B981]/10 text-[#34D399]"
+                  : active
+                    ? "border-[#3B82F6]/30 bg-[#3B82F6]/10 text-[#93C5FD]"
+                    : "border-white/[0.06] bg-[#0F131A] text-[#8B949E]"
               )}
             >
               <div className="font-mono text-[10px] opacity-80">0{i + 1}</div>
@@ -105,26 +117,26 @@ export function FiberPaymentPanel({
       </div>
 
       {/* Invoice metadata */}
-      <dl className="divide-y divide-[rgba(160,200,180,0.1)] rounded-xl border border-[rgba(160,200,180,0.12)] bg-[#151F1B] px-3.5">
+      <dl className="divide-y divide-white/[0.07] rounded-lg border border-white/[0.07] bg-[#0F131A] px-3.5">
         <div className="flex items-center justify-between gap-2 py-2.5 text-xs">
-          <dt className="text-[#A0ADA6]">Invoice ID</dt>
-          <dd className="flex items-center gap-2 font-mono text-[#F2F7F3]">
+          <dt className="text-[#8B949E]">Invoice ID</dt>
+          <dd className="flex items-center gap-2 font-mono text-[#F3F4F6]">
             <span>{invoice.id}</span>
             <CopyButton value={invoice.id} theme="dark" label="Copy" />
           </dd>
         </div>
 
         <div className="flex items-center justify-between gap-2 py-2.5 text-xs">
-          <dt className="text-[#A0ADA6]">Payment hash</dt>
-          <dd className="flex items-center gap-2 font-mono text-[#F2F7F3]">
+          <dt className="text-[#8B949E]">Payment hash</dt>
+          <dd className="flex items-center gap-2 font-mono text-[#F3F4F6]">
             <span>{shortId(invoice.paymentHash, 10, 8)}</span>
             <CopyButton value={invoice.paymentHash} theme="dark" label="Copy" />
           </dd>
         </div>
 
         <div className="flex items-center justify-between gap-2 py-2.5 text-xs">
-          <dt className="text-[#A0ADA6]">Fixed amount</dt>
-          <dd className="font-mono font-semibold text-[#91E7C0]">
+          <dt className="text-[#8B949E]">Fixed amount</dt>
+          <dd className="font-mono font-semibold tabular-nums text-[#F3F4F6]">
             {invoice.amountShannons
               ? `${formatCkbFromShannons(invoice.amountShannons)} (${invoice.amountShannons} Shannons)`
               : formatUsd(invoice.amountCents)}
@@ -133,8 +145,8 @@ export function FiberPaymentPanel({
 
         {invoice.invoiceString && (
           <div className="flex items-center justify-between gap-2 py-2.5 text-xs">
-            <dt className="text-[#A0ADA6]">Fiber invoice string</dt>
-            <dd className="flex items-center gap-2 font-mono text-[#F2F7F3]">
+            <dt className="text-[#8B949E]">Fiber invoice string</dt>
+            <dd className="flex items-center gap-2 font-mono text-[#93C5FD]">
               <span>{shortId(invoice.invoiceString, 12, 8)}</span>
               <CopyButton value={invoice.invoiceString} theme="dark" label="Copy" />
             </dd>
@@ -142,38 +154,42 @@ export function FiberPaymentPanel({
         )}
 
         <div className="flex items-center justify-between gap-2 py-2.5 text-xs">
-          <dt className="text-[#A0ADA6]">
+          <dt className="text-[#8B949E]">
             {isLive ? "Invoice state" : "Fixture state"}
           </dt>
-          <dd className="font-mono text-[#F2F7F3]">
+          <dd className="font-mono text-[#F3F4F6]">
             {invoiceStateLabel[invoice.state]}
             {isLive && invoice.rpcStatus ? ` (RPC: ${invoice.rpcStatus})` : ""}
           </dd>
         </div>
 
         <div className="flex items-center justify-between gap-2 py-2.5 text-xs">
-          <dt className="text-[#A0ADA6]">Created</dt>
-          <dd className="font-mono text-[#A0ADA6]">
+          <dt className="text-[#8B949E]">Created</dt>
+          <dd className="font-mono text-[#9CA3AF]">
             {formatDateTime(invoice.createdAt)}
           </dd>
         </div>
 
         <div className="flex items-center justify-between gap-2 py-2.5 text-xs">
-          <dt className="text-[#A0ADA6]">Expiry</dt>
-          <dd className="font-mono text-[#A0ADA6]">
+          <dt className="text-[#8B949E]">Expiry</dt>
+          <dd className="font-mono text-[#9CA3AF]">
             {invoice.expiresAt ? formatDateTime(invoice.expiresAt) : "Not set"}
           </dd>
         </div>
 
         <div className="flex items-center justify-between gap-2 py-2.5 text-xs">
-          <dt className="text-[#A0ADA6]">Live confirmation</dt>
+          <dt className="text-[#8B949E]">Node confirmation</dt>
           <dd
             className={cn(
               "inline-flex items-center gap-1.5 font-mono",
-              invoice.fundingConfirmed ? "text-[#91E7C0]" : "text-amber-200"
+              invoice.settlementObserved
+                ? "text-[#34D399]"
+                : invoice.fundingConfirmed
+                  ? "text-[#93C5FD]"
+                  : "text-amber-200"
             )}
           >
-            {invoice.fundingConfirmed ? (
+            {invoice.fundingConfirmed || invoice.settlementObserved ? (
               <>
                 <CheckCircle2 className="h-3.5 w-3.5" />
                 <span>
@@ -195,17 +211,22 @@ export function FiberPaymentPanel({
       </dl>
 
       {/* Security & honesty note */}
-      <div className="flex items-start gap-2.5 rounded-xl border border-[rgba(160,200,180,0.12)] bg-[#101917] p-3 text-xs text-[#A0ADA6]">
+      <div className="flex items-start gap-2.5 rounded-lg border border-white/[0.07] bg-[#0F131A] p-3 text-xs text-[#8B949E]">
         {invoice.state === "cancel_requested" ? (
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
         ) : (
-          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#20B985]" />
+          <CheckCircle2
+            className={cn(
+              "mt-0.5 h-4 w-4 shrink-0",
+              invoice.settlementObserved ? "text-[#10B981]" : "text-[#60A5FA]"
+            )}
+          />
         )}
         <div className="space-y-1">
-          <p className="text-[#F2F7F3]">{invoice.note}</p>
+          <p className="text-[#E5E7EB]">{invoice.note}</p>
           <p>
-            Payment preimages are held strictly on MergeMint&apos;s backend and
-            are never exposed to the browser.
+            Payment preimages remain encrypted and backend-only; they are never
+            exposed to the browser.
           </p>
         </div>
       </div>

@@ -89,17 +89,17 @@ export function ArchitectureSection() {
   return (
     <section
       id="fiber"
-      className="border-t border-[#123B32]/10 bg-[#EEF6F0]/65 py-20 sm:py-24"
+      className="border-t border-slate-200/80 bg-[#F3F5F8] py-20 sm:py-24"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <Reveal className="max-w-2xl">
-          <span className="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-[#15966F]">
+          <span className="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-[#2563EB]">
             System architecture
           </span>
-          <h2 className="mt-3 text-3xl font-semibold tracking-tight text-[#123B32] sm:text-4xl">
+          <h2 className="mt-3 text-3xl font-semibold tracking-tight text-[#0F172A] sm:text-4xl">
             Conditional payments, powered by Fiber.
           </h2>
-          <p className="mt-3 text-base text-[#66766E]">
+          <p className="mt-3 text-base text-[#64748B]">
             Click or focus any component in the execution flow to inspect its
             exact responsibility and trust boundary.
           </p>
@@ -107,7 +107,7 @@ export function ArchitectureSection() {
 
         <div className="mt-12 grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
           {/* Interactive 9-node diagram */}
-          <div className="lg:col-span-7 rounded-2xl border border-[#123B32]/15 bg-white p-5 sm:p-6 shadow-[0_20px_50px_-24px_rgba(18,59,50,0.18)]">
+          <div className="lg:col-span-7 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs">
             <div className="flex flex-col items-stretch">
               {ARCH_NODES.map((node, idx) => {
                 const active = node.id === selectedId;
@@ -120,8 +120,8 @@ export function ArchitectureSection() {
                       className={cn(
                         "group flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition-all cursor-pointer",
                         active
-                          ? "border-[#15966F] bg-[#E9F7EF] shadow-xs"
-                          : "border-[#123B32]/12 bg-[#F8FAF8] hover:border-[#15966F]/40 hover:bg-white"
+                          ? "border-blue-300 bg-blue-50/70 shadow-2xs"
+                          : "border-slate-200 bg-[#FAFAFB] hover:border-slate-300 hover:bg-white"
                       )}
                     >
                       <div className="flex items-center gap-3">
@@ -129,17 +129,17 @@ export function ArchitectureSection() {
                           className={cn(
                             "flex h-6 w-6 shrink-0 items-center justify-center rounded-md font-mono text-[11px] font-semibold",
                             active
-                              ? "bg-[#123B32] text-white"
-                              : "bg-white text-[#66766E] border border-[#123B32]/12"
+                              ? "bg-[#2563EB] text-white"
+                              : "bg-white text-[#64748B] border border-slate-200"
                           )}
                         >
                           {idx + 1}
                         </span>
-                        <span className="font-mono text-xs font-semibold tracking-wide text-[#123B32] sm:text-[13px]">
+                        <span className="font-mono text-xs font-semibold tracking-wide text-[#0F172A] sm:text-[13px]">
                           {node.label}
                         </span>
                       </div>
-                      <span className="hidden font-mono text-[11px] text-[#66766E] sm:inline">
+                      <span className="hidden font-mono text-[11px] text-[#64748B] sm:inline">
                         {node.actor}
                       </span>
                     </button>
@@ -149,7 +149,7 @@ export function ArchitectureSection() {
                         className="relative flex h-5 items-center justify-center"
                         aria-hidden="true"
                       >
-                        <div className="h-full w-px bg-[#15966F]/30" />
+                        <div className="h-full w-px bg-slate-300" />
                         {!prefersReduced && (
                           <motion.span
                             animate={{ y: [-6, 6], opacity: [0.25, 1, 0.25] }}
@@ -159,10 +159,10 @@ export function ArchitectureSection() {
                               delay: idx * 0.12,
                               ease: "easeInOut",
                             }}
-                            className="absolute h-1.5 w-1.5 rounded-full bg-[#15966F]"
+                            className="absolute h-1.5 w-1.5 rounded-full bg-[#2563EB]"
                           />
                         )}
-                        <ArrowDown className="absolute -bottom-0.5 h-3 w-3 text-[#15966F]/60" />
+                        <ArrowDown className="absolute -bottom-0.5 h-3 w-3 text-slate-400" />
                       </div>
                     )}
                   </React.Fragment>
@@ -173,35 +173,35 @@ export function ArchitectureSection() {
 
           {/* Detail inspector + mandatory clarification */}
           <div className="lg:col-span-5 space-y-5 lg:sticky lg:top-24">
-            <div className="rounded-2xl border border-[#123B32]/15 bg-white p-6 shadow-xs">
-              <div className="flex items-center gap-2 font-mono text-xs font-semibold text-[#15966F]">
+            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+              <div className="flex items-center gap-2 font-mono text-xs font-semibold text-[#2563EB]">
                 <Layers className="h-4 w-4" />
                 <span>Component detail</span>
               </div>
-              <div className="mt-3 font-mono text-sm font-semibold text-[#123B32]">
+              <div className="mt-3 font-mono text-sm font-semibold text-[#0F172A]">
                 {selected.label}
               </div>
-              <div className="mt-1 text-xs font-medium text-[#66766E]">
+              <div className="mt-1 text-xs font-medium text-[#64748B]">
                 Role: {selected.actor}
               </div>
-              <p className="mt-4 text-sm leading-relaxed text-[#16231E]">
+              <p className="mt-4 text-sm leading-relaxed text-[#334155]">
                 {selected.explanation}
               </p>
             </div>
 
-            <div className="rounded-2xl border border-[#123B32]/15 bg-[#123B32] p-6 text-white">
-              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#B8F0D8]">
-                <ShieldAlert className="h-4 w-4 text-[#91E7C0]" />
+            <div className="rounded-2xl border border-slate-800 bg-[#0F131A] p-6 text-white">
+              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#93C5FD]">
+                <ShieldAlert className="h-4 w-4 text-[#10B981]" />
                 <span>Technical boundary</span>
               </div>
-              <p className="mt-3 text-sm leading-relaxed text-[#E9F7EF]">
+              <p className="mt-3 text-sm leading-relaxed text-slate-200">
                 MergeMint&apos;s backend evaluates GitHub evidence and controls
                 settlement authorization. Fiber provides the payment-channel
                 infrastructure; it does not independently verify GitHub
                 contributions.
               </p>
-              <div className="mt-4 flex items-start gap-2 rounded-xl border border-[#91E7C0]/20 bg-white/[0.06] p-3 text-xs text-[#B8F0D8]">
-                <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#91E7C0]" />
+              <div className="mt-4 flex items-start gap-2 rounded-xl border border-white/[0.08] bg-[#141922] p-3 text-xs text-slate-300">
+                <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#60A5FA]" />
                 <span>
                   Payment preimages remain on MergeMint&apos;s backend and are
                   never exposed to the frontend.

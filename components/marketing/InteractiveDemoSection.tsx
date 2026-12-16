@@ -139,17 +139,17 @@ export function InteractiveDemoSection() {
   const current = DEMO_STAGES[index];
 
   return (
-    <section className="bg-[#F8FAF8] py-20 sm:py-24">
+    <section className="bg-[#FAFAFB] py-20 sm:py-24">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <Reveal className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="max-w-2xl">
             <div className="flex items-center gap-2.5">
               <DemoBadge label="ILLUSTRATIVE SAMPLE BOUNTY" theme="light" />
-              <span className="font-mono text-xs text-[#66766E]">
+              <span className="font-mono text-xs text-[#64748B]">
                 Simulated locally · no live payment
               </span>
             </div>
-            <h2 className="mt-3 text-3xl font-semibold tracking-tight text-[#123B32] sm:text-4xl">
+            <h2 className="mt-3 text-3xl font-semibold tracking-tight text-[#0F172A] sm:text-4xl">
               Walk through a complete bounty lifecycle.
             </h2>
           </div>
@@ -157,7 +157,7 @@ export function InteractiveDemoSection() {
           <button
             type="button"
             onClick={handleReplay}
-            className="inline-flex items-center gap-2 self-start rounded-xl bg-[#123B32] px-5 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#15966F] cursor-pointer"
+            className="inline-flex items-center gap-2 self-start rounded-lg bg-[#0F172A] px-5 py-3 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#1E293B] cursor-pointer"
           >
             {playing ? (
               <RotateCcw className="h-4 w-4" />
@@ -168,26 +168,26 @@ export function InteractiveDemoSection() {
           </button>
         </Reveal>
 
-        <div className="mt-10 rounded-2xl border border-[#123B32]/15 bg-white p-5 shadow-[0_24px_60px_-24px_rgba(18,59,50,0.18)] sm:p-7">
+        <div className="mt-10 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
           {/* Sample bounty header */}
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#123B32]/10 pb-5">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200/80 pb-5">
             <div>
-              <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-[#66766E]">
-                <span className="rounded bg-[#EEF6F0] px-2 py-0.5 font-medium text-[#123B32]">
+              <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-[#64748B]">
+                <span className="rounded bg-slate-100 px-2 py-0.5 font-medium text-[#0F172A]">
                   acme/payments
                 </span>
                 <span>#142 — Fix checkout timeout</span>
               </div>
-              <h3 className="mt-1.5 text-xl font-semibold text-[#16231E]">
+              <h3 className="mt-1.5 text-xl font-semibold text-[#0F172A]">
                 Sample Bounty: #142 — Fix checkout timeout
               </h3>
             </div>
             <div className="flex items-center gap-3">
-              <div className="rounded-xl border border-[#15966F]/25 bg-[#E9F7EF] px-4 py-2 text-right">
-                <div className="text-[11px] font-medium uppercase tracking-wider text-[#66766E]">
+              <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] px-4 py-2 text-right">
+                <div className="text-[11px] font-medium uppercase tracking-wider text-[#64748B]">
                   Sample reward
                 </div>
-                <div className="font-mono text-lg font-semibold text-[#123B32]">
+                <div className="font-mono text-lg font-semibold tabular-nums text-[#0F172A]">
                   $100.00
                 </div>
               </div>
@@ -210,21 +210,21 @@ export function InteractiveDemoSection() {
                   className={cn(
                     "flex flex-col justify-between rounded-xl border p-2.5 text-left transition-all cursor-pointer",
                     active
-                      ? "border-[#15966F] bg-[#E9F7EF] shadow-xs"
+                      ? "border-blue-300 bg-blue-50/70 shadow-2xs"
                       : passed
-                        ? "border-[#15966F]/30 bg-[#F8FAF8]"
-                        : "border-[#123B32]/10 bg-white opacity-70 hover:opacity-100"
+                        ? "border-slate-200 bg-[#F8FAFC]"
+                        : "border-slate-200/80 bg-white opacity-75 hover:opacity-100"
                   )}
                 >
                   <div className="flex items-center justify-between">
-                    <span className="font-mono text-[10px] font-semibold text-[#15966F]">
+                    <span className="font-mono text-[10px] font-semibold text-[#2563EB]">
                       0{i + 1}
                     </span>
                     {passed && (
-                      <CheckCircle2 className="h-3.5 w-3.5 text-[#15966F]" />
+                      <CheckCircle2 className="h-3.5 w-3.5 text-[#059669]" />
                     )}
                   </div>
-                  <span className="mt-1.5 text-xs font-medium leading-snug text-[#16231E]">
+                  <span className="mt-1.5 text-xs font-medium leading-snug text-[#0F172A]">
                     {stage.label.replace(/^\d+\.\s*/, "")}
                   </span>
                 </button>
@@ -240,84 +240,84 @@ export function InteractiveDemoSection() {
               animate={{ opacity: 1, y: 0 }}
               exit={prefersReduced ? undefined : { opacity: 0, y: -6 }}
               transition={{ duration: 0.25 }}
-              className="mt-6 rounded-2xl border border-[#123B32]/10 bg-[#F8FAF8] p-5"
+              className="mt-6 rounded-xl border border-slate-200 bg-[#F8FAFC] p-5"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-mono text-xs font-semibold text-[#15966F]">
+                <span className="font-mono text-xs font-semibold text-[#2563EB]">
                   {current.label}
                 </span>
-                <span className="font-mono text-[11px] text-[#66766E]">
+                <span className="font-mono text-[11px] text-[#64748B]">
                   Illustrative state transition — no live funds moved
                 </span>
               </div>
-              <p className="mt-2 text-sm font-medium text-[#16231E] sm:text-base">
+              <p className="mt-2 text-sm font-medium text-[#0F172A] sm:text-base">
                 {current.summary}
               </p>
 
               <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                <div className="rounded-xl border border-[#123B32]/10 bg-white p-3.5">
-                  <div className="flex items-center gap-2 text-xs font-semibold text-[#66766E]">
-                    <CircleDollarSign className="h-4 w-4 text-[#15966F]" />
+                <div className="rounded-xl border border-slate-200 bg-white p-3.5">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-[#64748B]">
+                    <CircleDollarSign className="h-4 w-4 text-[#2563EB]" />
                     <span>Fiber invoice</span>
                   </div>
-                  <p className="mt-1.5 font-mono text-xs text-[#123B32]">
+                  <p className="mt-1.5 font-mono text-xs text-[#0F172A]">
                     {current.invoiceState}
                   </p>
                 </div>
 
-                <div className="rounded-xl border border-[#123B32]/10 bg-white p-3.5">
-                  <div className="flex items-center gap-2 text-xs font-semibold text-[#66766E]">
+                <div className="rounded-xl border border-slate-200 bg-white p-3.5">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-[#64748B]">
                     {index >= 4 ? (
-                      <GitMerge className="h-4 w-4 text-[#15966F]" />
+                      <GitMerge className="h-4 w-4 text-[#059669]" />
                     ) : index >= 3 ? (
-                      <GitPullRequest className="h-4 w-4 text-[#15966F]" />
+                      <GitPullRequest className="h-4 w-4 text-[#2563EB]" />
                     ) : (
-                      <UserCheck className="h-4 w-4 text-[#15966F]" />
+                      <UserCheck className="h-4 w-4 text-[#2563EB]" />
                     )}
                     <span>GitHub workflow</span>
                   </div>
-                  <p className="mt-1.5 font-mono text-xs text-[#123B32]">
+                  <p className="mt-1.5 font-mono text-xs text-[#0F172A]">
                     {current.githubState}
                   </p>
                 </div>
 
-                <div className="rounded-xl border border-[#123B32]/10 bg-white p-3.5">
-                  <div className="flex items-center gap-2 text-xs font-semibold text-[#66766E]">
-                    <ShieldCheck className="h-4 w-4 text-[#15966F]" />
+                <div className="rounded-xl border border-slate-200 bg-white p-3.5">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-[#64748B]">
+                    <ShieldCheck className="h-4 w-4 text-[#059669]" />
                     <span>Verifier</span>
                   </div>
-                  <p className="mt-1.5 font-mono text-xs text-[#123B32]">
+                  <p className="mt-1.5 font-mono text-xs text-[#0F172A]">
                     {current.verifierState}
                   </p>
                 </div>
 
-                <div className="rounded-xl border border-[#123B32]/10 bg-white p-3.5">
-                  <div className="flex items-center gap-2 text-xs font-semibold text-[#66766E]">
-                    <ReceiptText className="h-4 w-4 text-[#15966F]" />
+                <div className="rounded-xl border border-slate-200 bg-white p-3.5">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-[#64748B]">
+                    <ReceiptText className="h-4 w-4 text-[#2563EB]" />
                     <span>Evidence receipt</span>
                   </div>
-                  <p className="mt-1.5 font-mono text-xs text-[#123B32]">
+                  <p className="mt-1.5 font-mono text-xs text-[#0F172A]">
                     {current.receiptState}
                   </p>
                 </div>
               </div>
 
               {index === DEMO_STAGES.length - 1 && (
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#15966F]/25 bg-[#E9F7EF] px-4 py-3">
-                  <span className="flex items-center gap-2 text-xs font-medium text-[#123B32]">
-                    <FileCheck2 className="h-4 w-4 text-[#15966F]" />
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-3">
+                  <span className="flex items-center gap-2 text-xs font-medium text-[#0F172A]">
+                    <FileCheck2 className="h-4 w-4 text-[#059669]" />
                     Sample journey complete. Inspect the matching fixture in the workspace or public receipt viewer.
                   </span>
                   <div className="flex items-center gap-3">
                     <Link
                       href="/receipt/rcpt-142"
-                      className="text-xs font-semibold text-[#123B32] underline decoration-[#15966F] underline-offset-2 hover:text-[#15966F]"
+                      className="text-xs font-semibold text-[#0F172A] underline decoration-emerald-400 underline-offset-2 hover:text-[#2563EB]"
                     >
                       Open sample receipt →
                     </Link>
                     <Link
                       href="/app/bounties/bty-142"
-                      className="text-xs font-semibold text-[#15966F] hover:text-[#123B32]"
+                      className="text-xs font-semibold text-[#2563EB] hover:text-[#1D4ED8]"
                     >
                       Open in app →
                     </Link>

@@ -34,15 +34,15 @@ export function CopyButton({
       className={cn(
         "inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs font-medium transition-colors cursor-pointer",
         theme === "dark"
-          ? "border-[rgba(160,200,180,0.16)] bg-[#151F1B] text-[#A0ADA6] hover:border-[#20B985]/40 hover:text-[#F2F7F3]"
-          : "border-[#16231E]/12 bg-white text-[#66766E] hover:border-[#15966F]/40 hover:text-[#16231E]",
+          ? "border-white/[0.1] bg-[#191F2B] text-[#9CA3AF] hover:border-[#3B82F6]/40 hover:text-[#F3F4F6]"
+          : "border-slate-200 bg-white text-slate-600 hover:border-blue-400/50 hover:text-slate-900",
         className
       )}
       aria-label={copied ? "Copied" : label}
     >
       {copied ? (
         <>
-          <Check className="h-3.5 w-3.5 text-[#20B985]" />
+          <Check className="h-3.5 w-3.5 text-[#10B981]" />
           <span>Copied</span>
         </>
       ) : (

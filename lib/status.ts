@@ -28,15 +28,15 @@ export const statusLabel: Record<BountyStatus, string> = {
   expired: "Expired",
 };
 
-export type StatusTone = "neutral" | "mint" | "emerald" | "sand" | "rose";
+export type StatusTone = "neutral" | "blue" | "mint" | "emerald" | "sand" | "rose";
 
 export const statusTone: Record<BountyStatus, StatusTone> = {
   draft: "neutral",
   awaiting_funding: "sand",
-  funded: "mint",
-  claimed: "mint",
+  funded: "blue",
+  claimed: "blue",
   pr_submitted: "sand",
-  verifying: "sand",
+  verifying: "blue",
   ready_for_settlement: "emerald",
   settled: "emerald",
   cancellation_pending: "rose",

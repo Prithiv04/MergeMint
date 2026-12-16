@@ -48,16 +48,16 @@ export function TrustFaqCtaFooter() {
   return (
     <>
       {/* SECTION 13: Trust and transparency */}
-      <section className="border-t border-[#123B32]/10 bg-[#EEF6F0]/65 py-20 sm:py-24">
+      <section className="border-t border-slate-200/80 bg-[#F3F5F8] py-20 sm:py-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <Reveal className="max-w-2xl">
-            <span className="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-[#15966F]">
+            <span className="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-[#2563EB]">
               Trust architecture
             </span>
-            <h2 className="mt-3 text-3xl font-semibold tracking-tight text-[#123B32] sm:text-4xl">
+            <h2 className="mt-3 text-3xl font-semibold tracking-tight text-[#0F172A] sm:text-4xl">
               Every reward should have evidence.
             </h2>
-            <p className="mt-3 text-base text-[#66766E]">
+            <p className="mt-3 text-base text-[#64748B]">
               Clear boundaries matter. Here is exactly what MergeMint checks,
               what the backend controls, and what Fiber settles.
             </p>
@@ -68,16 +68,16 @@ export function TrustFaqCtaFooter() {
               <Reveal
                 key={card.title}
                 delay={i * 0.04}
-                className="rounded-2xl border border-[#123B32]/12 bg-white p-6"
+                className="rounded-2xl border border-slate-200 bg-white p-6"
               >
-                <div className="flex items-center gap-2 text-xs font-semibold text-[#15966F]">
-                  <ShieldCheck className="h-4 w-4" />
+                <div className="flex items-center gap-2 text-xs font-semibold text-[#2563EB]">
+                  <ShieldCheck className="h-4 w-4 text-[#059669]" />
                   <span>0{i + 1}</span>
                 </div>
-                <h3 className="mt-3 text-base font-semibold text-[#16231E]">
+                <h3 className="mt-3 text-base font-semibold text-[#0F172A]">
                   {card.title}
                 </h3>
-                <p className="mt-2 text-sm leading-relaxed text-[#66766E]">
+                <p className="mt-2 text-sm leading-relaxed text-[#64748B]">
                   {card.body}
                 </p>
               </Reveal>
@@ -89,12 +89,12 @@ export function TrustFaqCtaFooter() {
             delay={0.12}
             className="mt-8 grid grid-cols-1 gap-5 lg:grid-cols-2"
           >
-            <div className="rounded-2xl border border-[#15966F]/25 bg-white p-6">
-              <div className="flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-wider text-[#15966F]">
-                <ShieldCheck className="h-4 w-4" />
+            <div className="rounded-2xl border border-slate-200 bg-white p-6">
+              <div className="flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-wider text-[#2563EB]">
+                <ShieldCheck className="h-4 w-4 text-[#059669]" />
                 <span>Verification boundaries</span>
               </div>
-              <ul className="mt-3 space-y-2 text-sm leading-relaxed text-[#66766E]">
+              <ul className="mt-3 space-y-2 text-sm leading-relaxed text-[#64748B]">
                 <li>
                   • MergeMint&apos;s backend evaluates GitHub PR merge state,
                   CI check-runs, and protected snapshot hashes — Fiber does not
@@ -107,12 +107,12 @@ export function TrustFaqCtaFooter() {
               </ul>
             </div>
 
-            <div className="rounded-2xl border border-[#123B32]/15 bg-[#123B32] p-6 text-white">
-              <div className="flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-wider text-[#B8F0D8]">
-                <AlertCircle className="h-4 w-4 text-[#91E7C0]" />
+            <div className="rounded-2xl border border-slate-800 bg-[#0F131A] p-6 text-white">
+              <div className="flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-wider text-[#93C5FD]">
+                <AlertCircle className="h-4 w-4 text-amber-300" />
                 <span>Payment & trust limitations</span>
               </div>
-              <ul className="mt-3 space-y-2 text-sm leading-relaxed text-[#E9F7EF]/90">
+              <ul className="mt-3 space-y-2 text-sm leading-relaxed text-slate-300">
                 <li>
                   • Not fully trustless: MergeMint&apos;s backend retains the
                   payment preimage and authorizes settlement or cancellation.
@@ -129,16 +129,16 @@ export function TrustFaqCtaFooter() {
       </section>
 
       {/* SECTION 14: FAQ */}
-      <section id="faq" className="bg-[#F8FAF8] py-20 sm:py-24">
+      <section id="faq" className="bg-[#FAFAFB] py-20 sm:py-24">
         <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
           <Reveal className="text-center">
-            <span className="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-[#15966F]">
+            <span className="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-[#2563EB]">
               Technical FAQ
             </span>
-            <h2 className="mt-3 text-3xl font-semibold tracking-tight text-[#123B32] sm:text-4xl">
+            <h2 className="mt-3 text-3xl font-semibold tracking-tight text-[#0F172A] sm:text-4xl">
               Questions & accurate answers
             </h2>
-            <p className="mt-3 text-base text-[#66766E]">
+            <p className="mt-3 text-base text-[#64748B]">
               Straightforward details on hold invoices, verification boundaries,
               and what is implemented in this demo.
             </p>
@@ -153,8 +153,8 @@ export function TrustFaqCtaFooter() {
                   className={cn(
                     "overflow-hidden rounded-2xl border transition-colors",
                     isOpen
-                      ? "border-[#15966F]/35 bg-white shadow-xs"
-                      : "border-[#123B32]/12 bg-white/80 hover:border-[#15966F]/25"
+                      ? "border-blue-200 bg-white shadow-xs"
+                      : "border-slate-200 bg-white/90 hover:border-slate-300"
                   )}
                 >
                   <button
@@ -163,12 +163,12 @@ export function TrustFaqCtaFooter() {
                     aria-expanded={isOpen}
                     className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left cursor-pointer"
                   >
-                    <span className="text-sm font-semibold text-[#16231E] sm:text-base">
+                    <span className="text-sm font-semibold text-[#0F172A] sm:text-base">
                       {idx + 1}. {item.question}
                     </span>
                     <ChevronDown
                       className={cn(
-                        "h-4 w-4 shrink-0 text-[#15966F] transition-transform duration-200",
+                        "h-4 w-4 shrink-0 text-[#2563EB] transition-transform duration-200",
                         isOpen && "rotate-180"
                       )}
                     />
@@ -182,7 +182,7 @@ export function TrustFaqCtaFooter() {
                         transition={{ duration: 0.24 }}
                         className="overflow-hidden"
                       >
-                        <div className="border-t border-[#123B32]/8 px-5 py-4 text-sm leading-relaxed text-[#66766E]">
+                        <div className="border-t border-slate-200/70 px-5 py-4 text-sm leading-relaxed text-[#64748B]">
                           {item.answer}
                         </div>
                       </motion.div>
@@ -197,17 +197,13 @@ export function TrustFaqCtaFooter() {
 
       {/* SECTION 15: Final CTA */}
       <section className="px-4 pb-20 sm:px-6 lg:px-8">
-        <Reveal className="relative mx-auto max-w-7xl overflow-hidden rounded-3xl bg-gradient-to-br from-[#123B32] via-[#155143] to-[#15966F] px-6 py-14 text-white shadow-[0_30px_70px_-28px_rgba(18,59,50,0.6)] sm:px-12 sm:py-16">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-[#B8F0D8]/20 blur-3xl"
-          />
+        <Reveal className="relative mx-auto max-w-7xl overflow-hidden rounded-2xl border border-slate-800 bg-[#0F131A] px-6 py-14 text-white shadow-sm sm:px-12 sm:py-16">
           <div className="relative flex flex-col items-start justify-between gap-8 lg:flex-row lg:items-center">
             <div className="max-w-2xl">
               <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">
                 Turn open issues into funded opportunities.
               </h2>
-              <p className="mt-3 text-base text-[#E9F7EF]/90">
+              <p className="mt-3 text-base text-slate-300">
                 Give contributors a reason to build. Give maintainers confidence
                 in what gets paid.
               </p>
@@ -215,14 +211,14 @@ export function TrustFaqCtaFooter() {
             <div className="flex flex-wrap items-center gap-3">
               <Link
                 href="/app"
-                className="group inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3.5 text-sm font-semibold text-[#123B32] shadow-sm transition-colors hover:bg-[#E9F7EF]"
+                className="group inline-flex items-center gap-2 rounded-lg bg-[#2563EB] px-6 py-3.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#3B82F6]"
               >
                 <span>Start with MergeMint</span>
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
               </Link>
               <a
                 href="#how-it-works"
-                className="inline-flex items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-5 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-white/20"
+                className="inline-flex items-center gap-2 rounded-lg border border-white/[0.14] bg-[#191F2B] px-5 py-3.5 text-sm font-semibold text-white transition-colors hover:border-white/[0.25]"
               >
                 Explore the workflow
               </a>
@@ -232,41 +228,41 @@ export function TrustFaqCtaFooter() {
       </section>
 
       {/* SECTION 16: Footer */}
-      <footer className="border-t border-[#123B32]/12 bg-[#EEF6F0] py-12">
+      <footer className="border-t border-slate-200/80 bg-[#F3F5F8] py-12">
         <div className="mx-auto grid max-w-7xl grid-cols-1 gap-10 px-4 sm:grid-cols-2 sm:px-6 lg:grid-cols-12 lg:px-8">
           <div className="lg:col-span-5">
             <MergeMintLogo theme="light" />
-            <p className="mt-3 max-w-sm text-sm leading-relaxed text-[#66766E]">
+            <p className="mt-3 max-w-sm text-sm leading-relaxed text-[#64748B]">
               GitHub-native bounty funding and deterministic merge verification
               designed around Nervos Fiber hold invoices.
             </p>
-            <p className="mt-3 font-mono text-xs text-[#66766E]">
+            <p className="mt-3 font-mono text-xs text-[#64748B]">
               Local demo build · No live GitHub App or Fiber node connected.
             </p>
           </div>
 
           <div className="lg:col-span-3">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-[#123B32]">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-[#0F172A]">
               Product
             </h3>
-            <ul className="mt-3 space-y-2 text-sm text-[#66766E]">
+            <ul className="mt-3 space-y-2 text-sm text-[#64748B]">
               <li>
-                <a href="#how-it-works" className="hover:text-[#123B32]">
+                <a href="#how-it-works" className="hover:text-[#0F172A]">
                   How it works
                 </a>
               </li>
               <li>
-                <a href="#verification" className="hover:text-[#123B32]">
+                <a href="#verification" className="hover:text-[#0F172A]">
                   Verification
                 </a>
               </li>
               <li>
-                <a href="#faq" className="hover:text-[#123B32]">
+                <a href="#faq" className="hover:text-[#0F172A]">
                   FAQ
                 </a>
               </li>
               <li>
-                <Link href="/app" className="hover:text-[#123B32]">
+                <Link href="/app" className="hover:text-[#0F172A]">
                   Demo workspace
                 </Link>
               </li>
@@ -274,17 +270,17 @@ export function TrustFaqCtaFooter() {
           </div>
 
           <div className="lg:col-span-4">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-[#123B32]">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-[#0F172A]">
               Ecosystem & References
             </h3>
-            <ul className="mt-3 space-y-2 text-sm text-[#66766E]">
+            <ul className="mt-3 space-y-2 text-sm text-[#64748B]">
               <li>
-                <Link href="/app/verification" className="hover:text-[#123B32]">
+                <Link href="/app/verification" className="hover:text-[#0F172A]">
                   Documentation: Verification Centre
                 </Link>
               </li>
               <li>
-                <Link href="/receipt/rcpt-142" className="hover:text-[#123B32]">
+                <Link href="/receipt/rcpt-142" className="hover:text-[#0F172A]">
                   Sample public receipt (rcpt-142)
                 </Link>
               </li>
@@ -293,7 +289,7 @@ export function TrustFaqCtaFooter() {
                   href="https://fiber.world"
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1 hover:text-[#123B32]"
+                  className="inline-flex items-center gap-1 hover:text-[#0F172A]"
                 >
                   <span>Fiber Network (fiber.world)</span>
                   <ExternalLink className="h-3.5 w-3.5" />
@@ -304,7 +300,7 @@ export function TrustFaqCtaFooter() {
                   href="https://github.com/nervosnetwork/fiber"
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1 hover:text-[#123B32]"
+                  className="inline-flex items-center gap-1 hover:text-[#0F172A]"
                 >
                   <span>Fiber GitHub repository</span>
                   <ExternalLink className="h-3.5 w-3.5" />
@@ -313,7 +309,7 @@ export function TrustFaqCtaFooter() {
             </ul>
           </div>
         </div>
-        <div className="mx-auto mt-10 flex max-w-7xl flex-wrap items-center justify-between gap-4 border-t border-[#123B32]/10 px-4 pt-6 text-xs text-[#66766E] sm:px-6 lg:px-8">
+        <div className="mx-auto mt-10 flex max-w-7xl flex-wrap items-center justify-between gap-4 border-t border-slate-200 px-4 pt-6 text-xs text-[#64748B] sm:px-6 lg:px-8">
           <span>MergeMint — Fund the issue. Verify the merge. Release the reward.</span>
           <span className="font-mono">Demo showcase · Illustrative fixtures</span>
         </div>

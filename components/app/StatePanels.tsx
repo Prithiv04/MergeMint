@@ -8,7 +8,7 @@ export function AppLoadingSkeleton({ rows = 3 }: { rows?: number }) {
       {Array.from({ length: rows }).map((_, i) => (
         <div
           key={i}
-          className="h-24 animate-pulse rounded-2xl border border-[rgba(160,200,180,0.1)] bg-[#18241F]"
+          className="h-24 animate-pulse rounded-xl border border-white/[0.07] bg-[#141922]"
         />
       ))}
     </div>
@@ -35,12 +35,12 @@ export function AppEmptyState({
   onSecondary?: () => void;
 }) {
   return (
-    <div className="rounded-2xl border border-[rgba(160,200,180,0.12)] bg-[#18241F] p-8 sm:p-10 text-center">
-      <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl border border-[#20B985]/25 bg-[#20B985]/10 text-[#91E7C0]">
+    <div className="rounded-xl border border-white/[0.08] bg-[#141922] p-8 sm:p-10 text-center">
+      <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl border border-white/[0.1] bg-[#191F2B] text-[#93C5FD]">
         <Icon className="h-5 w-5" />
       </div>
-      <h3 className="mt-3.5 text-base font-semibold text-[#F2F7F3]">{title}</h3>
-      <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-[#A0ADA6]">
+      <h3 className="mt-3.5 text-sm font-semibold text-[#F3F4F6]">{title}</h3>
+      <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-[#8B949E]">
         {description}
       </p>
       {(actionLabel || secondaryLabel) && (
@@ -48,7 +48,7 @@ export function AppEmptyState({
           {actionLabel && actionHref && (
             <Link
               href={actionHref}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#20B985] px-4 py-2 text-xs font-semibold text-[#0C1110] transition-colors hover:bg-[#91E7C0]"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#3B82F6]"
             >
               {actionLabel}
             </Link>
@@ -57,7 +57,7 @@ export function AppEmptyState({
             <button
               type="button"
               onClick={onAction}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#20B985] px-4 py-2 text-xs font-semibold text-[#0C1110] transition-colors hover:bg-[#91E7C0] cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#3B82F6] cursor-pointer"
             >
               {actionLabel}
             </button>
@@ -66,7 +66,7 @@ export function AppEmptyState({
             <button
               type="button"
               onClick={onSecondary}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[rgba(160,200,180,0.16)] bg-[#151F1B] px-4 py-2 text-xs font-medium text-[#F2F7F3] hover:border-[#20B985]/40 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.1] bg-[#191F2B] px-4 py-2 text-xs font-medium text-[#E5E7EB] transition-colors hover:border-white/[0.2] hover:bg-[#202736] cursor-pointer"
             >
               {secondaryLabel}
             </button>
@@ -81,7 +81,7 @@ export function AppErrorState({
   title = "Unable to reach backend service",
   description = "GitHub or Fiber RPC endpoints are not connected in this local demo workspace.",
   onRetry,
-  retryLabel = "Retry with demo fixtures",
+  retryLabel = "Retry",
 }: {
   title?: string;
   description?: string;
@@ -91,20 +91,20 @@ export function AppErrorState({
   return (
     <div
       role="alert"
-      className="rounded-2xl border border-rose-400/25 bg-rose-400/10 p-8 text-center"
+      className="rounded-xl border border-rose-500/25 bg-rose-500/[0.07] p-8 text-center"
     >
-      <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl border border-rose-400/30 bg-rose-400/15 text-rose-300">
+      <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl border border-rose-500/30 bg-rose-500/15 text-rose-300">
         <AlertTriangle className="h-5 w-5" />
       </div>
-      <h3 className="mt-3.5 text-base font-semibold text-[#F2F7F3]">{title}</h3>
-      <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-[#A0ADA6]">
+      <h3 className="mt-3.5 text-sm font-semibold text-[#F3F4F6]">{title}</h3>
+      <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-[#9CA3AF]">
         {description}
       </p>
       {onRetry && (
         <button
           type="button"
           onClick={onRetry}
-          className="mt-5 rounded-xl bg-[#20B985] px-4 py-2 text-xs font-semibold text-[#0C1110] transition-colors hover:bg-[#91E7C0] cursor-pointer"
+          className="mt-5 rounded-lg border border-white/[0.12] bg-[#191F2B] px-4 py-2 text-xs font-medium text-[#F3F4F6] transition-colors hover:border-[#3B82F6]/40 hover:bg-[#202736] cursor-pointer"
         >
           {retryLabel}
         </button>

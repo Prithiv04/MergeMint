@@ -22,8 +22,8 @@ export function MergeMintLogo({
         className={cn(
           "relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition-colors",
           isDark
-            ? "border-[#91E7C0]/25 bg-gradient-to-br from-[#18241F] to-[#101917] shadow-[0_0_18px_-4px_rgba(32,185,133,0.45)]"
-            : "border-[#15966F]/25 bg-gradient-to-br from-[#123B32] to-[#15966F] shadow-[0_4px_14px_-4px_rgba(21,150,111,0.45)]"
+            ? "border-white/[0.12] bg-[#141922]"
+            : "border-slate-800/15 bg-[#0F172A]"
         )}
       >
         <svg
@@ -39,33 +39,33 @@ export function MergeMintLogo({
             cx="7"
             cy="6.5"
             r="2.2"
-            stroke={isDark ? "#91E7C0" : "#B8F0D8"}
+            stroke="#93C5FD"
             strokeWidth="1.8"
           />
           <circle
             cx="7"
             cy="17.5"
             r="2.2"
-            stroke={isDark ? "#91E7C0" : "#B8F0D8"}
+            stroke="#93C5FD"
             strokeWidth="1.8"
           />
           <path
             d="M7 8.7V15.3"
-            stroke={isDark ? "#20B985" : "#E9F7EF"}
+            stroke="#CBD5E1"
             strokeWidth="1.8"
             strokeLinecap="round"
           />
           <path
             d="M7 11.8C10.5 11.8 11.2 12 13.6 12"
-            stroke={isDark ? "#91E7C0" : "#FFFFFF"}
+            stroke="#E2E8F0"
             strokeWidth="1.8"
             strokeLinecap="round"
           />
           <path
             d="M17.2 8.2L20.8 12L17.2 15.8L13.6 12L17.2 8.2Z"
-            fill={isDark ? "#20B985" : "#B8F0D8"}
-            stroke={isDark ? "#91E7C0" : "#FFFFFF"}
-            strokeWidth="1.4"
+            fill="#10B981"
+            stroke="#34D399"
+            strokeWidth="1.3"
             strokeLinejoin="round"
           />
         </svg>
@@ -73,11 +73,11 @@ export function MergeMintLogo({
       {!compact && (
         <span
           className={cn(
-            "text-[17px] font-semibold tracking-tight",
-            isDark ? "text-[#F2F7F3]" : "text-[#123B32]"
+            "text-[16px] font-semibold tracking-tight",
+            isDark ? "text-[#F3F4F6]" : "text-[#0F172A]"
           )}
         >
-          Merge<span className={isDark ? "text-[#20B985]" : "text-[#15966F]"}>Mint</span>
+          Merge<span className={isDark ? "text-[#93C5FD]" : "text-[#2563EB]"}>Mint</span>
         </span>
       )}
     </span>

@@ -26,6 +26,7 @@ import {
   Search,
   Settings,
   ShieldCheck,
+  Wifi,
   WifiOff,
   X,
 } from "lucide-react";
@@ -109,14 +110,14 @@ function AuthQueryBanner({
     actionError ||
     (authErrorCode
       ? AUTH_ERROR_MESSAGES[authErrorCode] ||
-        "GitHub authentication could not be completed."
+      "GitHub authentication could not be completed."
       : null);
 
   if (bannerError) {
     return (
-      <div className="mb-5 flex items-start justify-between gap-3 rounded-xl border border-rose-400/25 bg-rose-400/10 px-4 py-3 text-xs text-rose-200">
+      <div className="mb-5 flex items-start justify-between gap-3 rounded-lg border border-rose-500/25 bg-rose-500/[0.08] px-4 py-3 text-xs text-rose-200">
         <div className="flex items-start gap-2.5">
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-300" />
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
           <div>
             <span className="font-semibold">GitHub connection notice: </span>
             <span>{bannerError}</span>
@@ -128,7 +129,7 @@ function AuthQueryBanner({
             onClearActionError();
             if (authErrorCode) dismissParams();
           }}
-          className="rounded-md p-1 text-rose-200/80 hover:bg-rose-400/15 hover:text-rose-100 cursor-pointer"
+          className="rounded-md p-1 text-rose-200/80 hover:bg-rose-500/15 hover:text-rose-100 cursor-pointer"
           aria-label="Dismiss notification"
         >
           <X className="h-3.5 w-3.5" />
@@ -139,18 +140,19 @@ function AuthQueryBanner({
 
   if (githubParam === "connected" && githubConnected) {
     return (
-      <div className="mb-5 flex items-center justify-between gap-3 rounded-xl border border-[#20B985]/35 bg-[#20B985]/12 px-4 py-3 text-xs text-[#91E7C0]">
+      <div className="mb-5 flex items-center justify-between gap-3 rounded-lg border border-[#10B981]/30 bg-[#10B981]/[0.08] px-4 py-3 text-xs text-[#D1FAE5]">
         <div className="flex items-center gap-2.5">
-          <CheckCircle2 className="h-4 w-4 shrink-0 text-[#20B985]" />
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981]" />
           <span>
             <span className="font-semibold">GitHub Connected</span>
-            {username ? ` as @${username}` : ""} with <code className="font-mono">repo</code> scope.
+            {username ? ` as @${username}` : ""} with{" "}
+            <code className="font-mono text-[#6EE7B7]">repo</code> scope.
           </span>
         </div>
         <button
           type="button"
           onClick={dismissParams}
-          className="rounded-md p-1 text-[#91E7C0]/80 hover:bg-[#20B985]/20 hover:text-[#F2F7F3] cursor-pointer"
+          className="rounded-md p-1 text-[#A7F3D0]/80 hover:bg-[#10B981]/15 hover:text-white cursor-pointer"
           aria-label="Dismiss connected notice"
         >
           <X className="h-3.5 w-3.5" />
@@ -160,6 +162,55 @@ function AuthQueryBanner({
   }
 
   return null;
+}
+
+function getFiberStatusSummary(
+  integrations: ReturnType<typeof useDemoStore>["integrations"],
+  dataMode: "live" | "demo"
+) {
+  const fiber = integrations?.fiber;
+  if (fiber?.state === "connected") {
+    return {
+      kind: "connected" as const,
+      shortLabel: "Fiber: Testnet",
+      sidebarLabel: "Connected",
+      badgeClass: "border-[#10B981]/30 bg-[#10B981]/12 text-[#34D399]",
+      dotClass: "bg-[#10B981]",
+      textClass: "text-[#34D399]",
+    };
+  }
+  if (fiber?.state === "disconnected") {
+    const isError =
+      fiber.detail?.toLowerCase().includes("unreachable") ||
+      fiber.detail?.toLowerCase().includes("rejected") ||
+      fiber.detail?.toLowerCase().includes("error");
+    if (isError) {
+      return {
+        kind: "error" as const,
+        shortLabel: "Fiber: RPC Error",
+        sidebarLabel: "Error",
+        badgeClass: "border-rose-500/25 bg-rose-500/10 text-rose-300",
+        dotClass: "bg-rose-400",
+        textClass: "text-rose-300",
+      };
+    }
+    return {
+      kind: "offline" as const,
+      shortLabel: dataMode === "live" ? "Fiber: Offline" : "Fiber: Offline (Demo)",
+      sidebarLabel: "Offline",
+      badgeClass: "border-amber-400/25 bg-amber-400/10 text-amber-200",
+      dotClass: "bg-amber-400",
+      textClass: "text-amber-300",
+    };
+  }
+  return {
+    kind: "not_configured" as const,
+    shortLabel: dataMode === "live" ? "Fiber: Not configured" : "Fiber: Demo mode",
+    sidebarLabel: "Not configured",
+    badgeClass: "border-white/[0.1] bg-white/[0.04] text-[#9CA3AF]",
+    dotClass: "bg-[#8B949E]",
+    textClass: "text-[#9CA3AF]",
+  };
 }
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -194,6 +245,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const menusRef = useRef<HTMLDivElement | null>(null);
 
   const meta = useMemo(() => getPageMeta(pathname), [pathname]);
+  const fiberSummary = useMemo(
+    () => getFiberStatusSummary(integrations, dataMode),
+    [integrations, dataMode]
+  );
 
   useEffect(() => {
     const onPointerDown = (e: MouseEvent) => {
@@ -246,10 +301,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const renderSidebarBody = (isMobile = false) => {
     const isCollapsed = !isMobile && collapsed;
     return (
-      <div className="flex h-full flex-col justify-between bg-[#101917] text-[#F2F7F3]">
+      <div className="flex h-full flex-col justify-between bg-[#0F131A] text-[#F3F4F6]">
         <div>
           {/* Brand + collapse toggle */}
-          <div className="flex h-16 items-center justify-between border-b border-[rgba(160,200,180,0.12)] px-4">
+          <div className="flex h-16 items-center justify-between border-b border-white/[0.08] px-4">
             <Link
               href="/"
               onClick={() => setMobileOpen(false)}
@@ -262,7 +317,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <button
                 type="button"
                 onClick={() => setMobileOpen(false)}
-                className="rounded-lg p-1.5 text-[#A0ADA6] hover:bg-[#151F1B] hover:text-[#F2F7F3] cursor-pointer"
+                className="rounded-lg p-1.5 text-[#8B949E] hover:bg-white/[0.06] hover:text-[#F3F4F6] cursor-pointer"
                 aria-label="Close sidebar"
               >
                 <X className="h-4 w-4" />
@@ -271,7 +326,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <button
                 type="button"
                 onClick={() => setCollapsed((v) => !v)}
-                className="rounded-lg p-1.5 text-[#A0ADA6] hover:bg-[#151F1B] hover:text-[#F2F7F3] cursor-pointer"
+                className="rounded-lg p-1.5 text-[#8B949E] hover:bg-white/[0.06] hover:text-[#F3F4F6] cursor-pointer"
                 aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
               >
                 {isCollapsed ? (
@@ -285,15 +340,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
           {/* Workspace selector */}
           {!isCollapsed && (
-            <div className="border-b border-[rgba(160,200,180,0.12)] p-3">
-              <label className="block font-mono text-[10px] uppercase tracking-wider text-[#A0ADA6]">
+            <div className="border-b border-white/[0.08] p-3">
+              <label className="block font-mono text-[10px] uppercase tracking-wider text-[#8B949E]">
                 Workspace
               </label>
               <div className="relative mt-1.5">
                 <select
                   value={activeWorkspace.id}
                   onChange={(e) => setActiveWorkspaceId(e.target.value)}
-                  className="w-full appearance-none rounded-lg border border-[rgba(160,200,180,0.16)] bg-[#151F1B] py-2 pr-8 pl-3 text-xs font-medium text-[#F2F7F3] focus:border-[#20B985] focus:outline-none cursor-pointer"
+                  className="w-full appearance-none rounded-lg border border-white/[0.09] bg-[#141922] py-2 pr-8 pl-3 text-xs font-medium text-[#F3F4F6] focus:border-[#3B82F6] focus:outline-none cursor-pointer"
                   aria-label="Select workspace"
                 >
                   {workspaces.map((ws) => (
@@ -302,7 +357,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     </option>
                   ))}
                 </select>
-                <ChevronDown className="pointer-events-none absolute top-2.5 right-2.5 h-3.5 w-3.5 text-[#A0ADA6]" />
+                <ChevronDown className="pointer-events-none absolute top-2.5 right-2.5 h-3.5 w-3.5 text-[#8B949E]" />
               </div>
             </div>
           )}
@@ -326,17 +381,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   aria-current={active ? "page" : undefined}
                   title={isCollapsed ? item.label : undefined}
                   className={cn(
-                    "group relative flex items-center justify-between gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
+                    "group relative flex items-center justify-between gap-2.5 rounded-lg px-3 py-2 text-[13px] font-medium transition-colors",
                     active
-                      ? "bg-[#20B985]/15 text-[#91E7C0] border border-[#20B985]/35"
-                      : "text-[#A0ADA6] border border-transparent hover:bg-[#151F1B] hover:text-[#F2F7F3]",
+                      ? "border border-[#3B82F6]/25 bg-[#3B82F6]/12 text-[#93C5FD]"
+                      : "border border-transparent text-[#8B949E] hover:bg-white/[0.04] hover:text-[#F3F4F6]",
                     isCollapsed && "justify-center px-2"
                   )}
                 >
                   {active && !isCollapsed && !prefersReduced && (
                     <motion.span
                       layoutId="mm-sidebar-active-bar"
-                      className="absolute top-2 bottom-2 left-0.5 w-1 rounded-full bg-[#20B985]"
+                      className="absolute top-2 bottom-2 left-0.5 w-0.5 rounded-full bg-[#3B82F6]"
                       transition={{ type: "spring", stiffness: 360, damping: 30 }}
                     />
                   )}
@@ -345,8 +400,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       className={cn(
                         "h-4 w-4 shrink-0",
                         active
-                          ? "text-[#20B985]"
-                          : "text-[#A0ADA6] group-hover:text-[#F2F7F3]"
+                          ? "text-[#60A5FA]"
+                          : "text-[#8B949E] group-hover:text-[#F3F4F6]"
                       )}
                     />
                     {!isCollapsed && (
@@ -356,10 +411,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   {!isCollapsed && badgeCount > 0 && (
                     <span
                       className={cn(
-                        "rounded-full px-1.5 py-0.5 font-mono text-[10px] font-medium",
+                        "rounded-md px-1.5 py-0.5 font-mono text-[10px] font-medium tabular-nums",
                         active
-                          ? "bg-[#20B985]/25 text-[#91E7C0]"
-                          : "bg-[#151F1B] text-[#A0ADA6]"
+                          ? "bg-[#3B82F6]/20 text-[#93C5FD]"
+                          : "bg-white/[0.05] text-[#8B949E]"
                       )}
                     >
                       {badgeCount}
@@ -372,48 +427,70 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
 
         {/* Bottom status & profile */}
-        <div className="border-t border-[rgba(160,200,180,0.12)] p-3 space-y-2.5">
+        <div className="border-t border-white/[0.08] p-3 space-y-2.5">
           {!isCollapsed ? (
-            <div className="rounded-xl border border-[rgba(160,200,180,0.12)] bg-[#151F1B] p-3 space-y-2 text-xs">
+            <div className="rounded-lg border border-white/[0.07] bg-[#141922] p-3 space-y-2 text-xs">
               <div className="flex items-center justify-between">
-                <span className="text-[#A0ADA6]">Fiber network</span>
-                <span className="inline-flex items-center gap-1 font-mono text-[11px] text-amber-300">
-                  <WifiOff className="h-3 w-3" />
-                  Disconnected
+                <span className="text-[#8B949E]">Fiber network</span>
+                <span
+                  className={cn(
+                    "inline-flex items-center gap-1 font-mono text-[11px]",
+                    fiberSummary.textClass
+                  )}
+                >
+                  {fiberSummary.kind === "connected" ? (
+                    <Wifi className="h-3 w-3" />
+                  ) : (
+                    <WifiOff className="h-3 w-3" />
+                  )}
+                  {fiberSummary.sidebarLabel}
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-[#A0ADA6]">GitHub App</span>
-                <span className="font-mono text-[11px] text-[#A0ADA6]">
-                  Demo fixtures
+                <span className="text-[#8B949E]">GitHub OAuth</span>
+                <span
+                  className={cn(
+                    "font-mono text-[11px]",
+                    githubConnected ? "text-[#34D399]" : "text-[#8B949E]"
+                  )}
+                >
+                  {githubConnected && authUser
+                    ? `@${authUser.handle}`
+                    : "Not connected"}
                 </span>
               </div>
             </div>
           ) : (
             <div
-              title="Fiber disconnected · GitHub demo fixtures"
-              className="flex justify-center py-1 text-amber-300"
+              title={`Fiber: ${fiberSummary.sidebarLabel}`}
+              className={cn("flex justify-center py-1", fiberSummary.textClass)}
             >
-              <WifiOff className="h-4 w-4" />
+              {fiberSummary.kind === "connected" ? (
+                <Wifi className="h-4 w-4" />
+              ) : (
+                <WifiOff className="h-4 w-4" />
+              )}
             </div>
           )}
 
           <div
             className={cn(
-              "flex items-center gap-2.5 rounded-xl border border-[rgba(160,200,180,0.12)] bg-[#151F1B] p-2.5",
+              "flex items-center gap-2.5 rounded-lg border border-white/[0.07] bg-[#141922] p-2.5",
               isCollapsed && "justify-center"
             )}
           >
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#20B985]/20 font-mono text-xs font-semibold text-[#91E7C0]">
-              EV
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-white/[0.08] bg-[#191F2B] font-mono text-xs font-semibold text-[#93C5FD]">
+              {authUser ? authUser.handle.slice(0, 2).toUpperCase() : "EV"}
             </div>
             {!isCollapsed && (
               <div className="min-w-0 flex-1">
-                <div className="truncate text-xs font-semibold text-[#F2F7F3]">
-                  {settings.displayName}
+                <div className="truncate text-xs font-medium text-[#F3F4F6]">
+                  {authUser ? authUser.name : settings.displayName}
                 </div>
-                <div className="truncate font-mono text-[10px] text-[#A0ADA6]">
-                  @evance · Sample role
+                <div className="truncate font-mono text-[10px] text-[#8B949E]">
+                  {githubConnected && authUser
+                    ? `@${authUser.handle} · GitHub`
+                    : "@evance · Demo profile"}
                 </div>
               </div>
             )}
@@ -424,11 +501,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <div className="flex min-h-screen bg-[#0C1110] text-[#F2F7F3] selection:bg-[#20B985]/30 selection:text-[#F2F7F3]">
+    <div className="flex min-h-screen bg-[#0A0D12] text-[#F3F4F6] selection:bg-[#3B82F6]/30 selection:text-white">
       {/* Desktop Sidebar */}
       <aside
         className={cn(
-          "hidden shrink-0 border-r border-[rgba(160,200,180,0.12)] lg:block transition-all duration-200",
+          "hidden shrink-0 border-r border-white/[0.08] lg:block transition-all duration-200",
           collapsed ? "w-[74px]" : "w-64"
         )}
       >
@@ -444,14 +521,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setMobileOpen(false)}
-              className="fixed inset-0 bg-black/65 backdrop-blur-xs"
+              className="fixed inset-0 bg-black/70 backdrop-blur-xs"
             />
             <motion.aside
               initial={{ x: -270 }}
               animate={{ x: 0 }}
               exit={{ x: -270 }}
               transition={{ duration: 0.2 }}
-              className="relative z-10 w-72 max-w-[85vw] border-r border-[rgba(160,200,180,0.12)]"
+              className="relative z-10 w-72 max-w-[85vw] border-r border-white/[0.08]"
             >
               {renderSidebarBody(true)}
             </motion.aside>
@@ -462,28 +539,29 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Main Column */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Topbar */}
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-[rgba(160,200,180,0.12)] bg-[#0C1110]/90 px-4 backdrop-blur-md sm:px-6">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-white/[0.08] bg-[#0A0D12]/90 px-4 backdrop-blur-md sm:px-6">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[rgba(160,200,180,0.14)] bg-[#151F1B] text-[#F2F7F3] lg:hidden cursor-pointer"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/[0.09] bg-[#141922] text-[#F3F4F6] lg:hidden cursor-pointer"
               aria-label="Open menu"
             >
               <Menu className="h-4 w-4" />
             </button>
             <div className="min-w-0">
-              <div className="hidden items-center gap-1.5 font-mono text-[11px] text-[#A0ADA6] sm:flex">
+              <div className="hidden items-center gap-1.5 font-mono text-[11px] text-[#8B949E] sm:flex">
                 <span>MergeMint</span>
                 <span>/</span>
                 <span>{meta.crumb}</span>
               </div>
               <div className="flex items-center gap-2">
-                <h1 className="truncate text-base font-semibold text-[#F2F7F3] sm:text-lg">
+                <h1 className="truncate text-base font-semibold tracking-tight text-[#F3F4F6] sm:text-lg">
                   {meta.title}
                 </h1>
                 {dataMode === "live" ? (
-                  <span className="inline-flex items-center gap-1 rounded-full border border-[#20B985]/35 bg-[#20B985]/15 px-2.5 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-[#91E7C0]">
+                  <span className="inline-flex items-center gap-1.5 rounded-md border border-[#10B981]/30 bg-[#10B981]/10 px-2 py-0.5 font-mono text-[10px] font-medium tracking-wider text-[#34D399]">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
                     LIVE · SQLITE
                   </span>
                 ) : (
@@ -494,7 +572,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   onClick={() =>
                     setDataMode(dataMode === "live" ? "demo" : "live")
                   }
-                  className="hidden rounded-md border border-[rgba(160,200,180,0.16)] bg-[#151F1B] px-2 py-0.5 font-mono text-[10px] text-[#A0ADA6] hover:border-[#20B985]/40 hover:text-[#F2F7F3] sm:inline-flex cursor-pointer"
+                  className="hidden rounded-md border border-white/[0.1] bg-[#141922] px-2 py-0.5 font-mono text-[10px] text-[#9CA3AF] transition-colors hover:border-[#3B82F6]/40 hover:text-[#93C5FD] sm:inline-flex cursor-pointer"
                   title="Switch between real SQLite records and demo fixtures"
                 >
                   {dataMode === "live" ? "View Demo" : "View Live"}
@@ -503,23 +581,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
           </div>
 
-          <div ref={menusRef} className="flex items-center gap-2.5">
+          <div ref={menusRef} className="flex items-center gap-2">
             {/* Search */}
             <form onSubmit={handleSearchSubmit} className="relative hidden md:block">
-              <Search className="pointer-events-none absolute top-2.5 left-3 h-3.5 w-3.5 text-[#A0ADA6]" />
+              <Search className="pointer-events-none absolute top-2.5 left-3 h-3.5 w-3.5 text-[#8B949E]" />
               <input
                 type="search"
                 value={searchValue}
                 onChange={(e) => setSearchValue(e.target.value)}
                 placeholder="Search bounties or issues..."
-                className="h-9 w-56 rounded-lg border border-[rgba(160,200,180,0.14)] bg-[#151F1B] pr-3 pl-8 text-xs text-[#F2F7F3] placeholder-[#A0ADA6]/70 focus:border-[#20B985] focus:outline-none lg:w-64"
+                className="h-9 w-52 rounded-lg border border-white/[0.09] bg-[#141922] pr-3 pl-8 text-xs text-[#F3F4F6] placeholder-[#8B949E] transition-colors focus:border-[#3B82F6] focus:outline-none lg:w-60"
               />
             </form>
 
             {/* Quick create */}
             <Link
               href="/app/bounties/new"
-              className="hidden items-center gap-1.5 rounded-lg bg-[#20B985] px-3 py-2 text-xs font-semibold text-[#0C1110] transition-colors hover:bg-[#91E7C0] sm:inline-flex"
+              className="hidden items-center gap-1.5 rounded-lg bg-[#2563EB] px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-[#3B82F6] sm:inline-flex"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>New bounty</span>
@@ -527,20 +605,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
             {/* GitHub OAuth Connect / Connected + Disconnect */}
             {githubConnected && authUser ? (
-              <div className="inline-flex items-center gap-1.5 rounded-lg border border-[#20B985]/35 bg-[#20B985]/12 px-2.5 py-1.5 text-xs">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#20B985]" />
-                <GitBranch className="h-3.5 w-3.5 text-[#91E7C0]" />
-                <span className="font-medium text-[#91E7C0]">
+              <div className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.1] bg-[#141922] px-2.5 py-1.5 text-xs">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
+                <GitBranch className="h-3.5 w-3.5 text-[#34D399]" />
+                <span className="font-medium text-[#E5E7EB]">
                   GitHub Connected
                 </span>
-                <span className="hidden font-mono text-[11px] text-[#F2F7F3] md:inline">
+                <span className="hidden font-mono text-[11px] text-[#93C5FD] md:inline">
                   @{authUser.handle}
                 </span>
                 <button
                   type="button"
                   disabled={disconnectingGitHub}
                   onClick={() => void handleDisconnectGitHub()}
-                  className="ml-1 hidden rounded-md border border-[rgba(160,200,180,0.18)] bg-[#101917] px-2 py-0.5 text-[11px] font-medium text-[#A0ADA6] hover:border-rose-400/35 hover:text-rose-200 disabled:opacity-50 sm:inline-flex items-center gap-1 cursor-pointer"
+                  className="ml-1 hidden rounded-md border border-white/[0.1] bg-[#191F2B] px-2 py-0.5 text-[11px] font-medium text-[#9CA3AF] transition-colors hover:border-rose-400/35 hover:text-rose-200 disabled:opacity-50 sm:inline-flex items-center gap-1 cursor-pointer"
                 >
                   {disconnectingGitHub && (
                     <Loader2 className="h-3 w-3 animate-spin" />
@@ -556,9 +634,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     ? "Authorize MergeMint with GitHub (repo scope)"
                     : "GitHub OAuth credentials are not configured yet"
                 }
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[rgba(160,200,180,0.22)] bg-[#151F1B] px-3 py-1.5 text-xs font-medium text-[#F2F7F3] transition-colors hover:border-[#20B985]/50 hover:text-[#91E7C0]"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.12] bg-[#141922] px-3 py-1.5 text-xs font-medium text-[#F3F4F6] transition-colors hover:border-[#3B82F6]/50 hover:text-[#93C5FD]"
               >
-                <GitBranch className="h-3.5 w-3.5 text-[#20B985]" />
+                <GitBranch className="h-3.5 w-3.5 text-[#60A5FA]" />
                 <span>
                   {authUser ? "Reconnect GitHub" : "Connect GitHub"}
                 </span>
@@ -573,26 +651,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               }
               className={cn(
                 "hidden items-center gap-1.5 rounded-lg border px-2.5 py-1.5 font-mono text-[11px] xl:inline-flex",
-                integrations?.fiber.state === "connected"
-                  ? "border-[#20B985]/35 bg-[#20B985]/15 text-[#91E7C0]"
-                  : "border-amber-300/20 bg-amber-300/10 text-amber-200"
+                fiberSummary.badgeClass
               )}
             >
-              <span
-                className={cn(
-                  "h-1.5 w-1.5 rounded-full",
-                  integrations?.fiber.state === "connected"
-                    ? "bg-[#20B985]"
-                    : "bg-amber-300"
-                )}
-              />
-              <span>
-                {integrations?.fiber.state === "connected"
-                  ? "Fiber: Testnet"
-                  : dataMode === "live"
-                    ? "Fiber: Not configured"
-                    : "Fiber: Offline (Demo)"}
-              </span>
+              <span className={cn("h-1.5 w-1.5 rounded-full", fiberSummary.dotClass)} />
+              <span>{fiberSummary.shortLabel}</span>
             </span>
 
             {/* Notifications */}
@@ -603,24 +666,32 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   setNotifOpen((v) => !v);
                   setUserOpen(false);
                 }}
-                className="relative flex h-9 w-9 items-center justify-center rounded-lg border border-[rgba(160,200,180,0.14)] bg-[#151F1B] text-[#A0ADA6] hover:text-[#F2F7F3] cursor-pointer"
+                className="relative flex h-9 w-9 items-center justify-center rounded-lg border border-white/[0.09] bg-[#141922] text-[#8B949E] transition-colors hover:border-white/[0.18] hover:text-[#F3F4F6] cursor-pointer"
                 aria-label="Notifications"
               >
                 <Bell className="h-4 w-4" />
-                <span className="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-[#20B985]" />
+                {activity.length > 0 && (
+                  <span className="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-[#3B82F6]" />
+                )}
               </button>
 
               {notifOpen && (
-                <div className="absolute right-0 mt-2 w-80 rounded-xl border border-[rgba(160,200,180,0.16)] bg-[#151F1B] p-3 shadow-2xl z-40">
-                  <div className="flex items-center justify-between border-b border-[rgba(160,200,180,0.12)] pb-2">
-                    <span className="text-xs font-semibold text-[#F2F7F3]">
-                      Sample activity feed
+                <div className="absolute right-0 mt-2 w-80 rounded-xl border border-white/[0.1] bg-[#141922] p-3 shadow-2xl z-40">
+                  <div className="flex items-center justify-between border-b border-white/[0.08] pb-2">
+                    <span className="text-xs font-semibold text-[#F3F4F6]">
+                      {dataMode === "live" ? "Live activity feed" : "Sample activity feed"}
                     </span>
-                    <DemoBadge label="DEMO" theme="dark" />
+                    {dataMode === "live" ? (
+                      <span className="font-mono text-[10px] uppercase tracking-wider text-[#34D399]">
+                        LIVE
+                      </span>
+                    ) : (
+                      <DemoBadge label="DEMO" theme="dark" />
+                    )}
                   </div>
                   <div className="mt-2 max-h-64 space-y-2 overflow-y-auto">
                     {activity.length === 0 ? (
-                      <p className="rounded-lg bg-[#18241F] p-3 text-center text-xs text-[#A0ADA6]">
+                      <p className="rounded-lg bg-[#0F131A] p-3 text-center text-xs text-[#8B949E]">
                         No notifications in this workspace.
                       </p>
                     ) : (
@@ -633,12 +704,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                               : "/app/history"
                           }
                           onClick={() => setNotifOpen(false)}
-                          className="block rounded-lg border border-transparent bg-[#18241F] p-2.5 text-xs hover:border-[#20B985]/35"
+                          className="block rounded-lg border border-transparent bg-[#0F131A] p-2.5 text-xs transition-colors hover:border-[#3B82F6]/35"
                         >
-                          <div className="font-medium text-[#F2F7F3]">
+                          <div className="font-medium text-[#F3F4F6]">
                             {ev.title}
                           </div>
-                          <div className="mt-0.5 text-[11px] text-[#A0ADA6]">
+                          <div className="mt-0.5 text-[11px] text-[#8B949E]">
                             {ev.statusLabel}
                           </div>
                         </Link>
@@ -648,7 +719,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <Link
                     href="/app/history"
                     onClick={() => setNotifOpen(false)}
-                    className="mt-2 block text-center text-xs font-medium text-[#91E7C0] hover:underline"
+                    className="mt-2 block text-center text-xs font-medium text-[#60A5FA] hover:underline"
                   >
                     View full activity →
                   </Link>
@@ -664,24 +735,29 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   setUserOpen((v) => !v);
                   setNotifOpen(false);
                 }}
-                className="flex h-9 items-center gap-2 rounded-lg border border-[rgba(160,200,180,0.14)] bg-[#151F1B] px-2.5 text-xs font-medium text-[#F2F7F3] hover:border-[#20B985]/40 cursor-pointer"
+                className="flex h-9 items-center gap-2 rounded-lg border border-white/[0.09] bg-[#141922] px-2.5 text-xs font-medium text-[#F3F4F6] transition-colors hover:border-white/[0.18] cursor-pointer"
                 aria-label="User menu"
               >
-                <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[#20B985]/20 font-mono text-[11px] font-semibold text-[#91E7C0]">
+                <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[#191F2B] font-mono text-[11px] font-semibold text-[#93C5FD]">
                   {authUser
                     ? authUser.handle.slice(0, 2).toUpperCase()
                     : "EV"}
                 </span>
-                <ChevronDown className="h-3.5 w-3.5 text-[#A0ADA6]" />
+                <ChevronDown className="h-3.5 w-3.5 text-[#8B949E]" />
               </button>
 
               {userOpen && (
-                <div className="absolute right-0 mt-2 w-64 rounded-xl border border-[rgba(160,200,180,0.16)] bg-[#151F1B] p-2 shadow-2xl z-40">
-                  <div className="border-b border-[rgba(160,200,180,0.12)] px-2.5 py-2">
-                    <div className="text-xs font-semibold text-[#F2F7F3]">
+                <div className="absolute right-0 mt-2 w-64 rounded-xl border border-white/[0.1] bg-[#141922] p-2 shadow-2xl z-40">
+                  <div className="border-b border-white/[0.08] px-2.5 py-2">
+                    <div className="text-xs font-semibold text-[#F3F4F6]">
                       {authUser ? authUser.name : settings.displayName}
                     </div>
-                    <div className="font-mono text-[11px] text-[#91E7C0]">
+                    <div
+                      className={cn(
+                        "font-mono text-[11px]",
+                        githubConnected ? "text-[#34D399]" : "text-[#8B949E]"
+                      )}
+                    >
                       {githubConnected && authUser
                         ? `GitHub Connected · @${authUser.handle}`
                         : authUser
@@ -695,7 +771,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                         type="button"
                         disabled={disconnectingGitHub}
                         onClick={() => void handleDisconnectGitHub()}
-                        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs text-rose-200 hover:bg-[#18241F] disabled:opacity-50 cursor-pointer"
+                        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs text-rose-300 hover:bg-white/[0.05] disabled:opacity-50 cursor-pointer"
                       >
                         {disconnectingGitHub ? (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -708,7 +784,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       <a
                         href="/api/auth/github"
                         onClick={() => setUserOpen(false)}
-                        className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs text-[#91E7C0] hover:bg-[#18241F]"
+                        className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs text-[#60A5FA] hover:bg-white/[0.05]"
                       >
                         <GitBranch className="h-3.5 w-3.5" />
                         <span>Connect GitHub</span>
@@ -717,7 +793,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     <Link
                       href="/app/settings"
                       onClick={() => setUserOpen(false)}
-                      className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs text-[#A0ADA6] hover:bg-[#18241F] hover:text-[#F2F7F3]"
+                      className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs text-[#9CA3AF] hover:bg-white/[0.05] hover:text-[#F3F4F6]"
                     >
                       <Settings className="h-3.5 w-3.5" />
                       <span>Workspace settings</span>
@@ -728,7 +804,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                         resetDemoData();
                         setUserOpen(false);
                       }}
-                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs text-[#A0ADA6] hover:bg-[#18241F] hover:text-[#F2F7F3] cursor-pointer"
+                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs text-[#9CA3AF] hover:bg-white/[0.05] hover:text-[#F3F4F6] cursor-pointer"
                     >
                       <RotateCcw className="h-3.5 w-3.5" />
                       <span>Reset demo fixtures</span>
@@ -736,7 +812,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     <Link
                       href="/"
                       onClick={() => setUserOpen(false)}
-                      className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs text-[#91E7C0] hover:bg-[#18241F]"
+                      className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs text-[#60A5FA] hover:bg-white/[0.05]"
                     >
                       <LogOut className="h-3.5 w-3.5" />
                       <span>Back to marketing site</span>

@@ -31,22 +31,22 @@ export default function ReceiptsListPage() {
         <div>
           <div className="flex items-center gap-2">
             {dataMode === "live" ? (
-              <span className="inline-flex items-center rounded-full border border-[#20B985]/35 bg-[#20B985]/15 px-2.5 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-[#91E7C0]">
+              <span className="inline-flex items-center rounded-full border border-[#3B82F6]/30 bg-[#3B82F6]/12 px-2.5 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-[#93C5FD]">
                 LIVE RECEIPTS
               </span>
             ) : (
               <DemoBadge label="DEMO RECEIPTS" theme="dark" />
             )}
-            <span className="font-mono text-xs text-[#A0ADA6]">
+            <span className="font-mono text-xs text-[#9CA3AF]">
               {dataMode === "live"
                 ? "Persisted SQLite evidence receipts"
                 : "Sample evidence records — not network proofs"}
             </span>
           </div>
-          <h2 className="mt-2 text-2xl font-semibold text-[#F2F7F3]">
+          <h2 className="mt-2 text-2xl font-semibold tracking-tight text-[#F3F4F6]">
             Public evidence receipts
           </h2>
-          <p className="mt-1 text-sm text-[#A0ADA6]">
+          <p className="mt-1 text-sm text-[#9CA3AF]">
             Select any receipt to open its shareable public evidence document.
           </p>
         </div>
@@ -54,7 +54,7 @@ export default function ReceiptsListPage() {
           <button
             type="button"
             onClick={() => setSimulatedError((v) => !v)}
-            className="self-start rounded-xl border border-[rgba(160,200,180,0.14)] bg-[#151F1B] px-3 py-2 text-xs font-medium text-[#A0ADA6] hover:text-[#F2F7F3] cursor-pointer"
+            className="self-start rounded-lg border border-white/[0.1] bg-[#191F2B] px-3 py-2 text-xs font-medium text-[#9CA3AF] hover:border-white/[0.18] hover:text-[#F3F4F6] cursor-pointer transition-colors"
           >
             {simulatedError ? "Clear preview error" : "Preview error state"}
           </button>
@@ -92,18 +92,18 @@ export default function ReceiptsListPage() {
               <Link
                 key={rcpt.id}
                 href={`/receipt/${rcpt.id}`}
-                className="group flex flex-col justify-between rounded-2xl border border-[rgba(160,200,180,0.12)] bg-[#18241F] p-5 transition-colors hover:border-[#20B985]/45"
+                className="group flex flex-col justify-between rounded-xl border border-white/[0.08] bg-[#141922] p-5 transition-colors hover:border-[#3B82F6]/35 hover:bg-[#191F2B]/70"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[#91E7C0]">
+                    <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[#93C5FD]">
                       <ReceiptText className="h-4 w-4" />
                       {rcpt.id}
                     </span>
                     <span
                       className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-mono text-[11px] ${
                         rcpt.verificationResult === "passed"
-                          ? "bg-[#20B985]/15 text-[#91E7C0]"
+                          ? "bg-[#10B981]/15 text-[#34D399]"
                           : "bg-rose-400/15 text-rose-300"
                       }`}
                     >
@@ -116,16 +116,16 @@ export default function ReceiptsListPage() {
                     </span>
                   </div>
 
-                  <h3 className="mt-3 text-base font-semibold text-[#F2F7F3] group-hover:text-[#91E7C0]">
+                  <h3 className="mt-3 text-base font-semibold text-[#F3F4F6] group-hover:text-[#60A5FA] transition-colors">
                     {bounty
                       ? `${bounty.repo} #${bounty.issueNumber} — ${bounty.issueTitle}`
                       : rcpt.bountyId}
                   </h3>
 
-                  <dl className="mt-3 space-y-1.5 text-xs text-[#A0ADA6]">
+                  <dl className="mt-3 space-y-1.5 text-xs text-[#9CA3AF]">
                     <div className="flex justify-between gap-2">
                       <dt>Contributor</dt>
-                      <dd className="font-mono text-[#F2F7F3]">
+                      <dd className="font-mono text-[#F3F4F6]">
                         {bounty?.contributor
                           ? `@${bounty.contributor.handle}`
                           : "—"}
@@ -133,7 +133,7 @@ export default function ReceiptsListPage() {
                     </div>
                     <div className="flex justify-between gap-2">
                       <dt>Payment state</dt>
-                      <dd className="font-mono text-right text-[#F2F7F3]">
+                      <dd className="font-mono text-right text-[#F3F4F6]">
                         {rcpt.paymentState}
                       </dd>
                     </div>
@@ -146,7 +146,7 @@ export default function ReceiptsListPage() {
                   </dl>
                 </div>
 
-                <div className="mt-4 flex items-center justify-between border-t border-[rgba(160,200,180,0.1)] pt-3 text-xs font-semibold text-[#91E7C0]">
+                <div className="mt-4 flex items-center justify-between border-t border-white/[0.07] pt-3 text-xs font-semibold text-[#60A5FA]">
                   <span>Open public receipt</span>
                   <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
                 </div>

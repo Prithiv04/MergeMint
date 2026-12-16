@@ -2,25 +2,27 @@
 @config "../tailwind.config.ts";
 
 :root {
-  --mm-light-bg: #f8faf8;
-  --mm-light-secondary: #eef6f0;
-  --mm-light-forest: #123b32;
-  --mm-light-emerald: #15966f;
-  --mm-light-mint: #b8f0d8;
-  --mm-light-mint-soft: #e9f7ef;
-  --mm-light-text: #16231e;
-  --mm-light-muted: #66766e;
-  --mm-light-sand: #e8ddbb;
+  --mm-light-bg: #fafafb;
+  --mm-light-secondary: #f3f5f8;
+  --mm-light-forest: #0f172a;
+  --mm-light-emerald: #059669;
+  --mm-light-blue: #2563eb;
+  --mm-light-mint: #d1fae5;
+  --mm-light-mint-soft: #eff6ff;
+  --mm-light-text: #0f172a;
+  --mm-light-muted: #64748b;
+  --mm-light-sand: #f1f5f9;
 
-  --mm-dark-bg: #0c1110;
-  --mm-dark-sidebar: #101917;
-  --mm-dark-elevated: #151f1b;
-  --mm-dark-card: #18241f;
-  --mm-dark-emerald: #20b985;
-  --mm-dark-mint: #91e7c0;
-  --mm-dark-text: #f2f7f3;
-  --mm-dark-muted: #a0ada6;
-  --mm-dark-border: rgba(160, 200, 180, 0.12);
+  --mm-dark-bg: #0a0d12;
+  --mm-dark-sidebar: #0f131a;
+  --mm-dark-elevated: #191f2b;
+  --mm-dark-card: #141922;
+  --mm-dark-blue: #3b82f6;
+  --mm-dark-emerald: #10b981;
+  --mm-dark-mint: #93c5fd;
+  --mm-dark-text: #f3f4f6;
+  --mm-dark-muted: #8b949e;
+  --mm-dark-border: rgba(255, 255, 255, 0.08);
 }
 
 html {

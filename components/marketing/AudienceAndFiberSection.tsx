@@ -60,16 +60,16 @@ export function AudienceAndFiberSection() {
   return (
     <>
       {/* SECTION 11: Who uses MergeMint? */}
-      <section className="border-t border-[#123B32]/10 bg-[#EEF6F0]/60 py-20 sm:py-24">
+      <section className="border-t border-slate-200/80 bg-[#F3F5F8] py-20 sm:py-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <Reveal className="max-w-2xl">
-            <span className="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-[#15966F]">
+            <span className="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-[#2563EB]">
               Built for both sides of the PR
             </span>
-            <h2 className="mt-3 text-3xl font-semibold tracking-tight text-[#123B32] sm:text-4xl">
+            <h2 className="mt-3 text-3xl font-semibold tracking-tight text-[#0F172A] sm:text-4xl">
               Who uses MergeMint?
             </h2>
-            <p className="mt-3 text-sm text-[#66766E]">
+            <p className="mt-3 text-sm text-[#64748B]">
               Explore both maintainer and contributor workflows inside the local
               demo workspace. (Public marketplace matching is not live in this
               demo.)
@@ -78,31 +78,31 @@ export function AudienceAndFiberSection() {
 
           <div className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-2">
             {/* FOR MAINTAINERS */}
-            <Reveal className="flex flex-col justify-between rounded-2xl border border-[#123B32]/15 bg-white p-7 shadow-xs">
+            <Reveal className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-7 shadow-xs">
               <div>
-                <div className="inline-flex items-center gap-2 rounded-lg bg-[#E9F7EF] px-3 py-1 font-mono text-xs font-semibold text-[#123B32]">
-                  <Shield className="h-3.5 w-3.5 text-[#15966F]" />
+                <div className="inline-flex items-center gap-2 rounded-lg bg-blue-50 px-3 py-1 font-mono text-xs font-semibold text-[#1D4ED8]">
+                  <Shield className="h-3.5 w-3.5 text-[#2563EB]" />
                   FOR MAINTAINERS
                 </div>
-                <h3 className="mt-4 text-2xl font-semibold text-[#123B32]">
+                <h3 className="mt-4 text-2xl font-semibold text-[#0F172A]">
                   Attach clear rules and conditional funding to priority issues.
                 </h3>
                 <ul className="mt-5 space-y-3">
                   {maintainerPoints.map((item) => (
                     <li
                       key={item}
-                      className="flex items-center gap-2.5 text-sm text-[#66766E]"
+                      className="flex items-center gap-2.5 text-sm text-[#64748B]"
                     >
-                      <CheckCircle2 className="h-4 w-4 shrink-0 text-[#15966F]" />
+                      <CheckCircle2 className="h-4 w-4 shrink-0 text-[#059669]" />
                       <span>{item}</span>
                     </li>
                   ))}
                 </ul>
               </div>
-              <div className="mt-7 pt-5 border-t border-[#123B32]/10">
+              <div className="mt-7 pt-5 border-t border-slate-200/80">
                 <Link
                   href="/app/bounties/new"
-                  className="group inline-flex items-center gap-2 rounded-xl bg-[#123B32] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#15966F]"
+                  className="group inline-flex items-center gap-2 rounded-lg bg-[#0F172A] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#1E293B]"
                 >
                   <span>Create a bounty</span>
                   <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
@@ -113,11 +113,11 @@ export function AudienceAndFiberSection() {
             {/* FOR CONTRIBUTORS */}
             <Reveal
               delay={0.08}
-              className="flex flex-col justify-between rounded-2xl border border-[#123B32]/15 bg-[#123B32] p-7 text-white shadow-[0_20px_50px_-24px_rgba(18,59,50,0.55)]"
+              className="flex flex-col justify-between rounded-2xl border border-slate-800 bg-[#0F131A] p-7 text-white shadow-sm"
             >
               <div>
-                <div className="inline-flex items-center gap-2 rounded-lg bg-white/10 px-3 py-1 font-mono text-xs font-semibold text-[#B8F0D8]">
-                  <Users className="h-3.5 w-3.5 text-[#91E7C0]" />
+                <div className="inline-flex items-center gap-2 rounded-lg border border-white/[0.1] bg-[#191F2B] px-3 py-1 font-mono text-xs font-semibold text-[#93C5FD]">
+                  <Users className="h-3.5 w-3.5 text-[#60A5FA]" />
                   FOR CONTRIBUTORS
                 </div>
                 <h3 className="mt-4 text-2xl font-semibold text-white">
@@ -127,9 +127,9 @@ export function AudienceAndFiberSection() {
                   {contributorPoints.map((item) => (
                     <li
                       key={item}
-                      className="flex items-center gap-2.5 text-sm text-[#E9F7EF]/85"
+                      className="flex items-center gap-2.5 text-sm text-slate-300"
                     >
-                      <CheckCircle2 className="h-4 w-4 shrink-0 text-[#91E7C0]" />
+                      <CheckCircle2 className="h-4 w-4 shrink-0 text-[#34D399]" />
                       <span>{item}</span>
                     </li>
                   ))}
@@ -138,7 +138,7 @@ export function AudienceAndFiberSection() {
               <div className="mt-7 pt-5 border-t border-white/10">
                 <Link
                   href="/app/bounties"
-                  className="group inline-flex items-center gap-2 rounded-xl bg-[#20B985] px-5 py-3 text-sm font-semibold text-[#0C1110] transition-colors hover:bg-[#91E7C0]"
+                  className="group inline-flex items-center gap-2 rounded-lg bg-[#2563EB] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#3B82F6]"
                 >
                   <span>Explore bounties</span>
                   <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
@@ -150,17 +150,17 @@ export function AudienceAndFiberSection() {
       </section>
 
       {/* SECTION 12: Why Fiber? */}
-      <section className="bg-[#F8FAF8] py-20 sm:py-24">
+      <section className="bg-[#FAFAFB] py-20 sm:py-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-center">
             <Reveal className="lg:col-span-5">
-              <span className="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-[#15966F]">
+              <span className="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-[#2563EB]">
                 Payment-channel primitive
               </span>
-              <h2 className="mt-3 text-3xl font-semibold tracking-tight text-[#123B32] sm:text-4xl">
+              <h2 className="mt-3 text-3xl font-semibold tracking-tight text-[#0F172A] sm:text-4xl">
                 Why Nervos Fiber?
               </h2>
-              <p className="mt-4 text-base leading-relaxed text-[#66766E]">
+              <p className="mt-4 text-base leading-relaxed text-[#64748B]">
                 Fiber hold invoices separate funding commitment from final
                 payout. A fixed-amount invoice can be held while work proceeds,
                 settled only when MergeMint&apos;s backend authorizes it, or
@@ -168,13 +168,13 @@ export function AudienceAndFiberSection() {
               </p>
 
               {/* Compact animated payment lifecycle */}
-              <div className="mt-6 rounded-2xl border border-[#123B32]/12 bg-white p-4">
-                <div className="flex items-center justify-between text-xs font-semibold text-[#123B32]">
+              <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-4">
+                <div className="flex items-center justify-between text-xs font-semibold text-[#0F172A]">
                   <span className="flex items-center gap-1.5">
-                    <Wallet className="h-4 w-4 text-[#15966F]" />
+                    <Wallet className="h-4 w-4 text-[#2563EB]" />
                     Hold-invoice lifecycle
                   </span>
-                  <span className="font-mono text-[10px] text-[#66766E]">
+                  <span className="font-mono text-[10px] text-[#64748B]">
                     Full-invoice state machine
                   </span>
                 </div>
@@ -192,11 +192,11 @@ export function AudienceAndFiberSection() {
                           repeat: Infinity,
                           delay: i * 0.4,
                         }}
-                        className="rounded-lg border border-[#15966F]/25 bg-[#E9F7EF] px-2.5 py-1 text-[#123B32]"
+                        className="rounded-lg border border-blue-200 bg-blue-50/70 px-2.5 py-1 text-[#0F172A]"
                       >
                         {label}
                       </motion.span>
-                      {i < 2 && <span className="text-[#15966F]">→</span>}
+                      {i < 2 && <span className="text-[#2563EB]">→</span>}
                     </React.Fragment>
                   ))}
                 </div>
@@ -210,15 +210,15 @@ export function AudienceAndFiberSection() {
                   <Reveal
                     key={concept.title}
                     delay={idx * 0.05}
-                    className="rounded-2xl border border-[#123B32]/12 bg-white p-5"
+                    className="rounded-2xl border border-slate-200 bg-white p-5"
                   >
-                    <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#E9F7EF] text-[#15966F]">
+                    <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-[#2563EB]">
                       <Icon className="h-4 w-4" />
                     </span>
-                    <h3 className="mt-3 text-base font-semibold text-[#16231E]">
+                    <h3 className="mt-3 text-base font-semibold text-[#0F172A]">
                       {concept.title}
                     </h3>
-                    <p className="mt-1.5 text-sm leading-relaxed text-[#66766E]">
+                    <p className="mt-1.5 text-sm leading-relaxed text-[#64748B]">
                       {concept.text}
                     </p>
                   </Reveal>

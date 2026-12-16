@@ -52,20 +52,20 @@ export default function ActivityHistoryPage() {
         <div>
           <div className="flex items-center gap-2">
             {dataMode === "live" ? (
-              <span className="inline-flex items-center rounded-full border border-[#20B985]/35 bg-[#20B985]/15 px-2.5 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-[#91E7C0]">
+              <span className="inline-flex items-center rounded-full border border-[#3B82F6]/30 bg-[#3B82F6]/12 px-2.5 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-[#93C5FD]">
                 LIVE TIMELINE
               </span>
             ) : (
               <DemoBadge label="DEMO TIMELINE" theme="dark" />
             )}
-            <span className="font-mono text-xs text-[#A0ADA6]">
+            <span className="font-mono text-xs text-[#9CA3AF]">
               {items.length} chronological events
             </span>
           </div>
-          <h2 className="mt-2 text-2xl font-semibold text-[#F2F7F3]">
+          <h2 className="mt-2 text-2xl font-semibold tracking-tight text-[#F3F4F6]">
             Activity history
           </h2>
-          <p className="mt-1 text-sm text-[#A0ADA6]">
+          <p className="mt-1 text-sm text-[#9CA3AF]">
             {dataMode === "live"
               ? "Chronological SQLite audit log across bounty state changes, GitHub verification runs, and Fiber invoice events."
               : "Chronological audit log across bounty state changes, GitHub events, verification runs, and Fiber invoice fixtures."}
@@ -75,7 +75,7 @@ export default function ActivityHistoryPage() {
           <button
             type="button"
             onClick={() => setSimulatedError((v) => !v)}
-            className="self-start rounded-xl border border-[rgba(160,200,180,0.14)] bg-[#151F1B] px-3 py-2 text-xs font-medium text-[#A0ADA6] hover:text-[#F2F7F3] cursor-pointer"
+            className="self-start rounded-lg border border-white/[0.1] bg-[#191F2B] px-3 py-2 text-xs font-medium text-[#9CA3AF] hover:border-white/[0.18] hover:text-[#F3F4F6] cursor-pointer transition-colors"
           >
             {simulatedError ? "Clear preview error" : "Preview error state"}
           </button>
@@ -91,8 +91,8 @@ export default function ActivityHistoryPage() {
             className={cn(
               "rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer",
               category === f.key
-                ? "border-[#20B985]/45 bg-[#20B985]/15 text-[#91E7C0]"
-                : "border-[rgba(160,200,180,0.14)] bg-[#151F1B] text-[#A0ADA6] hover:text-[#F2F7F3]"
+                ? "border-[#3B82F6]/35 bg-[#3B82F6]/15 text-[#93C5FD]"
+                : "border-white/[0.08] bg-[#191F2B] text-[#9CA3AF] hover:border-white/[0.15] hover:text-[#F3F4F6]"
             )}
           >
             {f.label}
@@ -149,52 +149,66 @@ export default function ActivityHistoryPage() {
         />
       ) : (
         <div className="space-y-3">
-        {items.map((ev) => {
-          const Icon =
-            ev.category === "verification"
-              ? ShieldCheck
-              : ev.category === "github"
-                ? GitPullRequest
-                : ev.category === "payment"
-                  ? CircleDollarSign
-                  : ev.category === "bounty"
-                    ? FolderGit2
-                    : Activity;
+          {items.map((ev) => {
+            const Icon =
+              ev.category === "verification"
+                ? ShieldCheck
+                : ev.category === "github"
+                  ? GitPullRequest
+                  : ev.category === "payment"
+                    ? CircleDollarSign
+                    : ev.category === "bounty"
+                      ? FolderGit2
+                      : Activity;
 
           return (
             <div
               key={ev.id}
-              className="flex flex-col gap-3 rounded-2xl border border-[rgba(160,200,180,0.12)] bg-[#18241F] p-4 sm:flex-row sm:items-center sm:justify-between"
+              className="flex flex-col gap-3 rounded-xl border border-white/[0.08] bg-[#141922] p-4 sm:flex-row sm:items-center sm:justify-between"
             >
               <div className="flex items-start gap-3">
-                <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#20B985]/15 text-[#91E7C0]">
+                <span
+                  className={cn(
+                    "mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/[0.07] bg-[#191F2B]",
+                    ev.category === "payment" || ev.category === "verification"
+                      ? "text-[#34D399]"
+                      : "text-[#60A5FA]"
+                  )}
+                >
                   <Icon className="h-4 w-4" />
                 </span>
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-sm font-semibold text-[#F2F7F3]">
+                    <span className="text-sm font-semibold text-[#F3F4F6]">
                       {ev.title}
                     </span>
-                    <span className="rounded-md border border-[rgba(160,200,180,0.14)] bg-[#151F1B] px-2 py-0.5 font-mono text-[10px] uppercase text-[#91E7C0]">
+                    <span className="rounded border border-white/[0.08] bg-[#0F131A] px-2 py-0.5 font-mono text-[10px] uppercase text-[#93C5FD]">
                       {ev.category}
                     </span>
                   </div>
-                  <p className="mt-1 text-xs text-[#A0ADA6]">{ev.detail}</p>
+                  <p className="mt-1 text-xs text-[#9CA3AF]">{ev.detail}</p>
                 </div>
               </div>
 
               <div className="flex items-center justify-between gap-4 sm:flex-col sm:items-end shrink-0">
-                <span className="font-mono text-[11px] text-[#A0ADA6]">
+                <span className="font-mono text-[11px] text-[#8B949E]">
                   {formatDateTime(ev.at)}
                 </span>
                 <div className="flex items-center gap-3">
-                  <span className="font-mono text-[11px] text-[#91E7C0]">
+                  <span
+                    className={cn(
+                      "font-mono text-[11px]",
+                      ev.category === "payment" || ev.category === "verification"
+                        ? "text-[#34D399]"
+                        : "text-[#93C5FD]"
+                    )}
+                  >
                     {ev.statusLabel}
                   </span>
                   {ev.bountyId && (
                     <Link
                       href={`/app/bounties/${ev.bountyId}`}
-                      className="text-xs font-medium text-[#F2F7F3] hover:text-[#91E7C0]"
+                      className="text-xs font-medium text-[#60A5FA] hover:text-[#93C5FD]"
                     >
                       Inspect →
                     </Link>
@@ -202,8 +216,8 @@ export default function ActivityHistoryPage() {
                 </div>
               </div>
             </div>
-          );
-        })}
+            );
+          })}
         </div>
       )}
     </div>

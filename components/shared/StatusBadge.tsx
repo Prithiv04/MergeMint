@@ -4,25 +4,28 @@ import { statusLabel, statusTone, type StatusTone } from "@/lib/status";
 import type { BountyStatus } from "@/lib/types";
 
 const darkToneClasses: Record<StatusTone, string> = {
-  neutral: "border-white/10 bg-white/[0.04] text-[#A0ADA6]",
-  mint: "border-[#91E7C0]/25 bg-[#91E7C0]/10 text-[#91E7C0]",
-  emerald: "border-[#20B985]/35 bg-[#20B985]/15 text-[#91E7C0]",
-  sand: "border-amber-300/25 bg-amber-300/10 text-amber-200",
+  neutral: "border-white/[0.1] bg-white/[0.04] text-[#9CA3AF]",
+  blue: "border-[#3B82F6]/30 bg-[#3B82F6]/12 text-[#93C5FD]",
+  mint: "border-[#3B82F6]/30 bg-[#3B82F6]/12 text-[#93C5FD]",
+  emerald: "border-[#10B981]/30 bg-[#10B981]/12 text-[#34D399]",
+  sand: "border-amber-400/25 bg-amber-400/10 text-amber-200",
   rose: "border-rose-400/25 bg-rose-400/10 text-rose-300",
 };
 
 const lightToneClasses: Record<StatusTone, string> = {
-  neutral: "border-[#16231E]/12 bg-[#16231E]/[0.04] text-[#66766E]",
-  mint: "border-[#15966F]/25 bg-[#E9F7EF] text-[#123B32]",
-  emerald: "border-[#15966F]/30 bg-[#15966F]/12 text-[#123B32]",
-  sand: "border-[#B8933A]/30 bg-[#E8DDBB]/45 text-[#5C4612]",
-  rose: "border-rose-600/20 bg-rose-50 text-rose-800",
+  neutral: "border-slate-200 bg-slate-100 text-slate-600",
+  blue: "border-blue-200 bg-blue-50 text-blue-700",
+  mint: "border-blue-200 bg-blue-50 text-blue-700",
+  emerald: "border-emerald-200 bg-emerald-50 text-emerald-700",
+  sand: "border-amber-200 bg-amber-50 text-amber-800",
+  rose: "border-rose-200 bg-rose-50 text-rose-700",
 };
 
 const dotClasses: Record<StatusTone, string> = {
-  neutral: "bg-current opacity-60",
-  mint: "bg-[#20B985]",
-  emerald: "bg-[#20B985]",
+  neutral: "bg-current opacity-55",
+  blue: "bg-[#3B82F6]",
+  mint: "bg-[#3B82F6]",
+  emerald: "bg-[#10B981]",
   sand: "bg-amber-400",
   rose: "bg-rose-400",
 };
@@ -40,7 +43,7 @@ export function StatusBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap",
+        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium whitespace-nowrap",
         theme === "dark" ? darkToneClasses[tone] : lightToneClasses[tone],
         className
       )}

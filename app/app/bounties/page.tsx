@@ -99,20 +99,20 @@ function BountiesContent() {
         <div>
           <div className="flex items-center gap-2">
             {dataMode === "live" ? (
-              <span className="inline-flex items-center rounded-full border border-[#20B985]/35 bg-[#20B985]/15 px-2.5 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-[#91E7C0]">
+              <span className="inline-flex items-center rounded-full border border-[#3B82F6]/30 bg-[#3B82F6]/12 px-2.5 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-[#93C5FD]">
                 LIVE BOUNTIES
               </span>
             ) : (
               <DemoBadge label="DEMO BOUNTIES" theme="dark" />
             )}
-            <span className="font-mono text-xs text-[#A0ADA6]">
+            <span className="font-mono text-xs text-[#9CA3AF]">
               {filtered.length} of {bounties.length} records
             </span>
           </div>
-          <h2 className="mt-2 text-2xl font-semibold text-[#F2F7F3]">
+          <h2 className="mt-2 text-2xl font-semibold tracking-tight text-[#F3F4F6]">
             Bounty management
           </h2>
-          <p className="mt-1 text-sm text-[#A0ADA6]">
+          <p className="mt-1 text-sm text-[#9CA3AF]">
             {dataMode === "live"
               ? "Filter across persisted SQLite bounties, inspect acceptance criteria, or create a new native CKB bounty."
               : "Filter across all lifecycle states, inspect acceptance criteria, or draft a new sample bounty."}
@@ -124,14 +124,14 @@ function BountiesContent() {
             <button
               type="button"
               onClick={() => setSimulatedError((v) => !v)}
-              className="rounded-xl border border-[rgba(160,200,180,0.14)] bg-[#151F1B] px-3 py-2 text-xs font-medium text-[#A0ADA6] hover:text-[#F2F7F3] cursor-pointer"
+              className="rounded-lg border border-white/[0.1] bg-[#191F2B] px-3 py-2 text-xs font-medium text-[#9CA3AF] hover:border-white/[0.18] hover:text-[#F3F4F6] cursor-pointer transition-colors"
             >
               {simulatedError ? "Clear preview error" : "Preview error state"}
             </button>
           )}
           <Link
             href="/app/bounties/new"
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#20B985] px-4 py-2.5 text-xs font-semibold text-[#0C1110] transition-colors hover:bg-[#91E7C0]"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#3B82F6]"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>Create bounty</span>
@@ -140,16 +140,16 @@ function BountiesContent() {
       </div>
 
       {/* Filters bar */}
-      <div className="rounded-2xl border border-[rgba(160,200,180,0.12)] bg-[#18241F] p-4 space-y-3">
+      <div className="rounded-xl border border-white/[0.08] bg-[#141922] p-4 space-y-3">
         <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
           <div className="relative md:col-span-4">
-            <Search className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-[#A0ADA6]" />
+            <Search className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-[#8B949E]" />
             <input
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search issue #, title, repo, contributor..."
-              className="h-9 w-full rounded-xl border border-[rgba(160,200,180,0.16)] bg-[#151F1B] pr-3 pl-9 text-xs text-[#F2F7F3] placeholder-[#A0ADA6]/70 focus:border-[#20B985] focus:outline-none"
+              className="h-9 w-full rounded-lg border border-white/[0.1] bg-[#0F131A] pr-3 pl-9 text-xs text-[#F3F4F6] placeholder-[#8B949E] focus:border-[#3B82F6] focus:outline-none transition-colors"
             />
           </div>
 
@@ -158,7 +158,7 @@ function BountiesContent() {
               value={repoFilter}
               onChange={(e) => setRepoFilter(e.target.value)}
               aria-label="Filter by repository"
-              className="h-9 w-full rounded-xl border border-[rgba(160,200,180,0.16)] bg-[#151F1B] px-3 text-xs text-[#F2F7F3] focus:border-[#20B985] focus:outline-none cursor-pointer"
+              className="h-9 w-full rounded-lg border border-white/[0.1] bg-[#0F131A] px-3 text-xs text-[#F3F4F6] focus:border-[#3B82F6] focus:outline-none cursor-pointer transition-colors"
             >
               <option value="all">All repositories</option>
               {repoOptions.map((r) => (
@@ -174,7 +174,7 @@ function BountiesContent() {
               value={dateFilter}
               onChange={(e) => setDateFilter(e.target.value as DateFilter)}
               aria-label="Filter by deadline"
-              className="h-9 w-full rounded-xl border border-[rgba(160,200,180,0.16)] bg-[#151F1B] px-3 text-xs text-[#F2F7F3] focus:border-[#20B985] focus:outline-none cursor-pointer"
+              className="h-9 w-full rounded-lg border border-white/[0.1] bg-[#0F131A] px-3 text-xs text-[#F3F4F6] focus:border-[#3B82F6] focus:outline-none cursor-pointer transition-colors"
             >
               <option value="all">Any deadline</option>
               <option value="7d">Due in 7 days</option>
@@ -184,12 +184,12 @@ function BountiesContent() {
           </div>
 
           <div className="md:col-span-3 flex items-center gap-2">
-            <ArrowUpDown className="h-3.5 w-3.5 shrink-0 text-[#A0ADA6]" />
+            <ArrowUpDown className="h-3.5 w-3.5 shrink-0 text-[#8B949E]" />
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as SortKey)}
               aria-label="Sort bounties"
-              className="h-9 w-full rounded-xl border border-[rgba(160,200,180,0.16)] bg-[#151F1B] px-3 text-xs text-[#F2F7F3] focus:border-[#20B985] focus:outline-none cursor-pointer"
+              className="h-9 w-full rounded-lg border border-white/[0.1] bg-[#0F131A] px-3 text-xs text-[#F3F4F6] focus:border-[#3B82F6] focus:outline-none cursor-pointer transition-colors"
             >
               <option value="updated_desc">Recently updated</option>
               <option value="reward_desc">Highest reward</option>
@@ -206,8 +206,8 @@ function BountiesContent() {
             onClick={() => setStatusFilter("all")}
             className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
               statusFilter === "all"
-                ? "border-[#20B985]/40 bg-[#20B985]/15 text-[#91E7C0]"
-                : "border-[rgba(160,200,180,0.12)] bg-[#151F1B] text-[#A0ADA6] hover:text-[#F2F7F3]"
+                ? "border-[#3B82F6]/35 bg-[#3B82F6]/15 text-[#93C5FD]"
+                : "border-white/[0.08] bg-[#191F2B] text-[#9CA3AF] hover:border-white/[0.14] hover:text-[#F3F4F6]"
             }`}
           >
             All statuses
@@ -219,8 +219,8 @@ function BountiesContent() {
               onClick={() => setStatusFilter(st)}
               className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
                 statusFilter === st
-                  ? "border-[#20B985]/40 bg-[#20B985]/15 text-[#91E7C0]"
-                  : "border-[rgba(160,200,180,0.12)] bg-[#151F1B] text-[#A0ADA6] hover:text-[#F2F7F3]"
+                  ? "border-[#3B82F6]/35 bg-[#3B82F6]/15 text-[#93C5FD]"
+                  : "border-white/[0.08] bg-[#191F2B] text-[#9CA3AF] hover:border-white/[0.14] hover:text-[#F3F4F6]"
               }`}
             >
               {statusLabel[st]}
@@ -275,40 +275,40 @@ function BountiesContent() {
             <Link
               key={b.id}
               href={`/app/bounties/${b.id}`}
-              className="group block rounded-2xl border border-[rgba(160,200,180,0.12)] bg-[#18241F] p-4 sm:p-5 transition-colors hover:border-[#20B985]/40 hover:bg-[#18241F]/90"
+              className="group block rounded-xl border border-white/[0.08] bg-[#141922] p-4 sm:p-5 transition-colors hover:border-[#3B82F6]/35 hover:bg-[#191F2B]/70"
             >
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-[#A0ADA6]">
-                    <span className="text-[#91E7C0]">{b.repo}</span>
+                  <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-[#9CA3AF]">
+                    <span className="text-[#93C5FD]">{b.repo}</span>
                     <span>·</span>
                     <span>Issue #{b.issueNumber}</span>
                     {b.localDraft && (
-                      <span className="rounded bg-[#20B985]/15 px-1.5 py-0.5 text-[10px] text-[#91E7C0]">
+                      <span className="rounded border border-white/[0.08] bg-white/[0.05] px-1.5 py-0.5 text-[10px] text-[#9CA3AF]">
                         LOCAL DEMO
                       </span>
                     )}
                   </div>
-                  <h3 className="mt-1.5 text-base font-semibold text-[#F2F7F3] group-hover:text-[#91E7C0]">
+                  <h3 className="mt-1.5 text-base font-semibold text-[#F3F4F6] group-hover:text-[#60A5FA] transition-colors">
                     {b.issueTitle}
                   </h3>
-                  <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#A0ADA6]">
+                  <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#9CA3AF]">
                     <span>
                       Contributor:{" "}
-                      <span className="font-mono text-[#F2F7F3]">
+                      <span className="font-mono text-[#F3F4F6]">
                         {b.contributor ? `@${b.contributor.handle}` : "Unclaimed"}
                       </span>
                     </span>
                     <span>
                       Deadline:{" "}
-                      <span className="font-mono text-[#F2F7F3]">
+                      <span className="font-mono text-[#F3F4F6]">
                         {formatDate(b.deadline)}
                       </span>
                     </span>
                     {b.pullRequest && (
                       <span>
                         PR:{" "}
-                        <span className="font-mono text-[#91E7C0]">
+                        <span className="font-mono text-[#60A5FA]">
                           #{b.pullRequest.number} ({b.pullRequest.state})
                         </span>
                       </span>
@@ -317,7 +317,7 @@ function BountiesContent() {
                 </div>
 
                 <div className="flex items-center justify-between gap-4 sm:flex-col sm:items-end">
-                  <div className="font-mono text-lg font-semibold text-[#91E7C0]">
+                  <div className="font-mono text-lg font-semibold tabular-nums text-[#F3F4F6]">
                     {formatBountyReward(b)}
                   </div>
                   <StatusBadge status={b.status} theme="dark" />
@@ -336,8 +336,8 @@ export default function BountiesPage() {
     <Suspense
       fallback={
         <div className="space-y-3">
-          <div className="h-12 w-64 animate-pulse rounded-xl bg-[#18241F]" />
-          <div className="h-32 animate-pulse rounded-2xl bg-[#18241F]" />
+          <div className="h-12 w-64 animate-pulse rounded-xl bg-[#141922]" />
+          <div className="h-32 animate-pulse rounded-xl bg-[#141922]" />
         </div>
       }
     >

@@ -14,13 +14,13 @@ import { cn } from "@/lib/cn";
 import { Reveal } from "@/components/shared/MotionPrimitives";
 
 const checkSteps = [
-  { label: "Linked funded issue", value: "acme/payments #142 ($100.00)" },
+  { label: "Linked funded issue", value: "acme/payments #142 (100 CKB)" },
   { label: "Merge status", value: "Merged into main" },
   { label: "Merge commit SHA", value: "9f3d41a8c20b7e14" },
   { label: "Required workflow", value: "checkout-ci.yml" },
   { label: "Test suite", value: "48/48 unit + checkout-e2e passed" },
   { label: "Acceptance snapshot", value: "2/2 protected files matched" },
-  { label: "Final verification outcome", value: "Passed — settlement authorized (demo)" },
+  { label: "Final verification outcome", value: "Passed — settlement authorized" },
 ];
 
 export function VerificationShowcase() {
@@ -96,7 +96,7 @@ export function VerificationShowcase() {
                       <GitCommitHorizontal className="h-3.5 w-3.5" />
                       <span>9f3d41a8c20b7e14</span>
                       <span>·</span>
-                      <span>Sample fixture</span>
+                      <span>Workflow preview</span>
                     </div>
                   </div>
                 </div>

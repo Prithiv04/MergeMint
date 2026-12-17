@@ -17,7 +17,6 @@ import { useDemoStore } from "@/hooks/use-demo-store";
 import { formatBountyReward, formatDateTime } from "@/lib/format";
 import type { ReceiptBundle } from "@/lib/types";
 import { CopyButton } from "@/components/shared/CopyButton";
-import { DemoBadge } from "@/components/shared/DemoBadge";
 import { MergeMintLogo } from "@/components/shared/MergeMintLogo";
 
 export default function PublicReceiptPage() {
@@ -84,14 +83,14 @@ export default function PublicReceiptPage() {
           </h1>
           <p className="mt-2 text-sm text-[#929BAA]">
             Receipt ID <span className="font-mono text-[#F5F6FA]">{params.id}</span> was not
-            found in live records or demo fixtures.
+            found.
           </p>
           <div className="mt-6 flex justify-center gap-3">
             <Link
               href="/app/receipts"
               className="rounded-md bg-[#6385FF] px-4 py-2 text-xs font-semibold text-[#090B10] hover:bg-[#7A98FF] transition-colors"
             >
-              Browse sample receipts
+              Browse receipts
             </Link>
             <Link
               href="/"
@@ -117,10 +116,9 @@ export default function PublicReceiptPage() {
             <MergeMintLogo theme="dark" />
           </Link>
           <div className="flex items-center gap-2.5">
-            <DemoBadge
-              label={receipt.source === "live" ? "LIVE RECEIPT" : "DEMO RECEIPT"}
-              theme="dark"
-            />
+            <span className="inline-flex items-center rounded-md border border-[#222936] bg-[#141821] px-2.5 py-1 font-mono text-[10px] font-medium uppercase tracking-wider text-[#929BAA]">
+              EVIDENCE RECEIPT
+            </span>
             <button
               type="button"
               onClick={handleShare}
@@ -186,7 +184,6 @@ export default function PublicReceiptPage() {
                 )}
                 <span>
                   {passed ? "Verification passed" : "Verification failed"}
-                  {receipt.source !== "live" ? " (demo)" : ""}
                 </span>
               </span>
             </div>
@@ -265,86 +262,83 @@ export default function PublicReceiptPage() {
               <div className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
                 <dt className="text-[#929BAA]">Payment lifecycle state</dt>
                 <dd
-                className={`font-mono text-xs font-medium ${passed ? "text-[#20C997]" : "text-[#929BAA]"
-                  }`}
-                                            >
-                {receipt.paymentState}
-              </dd>
-          </div>
-        </dl>
-
-        {/* Required CI & Snapshot */}
-        {verification && (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="rounded-md border border-[#222936] bg-[#10141C] p-5">
-              <h2 className="text-xs font-semibold uppercase tracking-wider text-[#F5F6FA]">
-                Required CI results
-              </h2>
-              <ul className="mt-3 space-y-2 text-xs">
-                {verification.checks.map((c) => (
-                  <li
-                    key={c.name}
-                    className="flex items-start justify-between gap-2 rounded border border-[#222936] bg-[#141821] px-3 py-2"
-                  >
-                    <span className="flex items-center gap-1.5 font-mono font-medium text-[#F5F6FA]">
-                      {c.status === "passed" ? (
-                        <CheckCircle2 className="h-3.5 w-3.5 text-[#20C997]" />
-                      ) : (
-                        <XCircle className="h-3.5 w-3.5 text-[#F07878]" />
-                      )}
-                      {c.name}
-                    </span>
-                    <span className="font-mono text-[11px] text-[#929BAA]">
-                      {c.status}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div className="rounded-md border border-[#222936] bg-[#10141C] p-5">
-              <h2 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#F5F6FA]">
-                <FileCheck2 className="h-4 w-4 text-[#6385FF]" />
-                <span>Acceptance snapshot result</span>
-              </h2>
-              <p className="mt-2 text-xs leading-relaxed text-[#929BAA]">
-                {verification.snapshot.summary}
-              </p>
-              <div className="mt-3 space-y-1.5 font-mono text-[11px]">
-                {verification.snapshot.paths.map((p) => (
-                  <div
-                    key={p.path}
-                    className="flex items-center justify-between rounded border border-[#222936] bg-[#141821] px-2.5 py-1.5"
-                  >
-                    <span className="truncate text-[#F5F6FA]">{p.path}</span>
-                    <span
-                      className={
-                        p.matched ? "text-[#20C997]" : "text-[#F07878]"
-                      }
-                    >
-                      {p.matched ? "matched" : "mismatch"}
-                    </span>
-                  </div>
-                ))}
+                  className={`font-mono text-xs font-medium ${passed ? "text-[#20C997]" : "text-[#929BAA]"
+                    }`}
+                >
+                  {receipt.paymentState}
+                </dd>
               </div>
+            </dl>
+
+            {/* Required CI & Snapshot */}
+            {verification && (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="rounded-md border border-[#222936] bg-[#10141C] p-5">
+                  <h2 className="text-xs font-semibold uppercase tracking-wider text-[#F5F6FA]">
+                    Required CI results
+                  </h2>
+                  <ul className="mt-3 space-y-2 text-xs">
+                    {verification.checks.map((c) => (
+                      <li
+                        key={c.name}
+                        className="flex items-start justify-between gap-2 rounded border border-[#222936] bg-[#141821] px-3 py-2"
+                      >
+                        <span className="flex items-center gap-1.5 font-mono font-medium text-[#F5F6FA]">
+                          {c.status === "passed" ? (
+                            <CheckCircle2 className="h-3.5 w-3.5 text-[#20C997]" />
+                          ) : (
+                            <XCircle className="h-3.5 w-3.5 text-[#F07878]" />
+                          )}
+                          {c.name}
+                        </span>
+                        <span className="font-mono text-[11px] text-[#929BAA]">
+                          {c.status}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className="rounded-md border border-[#222936] bg-[#10141C] p-5">
+                  <h2 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#F5F6FA]">
+                    <FileCheck2 className="h-4 w-4 text-[#6385FF]" />
+                    <span>Acceptance snapshot result</span>
+                  </h2>
+                  <p className="mt-2 text-xs leading-relaxed text-[#929BAA]">
+                    {verification.snapshot.summary}
+                  </p>
+                  <div className="mt-3 space-y-1.5 font-mono text-[11px]">
+                    {verification.snapshot.paths.map((p) => (
+                      <div
+                        key={p.path}
+                        className="flex items-center justify-between rounded border border-[#222936] bg-[#141821] px-2.5 py-1.5"
+                      >
+                        <span className="truncate text-[#F5F6FA]">{p.path}</span>
+                        <span
+                          className={
+                            p.matched ? "text-[#20C997]" : "text-[#F07878]"
+                          }
+                        >
+                          {p.matched ? "matched" : "mismatch"}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Plain-English explanation */}
+            <div className="rounded-md border border-[#222936] bg-[#10141C] p-4 text-xs leading-relaxed text-[#929BAA]">
+              <strong className="text-[#F5F6FA]">How to read this receipt:</strong>{" "}
+              MergeMint&apos;s backend records the GitHub pull request, CI check
+              outcomes, and acceptance snapshot evaluation alongside the Fiber
+              hold-invoice state. Payment preimages are never included in
+              receipts. This record reflects backend-evaluated evidence stored in MergeMint&apos;s database.
             </div>
           </div>
-        )}
-
-        {/* Plain-English explanation */}
-        <div className="rounded-md border border-[#222936] bg-[#10141C] p-4 text-xs leading-relaxed text-[#929BAA]">
-          <strong className="text-[#F5F6FA]">How to read this receipt:</strong>{" "}
-          MergeMint&apos;s backend records the GitHub pull request, CI check
-          outcomes, and acceptance snapshot evaluation alongside the Fiber
-          hold-invoice state. Payment preimages are never included in
-          receipts.{" "}
-          {receipt.source === "live"
-            ? "This record reflects backend-evaluated evidence stored in MergeMint's database."
-            : "This page displays illustrative demo fixture data and does not represent an on-chain or live Fiber network confirmation."}
-        </div>
-    </div>
-                                            </article >
-                                          </main >
-                                        </div >
-                                      );
+        </article >
+      </main >
+    </div >
+  );
 }

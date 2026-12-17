@@ -5,11 +5,9 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ArrowUpDown, FolderGit2, Plus, Search } from "lucide-react";
 import { useDemoStore } from "@/hooks/use-demo-store";
-import { demoRepositories } from "@/lib/demo-data";
 import { daysUntil, formatBountyReward, formatDate } from "@/lib/format";
 import { statusLabel, statusOrder } from "@/lib/status";
 import type { BountyStatus } from "@/lib/types";
-import { DemoBadge } from "@/components/shared/DemoBadge";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import {
   AppEmptyState,
@@ -27,12 +25,10 @@ function BountiesContent() {
   const {
     bounties,
     hydrated,
-    dataMode,
     liveLoading,
     liveError,
     refreshLiveData,
     activeWorkspace,
-    resetDemoData,
   } = useDemoStore();
 
   const [query, setQuery] = useState(initialQuery);
@@ -42,13 +38,12 @@ function BountiesContent() {
   );
   const [dateFilter, setDateFilter] = useState<DateFilter>("all");
   const [sortBy, setSortBy] = useState<SortKey>("updated_desc");
-  const [simulatedError, setSimulatedError] = useState(false);
 
   const repoOptions = useMemo(() => {
-    const set = new Set<string>(dataMode === "demo" ? demoRepositories : []);
+    const set = new Set<string>();
     bounties.forEach((b) => set.add(b.repo));
-    return Array.from(set);
-  }, [bounties, dataMode]);
+    return Array.from(set).sort();
+  }, [bounties]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -97,47 +92,22 @@ function BountiesContent() {
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <div className="flex items-center gap-2">
-            {dataMode === "live" ? (
-                <span className="inline-flex items-center rounded-md border border-[#20C997]/25 bg-[#20C997]/10 px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-[#20C997]">
-                  LIVE BOUNTIES
-                </span>
-                ) : (
-                <DemoBadge label="DEMO BOUNTIES" theme="dark" />
-            )}
-                  <span className="font-mono text-xs text-[#929BAA]">
-                    {filtered.length} of {bounties.length} records
-                  </span>
-                </div>
-                  <h2 className="mt-2 text-2xl font-semibold tracking-tight text-[#F5F6FA]">
-                    Bounty management
-                  </h2>
-                    <p className="mt-1 text-sm text-[#929BAA]">
-                      {dataMode === "live"
-                        ? "Filter across persisted SQLite bounties, inspect acceptance criteria, or create a new native CKB bounty."
-                        : "Filter across all lifecycle states, inspect acceptance criteria, or draft a new sample bounty."}
-                    </p>
-                  </div>
+          <p className="text-sm text-[#929BAA]">
+            Filter bounties across lifecycle stages, inspect acceptance rules, or launch a new CKB bounty.{" "}
+            <span className="font-mono text-xs text-[#F5F6FA]">
+              ({filtered.length} of {bounties.length})
+            </span>
+          </p>
+        </div>
 
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    {dataMode === "demo" && (
-                      <button
-                        type="button"
-                        onClick={() => setSimulatedError((v) => !v)}
-                        className="rounded-md border border-[#222936] bg-[#141821] px-3 py-2 text-xs font-medium text-[#929BAA] hover:border-[#323C4F] hover:bg-[#181D27] hover:text-[#F5F6FA] cursor-pointer transition-colors"
-                      >
-                        {simulatedError ? "Clear preview error" : "Preview error state"}
-                      </button>
-                    )}
-                    <Link
-                      href="/app/bounties/new"
-                      className="inline-flex items-center gap-1.5 rounded-md bg-[#6385FF] px-4 py-2 text-xs font-semibold text-[#090B10] transition-colors hover:bg-[#7A98FF]"
-                    >
-                      <Plus className="h-3.5 w-3.5" />
-                      <span>Create bounty</span>
-                    </Link>
-                  </div>
-                </div>
+        <Link
+          href="/app/bounties/new"
+          className="inline-flex items-center gap-1.5 self-start rounded-md bg-[#6385FF] px-4 py-2 text-xs font-semibold text-[#090B10] transition-colors hover:bg-[#7A98FF]"
+        >
+          <Plus className="h-3.5 w-3.5" />
+          <span>New Bounty</span>
+        </Link>
+      </div>
 
                 {/* Filters bar */}
                   <div className="rounded-lg border border-[#222936] bg-[#141821] p-4 space-y-3">
@@ -228,44 +198,32 @@ function BountiesContent() {
                   </div>
 
                   {/* Loading / Error / Empty / List states */}
-                  {!hydrated || (dataMode === "live" && liveLoading && bounties.length === 0 && !liveError) ? (
+                  {!hydrated || (liveLoading && bounties.length === 0 && !liveError) ? (
                     <AppLoadingSkeleton rows={4} />
-                  ) : dataMode === "live" && liveError ? (
+                  ) : liveError ? (
                     <AppErrorState
-                      title="Unable to load live SQLite bounties"
+                      title="Unable to load bounties"
                       description={liveError}
                       onRetry={() => void refreshLiveData()}
-                    />
-                  ) : dataMode === "demo" && simulatedError ? (
-                    <AppErrorState
-                      title="Sample backend connection error"
-                      description="Preview of the error state when GitHub or Fiber RPC endpoints are unreachable."
-                      onRetry={() => setSimulatedError(false)}
                     />
                   ) : filtered.length === 0 ? (
                     <AppEmptyState
                       icon={FolderGit2}
                       title={
                         bounties.length === 0
-                          ? dataMode === "live"
-                            ? "No live bounties persisted yet"
-                            : "No bounties in this workspace yet"
+                          ? "No bounties created yet"
                           : "No bounties match these filters"
                       }
                       description={
                         bounties.length === 0
-                          ? dataMode === "live"
-                            ? "Create your first native CKB bounty backed by GitHub issue metadata and SQLite persistence."
-                            : "Create your first bounty or restore the sample fixtures to explore every lifecycle stage."
-                          : "Clear your search or status filters to inspect all records."
+                          ? "Create your first native CKB bounty backed by GitHub issue metadata and deterministic acceptance rules."
+                          : "Clear your search or status filters to inspect all bounties."
                       }
                       actionLabel={
-                        bounties.length === 0 ? "Create bounty" : "Reset filters"
+                        bounties.length === 0 ? "New Bounty" : "Reset filters"
                       }
                       actionHref={bounties.length === 0 ? "/app/bounties/new" : undefined}
                       onAction={bounties.length === 0 ? undefined : clearFilters}
-                      secondaryLabel={dataMode === "demo" ? "Restore default fixtures" : undefined}
-                      onSecondary={dataMode === "demo" ? resetDemoData : undefined}
                     />
                   ) : (
                     <div className="space-y-3">
@@ -281,12 +239,7 @@ function BountiesContent() {
                                   <span className="font-medium text-[#6385FF]">{b.repo}</span>
                                   <span>·</span>
                                   <span>Issue #{b.issueNumber}</span>
-                                  {b.localDraft && (
-                      <span className="rounded border border-[#222936] bg-[#10141C] px-1.5 py-0.5 text-[10px] text-[#929BAA]">
-                        LOCAL DEMO
-                      </span>
-                    )}
-                  </div>
+                                </div>
                   <h3 className="mt-1.5 text-base font-semibold text-[#F5F6FA] group-hover:text-[#6385FF] transition-colors">
                     {b.issueTitle}
                   </h3>

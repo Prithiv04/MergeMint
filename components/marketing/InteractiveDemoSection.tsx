@@ -16,7 +16,6 @@ import {
   UserCheck,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { DemoBadge } from "@/components/shared/DemoBadge";
 import { Reveal } from "@/components/shared/MotionPrimitives";
 
 interface DemoStage {
@@ -34,7 +33,7 @@ const DEMO_STAGES: DemoStage[] = [
     id: "created",
     label: "1. Bounty created",
     summary:
-      "Maintainer @evance attaches a $100.00 bounty and acceptance rules to acme/payments #142.",
+      "Maintainer @evance attaches a 100 CKB bounty and acceptance rules to acme/payments #142.",
     invoiceState: "Hold invoice generated (awaiting funding)",
     githubState: "Issue #142 linked",
     verifierState: "Rules locked (3 CI checks + 2 protected paths)",
@@ -44,8 +43,8 @@ const DEMO_STAGES: DemoStage[] = [
     id: "held",
     label: "2. Funds received and held",
     summary:
-      "Illustrative demo state: Fiber hold invoice inv-demo-142 receives fixed $100.00 hold.",
-    invoiceState: "Illustrative hold active (preimage held by backend)",
+      "Fiber hold invoice inv-hold-142 receives a fixed 100 CKB hold on testnet.",
+    invoiceState: "Hold active (preimage held by backend)",
     githubState: "Issue #142 open for claim",
     verifierState: "Waiting for PR event",
     receiptState: "Pending completion",
@@ -55,7 +54,7 @@ const DEMO_STAGES: DemoStage[] = [
     label: "3. Contributor claims the issue",
     summary:
       "Contributor @sokafor claims #142 in MergeMint before starting the branch.",
-    invoiceState: "Illustrative hold active",
+    invoiceState: "Hold active",
     githubState: "Assigned to @sokafor",
     verifierState: "Waiting for PR submission",
     receiptState: "Pending completion",
@@ -65,7 +64,7 @@ const DEMO_STAGES: DemoStage[] = [
     label: "4. PR submitted",
     summary:
       "PR #158 — Fix checkout timeout is opened against main and linked to issue #142.",
-    invoiceState: "Illustrative hold active",
+    invoiceState: "Hold active",
     githubState: "PR #158 open · head 4c92e1b7",
     verifierState: "Awaiting merge before final check",
     receiptState: "Pending completion",
@@ -75,7 +74,7 @@ const DEMO_STAGES: DemoStage[] = [
     label: "5. CI verification starts",
     summary:
       "PR #158 merges at commit 9f3d41a8. MergeMint Verifier fetches check-runs and snapshot digests.",
-    invoiceState: "Illustrative hold active",
+    invoiceState: "Hold active",
     githubState: "PR #158 merged · 9f3d41a8",
     verifierState: "Evaluating CI & acceptance snapshot...",
     receiptState: "Pending completion",
@@ -85,7 +84,7 @@ const DEMO_STAGES: DemoStage[] = [
     label: "6. Required checks pass",
     summary:
       "ci/unit-tests, ci/checkout-e2e, and lint/typecheck pass on 9f3d41a8; 2/2 protected files match.",
-    invoiceState: "Illustrative hold active",
+    invoiceState: "Hold active",
     githubState: "All 3 CI checks passed",
     verifierState: "Verification passed",
     receiptState: "Preparing evidence bundle",
@@ -94,8 +93,8 @@ const DEMO_STAGES: DemoStage[] = [
     id: "authorized",
     label: "7. Settlement is authorized",
     summary:
-      "MergeMint backend authorizes Fiber invoice settlement using its retained preimage (illustrative).",
-    invoiceState: "Settlement authorized (demo fixture)",
+      "MergeMint backend authorizes Fiber invoice settlement using its encrypted preimage.",
+    invoiceState: "Settlement authorized",
     githubState: "Verification record ver-142 finalized",
     verifierState: "Settlement authorized",
     receiptState: "Finalizing receipt",
@@ -105,10 +104,10 @@ const DEMO_STAGES: DemoStage[] = [
     label: "8. Receipt is generated",
     summary:
       "Public evidence receipt rcpt-142 records the issue, PR, merge SHA, CI checks, snapshot match, and outcome.",
-    invoiceState: "Illustrative settled (no live transfer)",
+    invoiceState: "Settled (testnet workflow preview)",
     githubState: "PR #158 · 9f3d41a8",
     verifierState: "Passed · ver-142",
-    receiptState: "rcpt-142 available",
+    receiptState: "Receipt archived",
   },
 ];
 
@@ -144,9 +143,11 @@ export function InteractiveDemoSection() {
         <Reveal className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="max-w-2xl">
             <div className="flex items-center gap-2.5">
-              <DemoBadge label="ILLUSTRATIVE SAMPLE BOUNTY" theme="light" />
+              <span className="inline-flex items-center rounded-md border border-[#E5E7EB] bg-[#F7F8FA] px-2.5 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wider text-[#667085]">
+                WORKFLOW PREVIEW
+              </span>
               <span className="font-mono text-xs text-[#667085]">
-                Simulated locally · no live payment
+                Interactive lifecycle walkthrough · Testnet CKB
               </span>
             </div>
             <h2 className="mt-3 text-3xl font-semibold tracking-tight text-[#111827] sm:text-4xl">
@@ -179,16 +180,16 @@ export function InteractiveDemoSection() {
                 <span>#142 — Fix checkout timeout</span>
               </div>
               <h3 className="mt-1.5 text-xl font-semibold text-[#111827]">
-                Sample Bounty: #142 — Fix checkout timeout
+                Bounty #142 — Fix checkout timeout
               </h3>
             </div>
             <div className="flex items-center gap-3">
               <div className="rounded-md border border-[#E5E7EB] bg-[#F7F8FA] px-4 py-2 text-right">
                 <div className="text-[11px] font-medium uppercase tracking-wider text-[#667085]">
-                  Sample reward
+                  Bounty reward
                 </div>
                 <div className="font-mono text-lg font-semibold tabular-nums text-[#111827]">
-                  $100.00
+                  100 CKB
                 </div>
               </div>
             </div>
@@ -306,20 +307,20 @@ export function InteractiveDemoSection() {
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-[#20C997]/25 bg-[#20C997]/10 px-4 py-3">
                   <span className="flex items-center gap-2 text-xs font-medium text-[#111827]">
                     <FileCheck2 className="h-4 w-4 text-[#0F9F75]" />
-                    Sample journey complete. Inspect the matching fixture in the workspace or public receipt viewer.
+                    Workflow preview complete. Open the workspace to manage bounties and view receipts.
                   </span>
                   <div className="flex items-center gap-3">
                     <Link
-                      href="/receipt/rcpt-142"
+                      href="/app/receipts"
                       className="text-xs font-semibold text-[#0F9F75] underline decoration-[#0F9F75]/40 underline-offset-2 hover:text-[#0B7D5B]"
                     >
-                      Open sample receipt →
+                      View receipts →
                     </Link>
                     <Link
-                      href="/app/bounties/bty-142"
+                      href="/app/bounties"
                       className="text-xs font-semibold text-[#4F6FE8] hover:text-[#3B5BDB]"
                     >
-                      Open in app →
+                      Open bounties →
                     </Link>
                   </div>
                 </div>

@@ -5,7 +5,6 @@ import Link from "next/link";
 import { ArrowRight, CheckCircle2, ReceiptText, XCircle } from "lucide-react";
 import { useDemoStore } from "@/hooks/use-demo-store";
 import { formatDateTime } from "@/lib/format";
-import { DemoBadge } from "@/components/shared/DemoBadge";
 import {
   AppEmptyState,
   AppErrorState,
@@ -15,76 +14,38 @@ import {
 export default function ReceiptsListPage() {
   const {
     hydrated,
-    dataMode,
     liveLoading,
     liveError,
     refreshLiveData,
     receipts,
     getBountyById,
-    resetDemoData,
   } = useDemoStore();
-  const [simulatedError, setSimulatedError] = useState(false);
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <div className="flex items-center gap-2">
-            {dataMode === "live" ? (
-                <span className="inline-flex items-center rounded-md border border-[#20C997]/25 bg-[#20C997]/10 px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-[#20C997]">
-                  LIVE RECEIPTS
-                </span>
-                ) : (
-                <DemoBadge label="DEMO RECEIPTS" theme="dark" />
-            )}
-                  <span className="font-mono text-xs text-[#929BAA]">
-                    {dataMode === "live"
-                      ? "Persisted SQLite evidence receipts"
-                      : "Sample evidence records — not network proofs"}
-                  </span>
-                </div>
-                  <h2 className="mt-2 text-2xl font-semibold tracking-tight text-[#F5F6FA]">
-                    Public evidence receipts
-                  </h2>
-                    <p className="mt-1 text-sm text-[#929BAA]">
-                      Select any receipt to open its shareable public evidence document.
-                    </p>
-                  </div>
-                  {dataMode === "demo" && (
-                    <button
-                      type="button"
-                      onClick={() => setSimulatedError((v) => !v)}
-                      className="self-start rounded-md border border-[#222936] bg-[#141821] px-3 py-2 text-xs font-medium text-[#929BAA] hover:border-[#323C4F] hover:bg-[#181D27] hover:text-[#F5F6FA] cursor-pointer transition-colors"
-                    >
-                      {simulatedError ? "Clear preview error" : "Preview error state"}
-                    </button>
-                  )}
-                </div>
+      <div>
+        <p className="text-sm text-[#929BAA]">
+          Evidence receipts generated after deterministic verification and hold-invoice settlement authorization.
+        </p>
+      </div>
 
-                {!hydrated || (dataMode === "live" && liveLoading && receipts.length === 0 && !liveError) ? (
-                  <AppLoadingSkeleton rows={3} />
-                ) : dataMode === "live" && liveError ? (
-                  <AppErrorState
-                    title="Unable to load live receipts"
-                    description={liveError}
-                    onRetry={() => void refreshLiveData()}
-                  />
-                ) : dataMode === "demo" && simulatedError ? (
-                  <AppErrorState
-                    title="Unable to load receipt archive"
-                    description="Preview of the error state when the backend receipt service is unreachable."
-                    onRetry={() => setSimulatedError(false)}
-                  />
-                ) : receipts.length === 0 ? (
-                  <AppEmptyState
-                    icon={ReceiptText}
-                    title="No receipts generated yet"
-                    description="Evidence receipts are generated once a bounty pull request completes verification and settlement authorization."
-                    actionLabel={dataMode === "demo" ? "Restore sample receipts" : "View bounties"}
-                    actionHref={dataMode === "live" ? "/app/bounties" : undefined}
-                    onAction={dataMode === "demo" ? resetDemoData : undefined}
-                  />
-                ) : (
+      {!hydrated || (liveLoading && receipts.length === 0 && !liveError) ? (
+        <AppLoadingSkeleton rows={3} />
+      ) : liveError ? (
+        <AppErrorState
+          title="Unable to load receipts"
+          description={liveError}
+          onRetry={() => void refreshLiveData()}
+        />
+      ) : receipts.length === 0 ? (
+        <AppEmptyState
+          icon={ReceiptText}
+          title="No receipts generated yet"
+          description="Evidence receipts appear here once a bounty pull request passes verification and hold-invoice settlement is authorized."
+          actionLabel="View bounties"
+          actionHref="/app/bounties"
+        />
+      ) : (
                   <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                     {receipts.map((rcpt) => {
                       const bounty = getBountyById(rcpt.bountyId);

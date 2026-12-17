@@ -15,7 +15,6 @@ import {
 import { cn } from "@/lib/cn";
 import { useDemoStore } from "@/hooks/use-demo-store";
 import { formatDateTime } from "@/lib/format";
-import { DemoBadge } from "@/components/shared/DemoBadge";
 import {
   AppEmptyState,
   AppErrorState,
@@ -27,19 +26,16 @@ type VerFilter = "all" | "in_progress" | "passed" | "failed";
 export default function VerificationCentrePage() {
   const {
     hydrated,
-    dataMode,
     liveLoading,
     liveError,
     refreshLiveData,
     verifications,
     getBountyById,
-    resetDemoData,
   } = useDemoStore();
   const [filter, setFilter] = useState<VerFilter>("all");
   const [selectedId, setSelectedId] = useState<string>(
     verifications[0]?.id ?? ""
   );
-  const [simulatedError, setSimulatedError] = useState(false);
 
   const filtered = useMemo(() => {
     if (filter === "all") return verifications;
@@ -62,53 +58,25 @@ export default function VerificationCentrePage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <div className="flex items-center gap-2">
-            {dataMode === "live" ? (
-              <span className="inline-flex items-center rounded-md border border-[#20C997]/25 bg-[#20C997]/10 px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-[#20C997]">
-                LIVE VERIFIER
-              </span>
-            ) : (
-              <DemoBadge label="DEMO VERIFIER" theme="dark" />
-            )}
-            <span className="font-mono text-xs text-[#929BAA]">
-              {dataMode === "live"
-                ? "Deterministic PR, CI & snapshot runs from SQLite"
-                : "Deterministic GitHub + Snapshot evaluation fixtures"}
-            </span>
-          </div>
-          <h2 className="mt-2 text-2xl font-semibold tracking-tight text-[#F5F6FA]">
-            Verification Centre
-          </h2>
-          <p className="mt-1 text-sm text-[#929BAA]">
-            Inspect pull request merge states, required CI runs, acceptance
-            snapshot comparisons, and settlement authorization decisions.
-          </p>
-        </div>
-        {dataMode === "demo" && (
-          <button
-            type="button"
-            onClick={() => setSimulatedError((v) => !v)}
-            className="self-start rounded-md border border-[#222936] bg-[#141821] px-3 py-2 text-xs font-medium text-[#929BAA] hover:border-[#323C4F] hover:bg-[#181D27] hover:text-[#F5F6FA] cursor-pointer transition-colors"
-          >
-            {simulatedError ? "Clear preview error" : "Preview error state"}
-          </button>
-        )}
+      <div>
+        <p className="text-sm text-[#929BAA]">
+          Inspect pull request merge states, required CI runs, acceptance
+          snapshot comparisons, and settlement authorization decisions.
+        </p>
       </div>
 
-      {/* Summary cards */}
+      {/* Summary pills */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <button
           type="button"
           onClick={() => setFilter("in_progress")}
-          className="rounded-lg border border-[#222936] bg-[#141821] p-4 text-left hover:border-[#E9B65C]/40 cursor-pointer transition-colors"
+          className="rounded-xl border border-white/[0.08] bg-[#141922] p-4 text-left hover:border-amber-400/35 cursor-pointer transition-colors"
         >
-          <div className="flex items-center justify-between text-xs text-[#929BAA]">
+          <div className="flex items-center justify-between text-xs text-[#9CA3AF]">
             <span>Pending verification jobs</span>
-            <Clock className="h-4 w-4 text-[#E9B65C]" />
+            <Clock className="h-4 w-4 text-amber-300" />
           </div>
-          <div className="mt-2 font-mono text-2xl font-semibold tabular-nums text-[#F5F6FA]">
+          <div className="mt-2 font-mono text-2xl font-semibold tabular-nums text-[#F3F4F6]">
             {counts.pending}
           </div>
         </button>
@@ -116,13 +84,13 @@ export default function VerificationCentrePage() {
         <button
           type="button"
           onClick={() => setFilter("passed")}
-          className="rounded-lg border border-[#222936] bg-[#141821] p-4 text-left hover:border-[#20C997]/40 cursor-pointer transition-colors"
+          className="rounded-xl border border-white/[0.08] bg-[#141922] p-4 text-left hover:border-[#10B981]/35 cursor-pointer transition-colors"
         >
-          <div className="flex items-center justify-between text-xs text-[#929BAA]">
+          <div className="flex items-center justify-between text-xs text-[#9CA3AF]">
             <span>Successful verifications</span>
-            <CheckCircle2 className="h-4 w-4 text-[#20C997]" />
+            <CheckCircle2 className="h-4 w-4 text-[#10B981]" />
           </div>
-          <div className="mt-2 font-mono text-2xl font-semibold tabular-nums text-[#20C997]">
+          <div className="mt-2 font-mono text-2xl font-semibold tabular-nums text-[#34D399]">
             {counts.passed}
           </div>
         </button>
@@ -130,13 +98,13 @@ export default function VerificationCentrePage() {
         <button
           type="button"
           onClick={() => setFilter("failed")}
-          className="rounded-lg border border-[#222936] bg-[#141821] p-4 text-left hover:border-[#F07878]/40 cursor-pointer transition-colors"
+          className="rounded-xl border border-white/[0.08] bg-[#141922] p-4 text-left hover:border-rose-400/35 cursor-pointer transition-colors"
         >
-          <div className="flex items-center justify-between text-xs text-[#929BAA]">
+          <div className="flex items-center justify-between text-xs text-[#9CA3AF]">
             <span>Failed verifications</span>
-            <XCircle className="h-4 w-4 text-[#F07878]" />
+            <XCircle className="h-4 w-4 text-rose-400" />
           </div>
-          <div className="mt-2 font-mono text-2xl font-semibold tabular-nums text-[#F07878]">
+          <div className="mt-2 font-mono text-2xl font-semibold tabular-nums text-rose-300">
             {counts.failed}
           </div>
         </button>
@@ -157,10 +125,10 @@ export default function VerificationCentrePage() {
             type="button"
             onClick={() => setFilter(tab.key)}
             className={cn(
-              "rounded-md border px-3.5 py-1.5 text-xs font-medium cursor-pointer transition-colors",
+              "rounded-full border px-3.5 py-1.5 text-xs font-medium cursor-pointer transition-colors",
               filter === tab.key
-                ? "border-[#6385FF]/35 bg-[#6385FF]/12 text-[#9CB3FF]"
-                : "border-[#222936] bg-[#141821] text-[#929BAA] hover:border-[#323C4F] hover:text-[#F5F6FA]"
+                ? "border-[#3B82F6]/35 bg-[#3B82F6]/15 text-[#93C5FD]"
+                : "border-white/[0.08] bg-[#191F2B] text-[#9CA3AF] hover:border-white/[0.15] hover:text-[#F3F4F6]"
             )}
           >
             {tab.label}
@@ -169,19 +137,13 @@ export default function VerificationCentrePage() {
       </div>
 
       {/* Master-detail layout with loading / error / empty states */}
-      {!hydrated || (dataMode === "live" && liveLoading && verifications.length === 0 && !liveError) ? (
+      {!hydrated || (liveLoading && verifications.length === 0 && !liveError) ? (
         <AppLoadingSkeleton rows={4} />
-      ) : dataMode === "live" && liveError ? (
+      ) : liveError ? (
         <AppErrorState
-          title="Unable to load live verification jobs"
+          title="Unable to load verification jobs"
           description={liveError}
           onRetry={() => void refreshLiveData()}
-        />
-      ) : dataMode === "demo" && simulatedError ? (
-        <AppErrorState
-          title="GitHub webhook verifier offline"
-          description="Preview of the error state when GitHub check-run or merge payloads cannot be fetched."
-          onRetry={() => setSimulatedError(false)}
         />
       ) : filtered.length === 0 ? (
         <AppEmptyState
@@ -194,26 +156,16 @@ export default function VerificationCentrePage() {
           description={
             verifications.length === 0
               ? "Verification jobs appear here after a linked pull request triggers GitHub CI and snapshot checks."
-              : "Try switching back to All jobs or inspect active bounties."
+              : "Switch back to All jobs or inspect active bounties."
           }
           actionLabel={
-            verifications.length === 0
-              ? dataMode === "demo"
-                ? "Restore sample data"
-                : "View bounties"
-              : "Show all jobs"
+            verifications.length === 0 ? "View bounties" : "Show all jobs"
           }
           actionHref={
-            verifications.length === 0 && dataMode === "live"
-              ? "/app/bounties"
-              : undefined
+            verifications.length === 0 ? "/app/bounties" : undefined
           }
           onAction={
-            verifications.length === 0
-              ? dataMode === "demo"
-                ? resetDemoData
-                : undefined
-              : () => setFilter("all")
+            verifications.length === 0 ? undefined : () => setFilter("all")
           }
         />
       ) : (
@@ -241,7 +193,7 @@ export default function VerificationCentrePage() {
                     </span>
                     <span
                       className={cn(
-                        "rounded border px-2 py-0.5 font-mono text-[10px] font-medium",
+                        "rounded-md border px-2 py-0.5 font-mono text-[10px] font-medium",
                         job.outcome === "passed"
                           ? "border-[#20C997]/25 bg-[#20C997]/10 text-[#20C997]"
                           : job.outcome === "failed"
@@ -271,7 +223,7 @@ export default function VerificationCentrePage() {
               <div className="rounded-lg border border-[#222936] bg-[#141821] p-6 space-y-5">
                 <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#222936] pb-4">
                   <div>
-                    <div className="flex items-center gap-2 font-mono text-xs font-medium text-[#6385FF]">
+                    <div className="flex items-center gap-2 font-mono text-xs text-[#6385FF]">
                       {active.mergeState === "merged" ? (
                         <GitMerge className="h-4 w-4 text-[#20C997]" />
                       ) : (
@@ -304,7 +256,7 @@ export default function VerificationCentrePage() {
                       )}
                     >
                       {active.settlement === "authorized"
-                        ? "Authorized (demo fixture)"
+                        ? "Authorized"
                         : "Not authorized"}
                     </div>
                   </div>
@@ -316,7 +268,9 @@ export default function VerificationCentrePage() {
                     <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                     <div>
                       <div className="font-semibold">Why verification failed</div>
-                      <p className="mt-1 text-[#F5F6FA]/90">{active.failureSummary}</p>
+                      <p className="mt-1 text-[#F5F6FA]/90">
+                        {active.failureSummary}
+                      </p>
                     </div>
                   </div>
                 )}
@@ -340,7 +294,7 @@ export default function VerificationCentrePage() {
                           ) : step.status === "pending" ? (
                             <Clock className="h-4 w-4 text-[#E9B65C]" />
                           ) : (
-                            <span className="h-3.5 w-3.5 rounded-full border border-[#222936]" />
+                            <span className="h-3.5 w-3.5 rounded-full border border-[#929BAA]/50" />
                           )}
                           <span className="font-medium text-[#F5F6FA]">
                             {i + 1}. {step.label}
@@ -365,13 +319,13 @@ export default function VerificationCentrePage() {
                         key={c.name}
                         className="rounded-md border border-[#222936] bg-[#10141C] p-3.5 text-xs"
                       >
-                        <div className="flex items-center justify-between">
+                        <div className="flex items-center justify-between gap-2">
                           <span className="font-mono font-semibold text-[#F5F6FA]">
                             {c.name}
                           </span>
                           <span
                             className={cn(
-                              "font-mono text-[11px] font-medium",
+                              "font-mono text-[11px]",
                               c.status === "passed"
                                 ? "text-[#20C997]"
                                 : c.status === "failed"
@@ -395,7 +349,7 @@ export default function VerificationCentrePage() {
                       <FileCheck2 className="h-4 w-4 text-[#6385FF]" />
                       Acceptance snapshot comparison
                     </span>
-                    <span className="font-mono text-xs font-medium text-[#6385FF]">
+                    <span className="font-mono text-xs text-[#6385FF]">
                       {active.snapshot.status}
                     </span>
                   </div>
@@ -407,7 +361,7 @@ export default function VerificationCentrePage() {
                     {active.snapshot.paths.map((p) => (
                       <div
                         key={p.path}
-                        className="flex flex-wrap items-center justify-between gap-2 rounded border border-[#222936] bg-[#141821] px-3 py-2 font-mono text-[11px]"
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[#222936] bg-[#141821] px-3 py-2 font-mono text-[11px]"
                       >
                         <span className="text-[#F5F6FA]">{p.path}</span>
                         <div className="flex items-center gap-3 text-[#929BAA]">
@@ -416,14 +370,14 @@ export default function VerificationCentrePage() {
                           <span
                             className={
                               p.matched === true
-                                ? "font-semibold text-[#20C997]"
+                                ? "text-[#20C997]"
                                 : p.matched === false
-                                  ? "font-semibold text-[#F07878]"
-                                  : "font-semibold text-[#E9B65C]"
+                                  ? "text-[#F07878]"
+                                  : "text-[#E9B65C]"
                             }
                           >
                             {p.matched === true
-                              ? "MATCH"
+                              ? "MATCHED"
                               : p.matched === false
                                 ? "MISMATCH"
                                 : "PENDING"}
@@ -441,14 +395,14 @@ export default function VerificationCentrePage() {
                       className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#6385FF] hover:underline"
                     >
                       <ShieldCheck className="h-3.5 w-3.5" />
-                      <span>View linked bounty ({linkedBounty.id}) →</span>
+                      <span>View linked bounty ({linkedBounty.id}) ?</span>
                     </Link>
                     {linkedBounty.receiptId && (
                       <Link
                         href={`/receipt/${linkedBounty.receiptId}`}
                         className="text-xs font-medium text-[#20C997] hover:underline"
                       >
-                        Open public receipt ({linkedBounty.receiptId}) →
+                        Open public receipt ({linkedBounty.receiptId}) ?
                       </Link>
                     )}
                   </div>

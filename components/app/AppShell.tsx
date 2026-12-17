@@ -17,12 +17,10 @@ import {
   GitBranch,
   GitPullRequest,
   LayoutDashboard,
-  Loader2,
   LogOut,
   Menu,
   Plus,
   ReceiptText,
-  RotateCcw,
   Search,
   Settings,
   ShieldCheck,
@@ -33,7 +31,6 @@ import {
 import { cn } from "@/lib/cn";
 import { useDemoStore } from "@/hooks/use-demo-store";
 import { MergeMintLogo } from "@/components/shared/MergeMintLogo";
-import { DemoBadge } from "@/components/shared/DemoBadge";
 
 const navItems = [
   { href: "/app", label: "Overview", icon: LayoutDashboard },
@@ -164,91 +161,72 @@ function AuthQueryBanner({
           return null;
 }
 
-          function getFiberStatusSummary(
-          integrations: ReturnType<typeof useDemoStore>["integrations"],
-            dataMode: "live" | "demo"
-            ) {
+function getFiberStatusSummary(
+  integrations: ReturnType<typeof useDemoStore>["integrations"]
+) {
   const fiber = integrations?.fiber;
-            if (fiber?.state === "connected") {
+  if (fiber?.state === "connected") {
     return {
-              kind: "connected" as const,
-            shortLabel: "Fiber: Testnet",
-            sidebarLabel: "Connected",
-            badgeClass: "border-[#20C997]/25 bg-[#20C997]/10 text-[#20C997]",
-            dotClass: "bg-[#20C997]",
-            textClass: "text-[#20C997]",
+      kind: "connected" as const,
+      sidebarLabel: "Connected",
+      textClass: "text-[#20C997]",
     };
   }
-            if (fiber?.state === "disconnected") {
+  if (fiber?.state === "disconnected") {
     const isError =
-            fiber.detail?.toLowerCase().includes("unreachable") ||
-            fiber.detail?.toLowerCase().includes("rejected") ||
-            fiber.detail?.toLowerCase().includes("error");
-            if (isError) {
+      fiber.detail?.toLowerCase().includes("unreachable") ||
+      fiber.detail?.toLowerCase().includes("rejected") ||
+      fiber.detail?.toLowerCase().includes("error");
+    if (isError) {
       return {
-              kind: "error" as const,
-            shortLabel: "Fiber: RPC Error",
-            sidebarLabel: "Error",
-            badgeClass: "border-[#F07878]/25 bg-[#F07878]/10 text-[#F07878]",
-            dotClass: "bg-[#F07878]",
-            textClass: "text-[#F07878]",
+        kind: "error" as const,
+        sidebarLabel: "Error",
+        textClass: "text-[#F07878]",
       };
     }
-            return {
-              kind: "offline" as const,
-            shortLabel: dataMode === "live" ? "Fiber: Offline" : "Fiber: Offline (Demo)",
-            sidebarLabel: "Offline",
-            badgeClass: "border-[#E9B65C]/25 bg-[#E9B65C]/10 text-[#E9B65C]",
-            dotClass: "bg-[#E9B65C]",
-            textClass: "text-[#E9B65C]",
+    return {
+      kind: "offline" as const,
+      sidebarLabel: "Offline",
+      textClass: "text-[#E9B65C]",
     };
   }
-            return {
-              kind: "not_configured" as const,
-            shortLabel: dataMode === "live" ? "Fiber: Not configured" : "Fiber: Demo mode",
-            sidebarLabel: "Not configured",
-            badgeClass: "border-[#222936] bg-[#141821] text-[#929BAA]",
-            dotClass: "bg-[#929BAA]",
-            textClass: "text-[#929BAA]",
+  return {
+    kind: "not_configured" as const,
+    sidebarLabel: "Not configured",
+    textClass: "text-[#929BAA]",
   };
 }
 
-            export function AppShell({children}: {children: React.ReactNode }) {
+export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-            const router = useRouter();
-            const prefersReduced = useReducedMotion();
-            const {
-              dataMode,
-              setDataMode,
-              integrations,
-              authUser,
-              githubConnected,
-              oauthConfigured,
-              disconnectGitHub,
-              workspaces,
-              activeWorkspace,
-              setActiveWorkspaceId,
-              bounties,
-              verifications,
-              activity,
-              settings,
-              resetDemoData,
+  const router = useRouter();
+  const prefersReduced = useReducedMotion();
+  const {
+    integrations,
+    authUser,
+    githubConnected,
+    workspaces,
+    activeWorkspace,
+    setActiveWorkspaceId,
+    bounties,
+    verifications,
+    activity,
+    settings,
   } = useDemoStore();
-            const [disconnectingGitHub, setDisconnectingGitHub] = useState(false);
-            const [authActionError, setAuthActionError] = useState<string | null>(null);
+  const [authActionError, setAuthActionError] = useState<string | null>(null);
 
-            const [collapsed, setCollapsed] = useState(false);
-            const [mobileOpen, setMobileOpen] = useState(false);
-            const [notifOpen, setNotifOpen] = useState(false);
-            const [userOpen, setUserOpen] = useState(false);
-            const [searchValue, setSearchValue] = useState("");
-            const menusRef = useRef<HTMLDivElement | null>(null);
+  const [collapsed, setCollapsed] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [userOpen, setUserOpen] = useState(false);
+  const [searchValue, setSearchValue] = useState("");
+  const menusRef = useRef<HTMLDivElement | null>(null);
 
   const meta = useMemo(() => getPageMeta(pathname), [pathname]);
-            const fiberSummary = useMemo(
-    () => getFiberStatusSummary(integrations, dataMode),
-            [integrations, dataMode]
-            );
+  const fiberSummary = useMemo(
+    () => getFiberStatusSummary(integrations),
+    [integrations]
+  );
 
   useEffect(() => {
     const onPointerDown = (e: MouseEvent) => {
@@ -282,20 +260,9 @@ function AuthQueryBanner({
             );
 
   const handleSearchSubmit = (e: React.FormEvent) => {
-              e.preventDefault();
-            const q = searchValue.trim();
-            router.push(q ? `/app/bounties?q=${encodeURIComponent(q)}` : "/app/bounties");
-  };
-
-  const handleDisconnectGitHub = async () => {
-              setDisconnectingGitHub(true);
-            setAuthActionError(null);
-            const result = await disconnectGitHub();
-            if (!result.ok) {
-              setAuthActionError(result.error ?? "Unable to disconnect GitHub.");
-    }
-            setUserOpen(false);
-            setDisconnectingGitHub(false);
+    e.preventDefault();
+    const q = searchValue.trim();
+    router.push(q ? `/app/bounties?q=${encodeURIComponent(q)}` : "/app/bounties");
   };
 
   const renderSidebarBody = (isMobile = false) => {
@@ -428,75 +395,78 @@ function AuthQueryBanner({
                       </div>
 
         {/* Bottom status & profile */}
-                      <div className="border-t border-[#222936] p-3 space-y-2.5">
-                        {!isCollapsed ? (
-                            <div className="rounded-lg border border-[#222936] bg-[#141821] p-3 space-y-2 text-xs">
-                              <div className="flex items-center justify-between">
-                                <span className="text-[#929BAA]">Fiber network</span>
-                                <span
-                                  className={cn(
-                                    "inline-flex items-center gap-1 font-mono text-[11px]",
-                                    fiberSummary.textClass
-                                  )}
-                                >
-                                  {fiberSummary.kind === "connected" ? (
-                                    <Wifi className="h-3 w-3" />
-                                  ) : (
-                                    <WifiOff className="h-3 w-3" />
-                                  )}
-                                  {fiberSummary.sidebarLabel}
-                                </span>
-                              </div>
-                              <div className="flex items-center justify-between">
-                                <span className="text-[#929BAA]">GitHub OAuth</span>
-                                <span
-                                  className={cn(
-                                    "font-mono text-[11px]",
+        <div className="border-t border-[#222936] p-3 space-y-2.5">
+          {!isCollapsed ? (
+            <Link
+              href="/app/settings"
+              onClick={() => setMobileOpen(false)}
+              className="block rounded-lg border border-[#222936] bg-[#141821] p-3 space-y-2 text-xs transition-colors hover:border-[#323C4F]"
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-[#929BAA]">Fiber network</span>
+                <span
+                  className={cn(
+                    "inline-flex items-center gap-1 font-mono text-[11px]",
+                    fiberSummary.textClass
+                  )}
+                >
+                  {fiberSummary.kind === "connected" ? (
+                    <Wifi className="h-3 w-3" />
+                  ) : (
+                    <WifiOff className="h-3 w-3" />
+                  )}
+                  {fiberSummary.sidebarLabel}
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-[#929BAA]">GitHub</span>
+                <span
+                  className={cn(
+                    "font-mono text-[11px]",
                     githubConnected ? "font-medium text-[#20C997]" : "text-[#929BAA]"
-                                  )}
-                                >
-                                  {githubConnected && authUser
-                                    ? `@${authUser.handle}`
-                                    : "Not connected"}
-                                </span>
-                              </div>
-                            </div>
-                            ) : (
-                            <div
-                              title={`Fiber: ${fiberSummary.sidebarLabel}`}
-                              className={cn("flex justify-center py-1", fiberSummary.textClass)}
-                            >
-                              {fiberSummary.kind === "connected" ? (
-                                <Wifi className="h-4 w-4" />
-                              ) : (
-                                <WifiOff className="h-4 w-4" />
-                              )}
-                            </div>
+                  )}
+                >
+                  {githubConnected && authUser ? `@${authUser.handle}` : "Disconnected"}
+                </span>
+              </div>
+            </Link>
+          ) : (
+            <Link
+              href="/app/settings"
+              title={`Fiber: ${fiberSummary.sidebarLabel}`}
+              className={cn("flex justify-center py-1", fiberSummary.textClass)}
+            >
+              {fiberSummary.kind === "connected" ? (
+                <Wifi className="h-4 w-4" />
+              ) : (
+                <WifiOff className="h-4 w-4" />
+              )}
+            </Link>
           )}
 
-                            <div
-                              className={cn(
-                                "flex items-center gap-2.5 rounded-lg border border-[#222936] bg-[#141821] p-2.5",
-                                isCollapsed && "justify-center"
-                              )}
-                            >
-                                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[#222936] bg-[#181D27] font-mono text-xs font-semibold text-[#F5F6FA]">
-                                  {authUser ? authUser.handle.slice(0, 2).toUpperCase() : "EV"}
-                                </div>
-                                {!isCollapsed && (
-                                  <div className="min-w-0 flex-1">
-                                      <div className="truncate text-xs font-medium text-[#F5F6FA]">
-                                        {authUser ? authUser.name : settings.displayName}
-                                      </div>
-                                        <div className="truncate font-mono text-[10px] text-[#929BAA]">
-                                          {githubConnected && authUser
-                                            ? `@${authUser.handle} · GitHub`
-                                            : "@evance · Demo profile"}
-                                        </div>
-                                      </div>
+          <div
+            className={cn(
+              "flex items-center gap-2.5 rounded-lg border border-[#222936] bg-[#141821] p-2.5",
+              isCollapsed && "justify-center"
             )}
-                                    </div>
-                                  </div>
+          >
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[#222936] bg-[#181D27] font-mono text-xs font-semibold text-[#F5F6FA]">
+              {authUser ? authUser.handle.slice(0, 2).toUpperCase() : "MM"}
+            </div>
+            {!isCollapsed && (
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-xs font-medium text-[#F5F6FA]">
+                  {authUser ? authUser.name : settings.displayName}
+                </div>
+                <div className="truncate font-mono text-[10px] text-[#929BAA]">
+                  {githubConnected && authUser
+                    ? `@${authUser.handle}`
+                    : "GitHub disconnected"}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
       </div>
                               );
   };
@@ -539,156 +509,81 @@ function AuthQueryBanner({
 
                                   {/* Main Column */}
                                   <div className="flex min-w-0 flex-1 flex-col">
-                                    {/* Topbar */}
-                                      <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-[#222936] bg-[#090B10]/95 px-4 backdrop-blur-md sm:px-6">
-                                        <div className="flex items-center gap-3 min-w-0">
-                                          <button
-                                            type="button"
-                                            onClick={() => setMobileOpen(true)}
-                                            className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-[#222936] bg-[#141821] text-[#F5F6FA] hover:bg-[#181D27] lg:hidden cursor-pointer"
-                                            aria-label="Open menu"
-                                          >
-                                            <Menu className="h-4 w-4" />
-                                          </button>
-                                          <div className="min-w-0">
-                                              <div className="hidden items-center gap-1.5 font-mono text-[11px] text-[#929BAA] sm:flex">
-                                                <span>MergeMint</span>
-                                                <span>/</span>
-                                                <span>{meta.crumb}</span>
-                                              </div>
-                                              <div className="flex items-center gap-2">
-                                                  <h1 className="truncate text-base font-semibold tracking-tight text-[#F5F6FA] sm:text-lg">
-                                                    {meta.title}
-                                                  </h1>
-                                                  {dataMode === "live" ? (
-                                                      <span className="inline-flex items-center gap-1.5 rounded-md border border-[#20C997]/25 bg-[#20C997]/10 px-2 py-0.5 font-mono text-[10px] font-medium tracking-wider text-[#20C997]">
-                                                        <span className="h-1.5 w-1.5 rounded-full bg-[#20C997]" />
-                                                        LIVE · SQLITE
-                                                      </span>
-                                                      ) : (
-                                                      <DemoBadge label="DEMO MODE" theme="dark" />
-                )}
-                                                      <button
-                                                        type="button"
-                                                        onClick={() =>
-                                                          setDataMode(dataMode === "live" ? "demo" : "live")
-                                                        }
-                                                        className="hidden rounded-md border border-[#222936] bg-[#141821] px-2 py-0.5 font-mono text-[10px] text-[#929BAA] transition-colors hover:border-[#323C4F] hover:bg-[#181D27] hover:text-[#F5F6FA] sm:inline-flex cursor-pointer"
-                                                        title="Switch between real SQLite records and demo fixtures"
-                                                      >
-                                                        {dataMode === "live" ? "View Demo" : "View Live"}
-                                                      </button>
-                                                    </div>
+        {/* Topbar */}
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-[#222936] bg-[#090B10]/95 px-4 backdrop-blur-md sm:px-6">
+          {/* Left: page title & breadcrumb */}
+          <div className="flex min-w-0 flex-1 items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setMobileOpen(true)}
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-[#222936] bg-[#141821] text-[#F5F6FA] hover:bg-[#181D27] lg:hidden cursor-pointer"
+              aria-label="Open menu"
+            >
+              <Menu className="h-4 w-4" />
+            </button>
+            <div className="min-w-0">
+              <div className="hidden items-center gap-1.5 font-mono text-[11px] text-[#929BAA] sm:flex">
+                <span>MergeMint</span>
+                <span>/</span>
+                <span className="truncate">{meta.crumb}</span>
+              </div>
+              <h1 className="truncate text-base font-semibold tracking-tight text-[#F5F6FA] sm:text-lg">
+                {meta.title}
+              </h1>
             </div>
-                                            </div>
+          </div>
 
-                                            <div ref={menusRef} className="flex items-center gap-2">
-                                              {/* Search */}
-                                              <form onSubmit={handleSearchSubmit} className="relative hidden md:block">
-                                                <Search className="pointer-events-none absolute top-2.5 left-3 h-3.5 w-3.5 text-[#929BAA]" />
-                                                <input
-                                                  type="search"
-                                                  value={searchValue}
-                                                  onChange={(e) => setSearchValue(e.target.value)}
-                                                  placeholder="Search bounties or issues..."
-                                                  className="h-9 w-52 rounded-md border border-[#222936] bg-[#10141C] pr-3 pl-8 text-xs text-[#F5F6FA] placeholder-[#929BAA]/70 transition-colors focus:border-[#6385FF] focus:bg-[#141821] focus:outline-none lg:w-60"
-                                                />
-                                              </form>
+          {/* Center: compact global search */}
+          <div className="hidden md:flex md:flex-1 md:justify-center">
+            <form onSubmit={handleSearchSubmit} className="relative w-full max-w-xs lg:max-w-sm">
+              <Search className="pointer-events-none absolute top-2.5 left-3 h-3.5 w-3.5 text-[#929BAA]" />
+              <input
+                type="search"
+                value={searchValue}
+                onChange={(e) => setSearchValue(e.target.value)}
+                placeholder="Search bounties or issues..."
+                className="h-9 w-full rounded-md border border-[#222936] bg-[#10141C] pr-3 pl-8 text-xs text-[#F5F6FA] placeholder-[#929BAA]/70 transition-colors focus:border-[#6385FF] focus:bg-[#141821] focus:outline-none"
+              />
+            </form>
+          </div>
 
-                                              {/* Quick create */}
-                                              <Link
-                                                href="/app/bounties/new"
-                                                className="hidden items-center gap-1.5 rounded-md bg-[#6385FF] px-3 py-2 text-xs font-semibold text-[#090B10] transition-colors hover:bg-[#7A98FF] sm:inline-flex"
-                                              >
-                                                <Plus className="h-3.5 w-3.5" />
-                                                <span>New bounty</span>
-                                              </Link>
+          {/* Right: New Bounty, Notifications, Profile menu */}
+          <div ref={menusRef} className="flex flex-1 items-center justify-end gap-2.5">
+            <Link
+              href="/app/bounties/new"
+              className="inline-flex h-9 items-center gap-1.5 rounded-md bg-[#6385FF] px-3.5 text-xs font-semibold text-[#090B10] transition-colors hover:bg-[#7A98FF] shrink-0"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">New Bounty</span>
+              <span className="sm:hidden">New</span>
+            </Link>
 
-                                              {/* GitHub OAuth Connect / Connected + Disconnect */}
-                                              {githubConnected && authUser ? (
-                                                    <div className="inline-flex items-center gap-1.5 rounded-md border border-[#222936] bg-[#141821] px-2.5 py-1.5 text-xs">
-                                                      <span className="h-1.5 w-1.5 rounded-full bg-[#20C997]" />
-                                                      <GitBranch className="h-3.5 w-3.5 text-[#20C997]" />
-                                                      <span className="font-medium text-[#F5F6FA]">
-                                                        GitHub Connected
-                                                      </span>
-                                                        <span className="hidden font-mono text-[11px] text-[#6385FF] md:inline">
-                                                          @{authUser.handle}
-                                                        </span>
-                                                        <button
-                                                          type="button"
-                                                          disabled={disconnectingGitHub}
-                                                          onClick={() => void handleDisconnectGitHub()}
-                                                          className="ml-1 hidden rounded border border-[#222936] bg-transparent px-2 py-0.5 text-[11px] font-medium text-[#929BAA] transition-colors hover:border-[#F07878]/30 hover:bg-[#F07878]/10 hover:text-[#F07878] disabled:opacity-50 sm:inline-flex items-center gap-1 cursor-pointer"
-                                                        >
-                                                          {disconnectingGitHub && (
-                                                            <Loader2 className="h-3 w-3 animate-spin" />
-                                                          )}
-                                                          <span>Disconnect GitHub</span>
-                                                        </button>
-                                                    </div>
-                                                    ) : (
-                                                    <a
-                                                      href="/api/auth/github"
-                                                      title={
-                                                        oauthConfigured
-                                                          ? "Authorize MergeMint with GitHub (repo scope)"
-                                                          : "GitHub OAuth credentials are not configured yet"
-                                                      }
-                                                      className="inline-flex items-center gap-1.5 rounded-md border border-[#222936] bg-transparent px-3 py-1.5 text-xs font-medium text-[#F5F6FA] transition-colors hover:border-[#323C4F] hover:bg-[#141821]"
-                                                    >
-                                                      <GitBranch className="h-3.5 w-3.5 text-[#929BAA]" />
-                                                      <span>
-                                                        {authUser ? "Reconnect GitHub" : "Connect GitHub"}
-                                                      </span>
-                                                    </a>
-            )}
-
-                                                    {/* Network pill */}
-                                                    <span
-                                                      title={
-                                                        integrations?.fiber.detail ??
-                                                        "Fiber RPC status from backend /api/integrations/status"
-                                                      }
-                                                      className={cn(
-                                                        "hidden items-center gap-1.5 rounded-lg border px-2.5 py-1.5 font-mono text-[11px] xl:inline-flex",
-                                                        fiberSummary.badgeClass
-                                                      )}
-                                                    >
-                                                      <span className={cn("h-1.5 w-1.5 rounded-full", fiberSummary.dotClass)} />
-                                                      <span>{fiberSummary.shortLabel}</span>
-                                                    </span>
-
-                                                    {/* Notifications */}
-                                                    <div className="relative">
-                                                      <button
-                                                        type="button"
-                                                        onClick={() => {
-                                                          setNotifOpen((v) => !v);
-                                                          setUserOpen(false);
-                                                        }}
-                                                        className="relative flex h-9 w-9 items-center justify-center rounded-md border border-[#222936] bg-[#141821] text-[#929BAA] transition-colors hover:border-[#323C4F] hover:bg-[#181D27] hover:text-[#F5F6FA] cursor-pointer"
-                                                        aria-label="Notifications"
-                                                      >
-                                                        <Bell className="h-4 w-4" />
-                                                        {activity.length > 0 && (
+            {/* Notifications */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  setNotifOpen((v) => !v);
+                  setUserOpen(false);
+                }}
+                className="relative flex h-9 w-9 items-center justify-center rounded-md border border-[#222936] bg-[#141821] text-[#929BAA] transition-colors hover:border-[#323C4F] hover:bg-[#181D27] hover:text-[#F5F6FA] cursor-pointer"
+                aria-label="Notifications"
+              >
+                <Bell className="h-4 w-4" />
+                {activity.length > 0 && (
                   <span className="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-[#6385FF]" />
-                                                        )}
-                                                      </button>
+                )}
+              </button>
 
-                                                      {notifOpen && (
-                                                              <div className="absolute right-0 mt-2 w-80 rounded-lg border border-[#222936] bg-[#141821] p-3 shadow-2xl z-40">
-                                                                <div className="flex items-center justify-between border-b border-[#222936] pb-2">
-                                                                  <span className="text-xs font-semibold text-[#F5F6FA]">
-                                                                    {dataMode === "live" ? "Live activity feed" : "Sample activity feed"}
-                                                                  </span>
-                                                                  {dataMode === "live" ? (
-                      <span className="font-mono text-[10px] font-medium uppercase tracking-wider text-[#20C997]">
-                        LIVE
-                      </span>
-                    ) : (
-                      <DemoBadge label="DEMO" theme="dark" />
-                    )}
+              {notifOpen && (
+                <div className="absolute right-0 mt-2 w-80 rounded-lg border border-[#222936] bg-[#141821] p-3 shadow-2xl z-40">
+                  <div className="flex items-center justify-between border-b border-[#222936] pb-2">
+                    <span className="text-xs font-semibold text-[#F5F6FA]">
+                      Recent activity
+                    </span>
+                    <span className="font-mono text-[10px] text-[#929BAA]">
+                      {activity.length} events
+                    </span>
                   </div>
                   <div className="mt-2 max-h-64 space-y-2 overflow-y-auto">
                     {activity.length === 0 ? (
@@ -722,13 +617,13 @@ function AuthQueryBanner({
                     onClick={() => setNotifOpen(false)}
                     className="mt-2 block text-center text-xs font-medium text-[#6385FF] hover:underline"
                   >
-                    View full activity →
+                    View all activity →
                   </Link>
                 </div>
               )}
             </div>
 
-            {/* User menu */}
+            {/* Profile menu */}
             <div className="relative">
               <button
                 type="button"
@@ -737,51 +632,35 @@ function AuthQueryBanner({
                   setNotifOpen(false);
                 }}
                 className="flex h-9 items-center gap-2 rounded-md border border-[#222936] bg-[#141821] px-2.5 text-xs font-medium text-[#F5F6FA] transition-colors hover:border-[#323C4F] hover:bg-[#181D27] cursor-pointer"
-                aria-label="User menu"
+                aria-label="Profile menu"
               >
                 <span className="flex h-6 w-6 items-center justify-center rounded bg-[#181D27] font-mono text-[11px] font-semibold text-[#F5F6FA]">
-                  {authUser
-                    ? authUser.handle.slice(0, 2).toUpperCase()
-                    : "EV"}
+                  {authUser ? authUser.handle.slice(0, 2).toUpperCase() : "MM"}
                 </span>
                 <ChevronDown className="h-3.5 w-3.5 text-[#929BAA]" />
               </button>
 
               {userOpen && (
-                <div className="absolute right-0 mt-2 w-64 rounded-lg border border-[#222936] bg-[#141821] p-2 shadow-2xl z-40">
+                <div className="absolute right-0 mt-2 w-60 rounded-lg border border-[#222936] bg-[#141821] p-2 shadow-2xl z-40">
                   <div className="border-b border-[#222936] px-2.5 py-2">
-                    <div className="text-xs font-semibold text-[#F5F6FA]">
+                    <div className="truncate text-xs font-semibold text-[#F5F6FA]">
                       {authUser ? authUser.name : settings.displayName}
                     </div>
                     <div
                       className={cn(
-                        "font-mono text-[11px]",
+                        "mt-0.5 font-mono text-[11px]",
                         githubConnected ? "text-[#20C997]" : "text-[#929BAA]"
                       )}
                     >
                       {githubConnected && authUser
-                        ? `GitHub Connected · @${authUser.handle}`
+                        ? `@${authUser.handle} · GitHub Connected`
                         : authUser
-                          ? `@${authUser.handle} · OAuth cookie missing`
-                          : "Local demo profile"}
+                          ? `@${authUser.handle} · Disconnected`
+                          : "GitHub not connected"}
                     </div>
                   </div>
                   <div className="mt-1 space-y-1">
-                    {githubConnected || authUser ? (
-                      <button
-                        type="button"
-                        disabled={disconnectingGitHub}
-                        onClick={() => void handleDisconnectGitHub()}
-                        className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-xs text-[#F07878] hover:bg-[#F07878]/10 disabled:opacity-50 cursor-pointer"
-                      >
-                        {disconnectingGitHub ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        ) : (
-                          <LogOut className="h-3.5 w-3.5" />
-                        )}
-                        <span>Disconnect GitHub</span>
-                      </button>
-                    ) : (
+                    {!githubConnected && (
                       <a
                         href="/api/auth/github"
                         onClick={() => setUserOpen(false)}
@@ -797,26 +676,15 @@ function AuthQueryBanner({
                       className="flex items-center gap-2 rounded-md px-2.5 py-2 text-xs text-[#929BAA] hover:bg-[#181D27] hover:text-[#F5F6FA]"
                     >
                       <Settings className="h-3.5 w-3.5" />
-                      <span>Workspace settings</span>
+                      <span>Integration & settings</span>
                     </Link>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        resetDemoData();
-                        setUserOpen(false);
-                      }}
-                      className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-xs text-[#929BAA] hover:bg-[#181D27] hover:text-[#F5F6FA] cursor-pointer"
-                    >
-                      <RotateCcw className="h-3.5 w-3.5" />
-                      <span>Reset demo fixtures</span>
-                    </button>
                     <Link
                       href="/"
                       onClick={() => setUserOpen(false)}
-                      className="flex items-center gap-2 rounded-md px-2.5 py-2 text-xs text-[#6385FF] hover:bg-[#6385FF]/10"
+                      className="flex items-center gap-2 rounded-md px-2.5 py-2 text-xs text-[#929BAA] hover:bg-[#181D27] hover:text-[#F5F6FA]"
                     >
                       <LogOut className="h-3.5 w-3.5" />
-                      <span>Back to marketing site</span>
+                      <span>Landing page</span>
                     </Link>
                   </div>
                 </div>

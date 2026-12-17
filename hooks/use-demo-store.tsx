@@ -39,7 +39,7 @@ const MODE_STORAGE_KEY = "mergemint_data_mode_v1";
 export type WorkspaceDataMode = "live" | "demo";
 
 const defaultSettings: DemoSettings = {
-  displayName: "Elena Vance (Demo)",
+  displayName: "Workspace Maintainer",
   reducedMotion: false,
   notifyFunding: true,
   notifyVerification: true,
@@ -160,8 +160,8 @@ const DemoStoreContext = createContext<DemoStoreContextValue | null>(null);
 
 export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
   const [hydrated, setHydrated] = useState(false);
-  const [dataMode, setDataModeState] = useState<WorkspaceDataMode>("demo");
-  const modeChosenManuallyRef = useRef(false);
+  const [dataMode, setDataModeState] = useState<WorkspaceDataMode>("live");
+  const modeChosenManuallyRef = useRef(true);
 
   const [integrations, setIntegrations] =
     useState<IntegrationOverviewResponse | null>(null);
@@ -255,41 +255,22 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const id = window.setTimeout(() => {
       try {
-        const savedMode = window.localStorage.getItem(MODE_STORAGE_KEY);
-        if (savedMode === "live" || savedMode === "demo") {
-          modeChosenManuallyRef.current = true;
-          setDataModeState(savedMode);
-        }
-
         const raw = window.localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw) as Partial<PersistedState>;
-          if (Array.isArray(parsed.bounties)) {
-            setDemoBountyList(
-              parsed.bounties.filter((b) => b.source !== "live")
-            );
-          }
-          if (Array.isArray(parsed.verifications)) {
-            setDemoVerificationList(
-              parsed.verifications.filter((v) => v.source !== "live")
-            );
-          }
-          if (Array.isArray(parsed.receipts)) {
-            setDemoReceiptList(
-              parsed.receipts.filter((r) => r.source !== "live")
-            );
-          }
-          if (Array.isArray(parsed.activity)) {
-            setDemoActivityList(
-              parsed.activity.filter((a) => a.source !== "live")
-            );
-          }
           if (parsed.settings) {
-            setSettings({ ...defaultSettings, ...parsed.settings });
+            setSettings({
+              ...defaultSettings,
+              ...parsed.settings,
+              displayName:
+                parsed.settings.displayName === "Elena Vance (Demo)"
+                  ? defaultSettings.displayName
+                  : parsed.settings.displayName,
+            });
           }
         }
       } catch {
-        // Ignore malformed localStorage and keep clean fixture defaults.
+        // Ignore malformed localStorage and keep clean defaults.
       } finally {
         setHydrated(true);
         void refreshLiveData();
@@ -324,7 +305,7 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
   const liveWorkspaces = useMemo<Workspace[]>(() => {
     const repos = Array.from(new Set(liveBounties.map((b) => b.repo))).sort();
     return [
-      { id: "ws-all", name: "All live repositories", repo: null },
+      { id: "ws-all", name: "All repositories", repo: null },
       ...repos.map((repo) => ({
         id: `ws-live-${repo}`,
         name: repo,
@@ -333,7 +314,7 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
     ];
   }, [liveBounties]);
 
-  const workspaces = dataMode === "live" ? liveWorkspaces : demoWorkspaces;
+  const workspaces = liveWorkspaces;
 
   const activeWorkspace = useMemo(() => {
     return (
@@ -464,43 +445,29 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
     [liveBounties, liveVerifications]
   );
 
-  // Strictly separated active mode collections — never mix demo & live records
-  const bounties = dataMode === "live" ? liveBounties : demoBountyList;
-  const verifications =
-    dataMode === "live" ? liveVerifications : demoVerificationList;
-  const receipts = dataMode === "live" ? liveReceipts : demoReceiptList;
-  const activity = dataMode === "live" ? liveActivityListOrEmpty(liveActivity) : demoActivityList;
-  const activitySeries =
-    dataMode === "live" ? liveActivitySeries : demoActivitySeries;
+  // Single coherent MVP view backed strictly by persisted SQLite records
+  const bounties = liveBounties;
+  const verifications = liveVerifications;
+  const receipts = liveReceipts;
+  const activity = liveActivityListOrEmpty(liveActivity);
+  const activitySeries = liveActivitySeries;
 
-  // Direct entity lookups inspect active mode first, then deep-linked ID by source
   const getBountyById = (id: string) =>
-    bounties.find((b) => b.id === id) ??
-    liveBounties.find((b) => b.id === id) ??
-    demoBountyList.find((b) => b.id === id);
+  liveBounties.find((b) => b.id === id);
 
   const getVerificationForBounty = (bountyId: string) =>
-    verifications.find((v) => v.bountyId === bountyId) ??
-    liveVerifications.find((v) => v.bountyId === bountyId) ??
-    demoVerificationList.find((v) => v.bountyId === bountyId);
+  liveVerifications.find((v) => v.bountyId === bountyId);
 
   const getReceiptBundle = (receiptId: string): ReceiptBundle | undefined => {
-    const allReceipts = [...receipts, ...liveReceipts, ...demoReceiptList];
-    const allBounties = [...bounties, ...liveBounties, ...demoBountyList];
-    const allVers = [
-      ...verifications,
-      ...liveVerifications,
-      ...demoVerificationList,
-    ];
-    const receipt = allReceipts.find((r) => r.id === receiptId);
+    const receipt = liveReceipts.find((r) => r.id === receiptId);
     if (!receipt) return undefined;
-    const bounty = allBounties.find(
+    const bounty = liveBounties.find(
       (b) => b.id === receipt.bountyId && b.source === receipt.source
     );
     if (!bounty) return undefined;
     const verification = receipt.verificationId
-      ? allVers.find((v) => v.id === receipt.verificationId) ?? null
-      : null;
+        ? liveVerifications.find((v) => v.id === receipt.verificationId) ?? null
+        : null;
     return { receipt, bounty, verification };
   };
 

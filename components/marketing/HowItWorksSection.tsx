@@ -26,7 +26,7 @@ const steps = [
         <div className="flex items-center justify-between text-[#111827]">
           <span>issue: #142</span>
           <span className="rounded border border-[#6385FF]/25 bg-[#6385FF]/10 px-1.5 py-0.5 text-[10px] text-[#4F6FE8]">
-            $100.00
+            100 CKB
           </span>
         </div>
         <div className="text-[#667085]">checks: unit-tests, e2e</div>
@@ -42,7 +42,7 @@ const steps = [
     mockup: (
       <div className="space-y-1.5 font-mono text-[11px]">
         <div className="flex items-center justify-between text-[#111827]">
-          <span>inv-demo-142</span>
+          <span>inv-hold-142</span>
           <span className="text-[#4F6FE8]">Hold active</span>
         </div>
         <div className="truncate text-[#667085]">hash: 0x7f4a…2b3c</div>

@@ -171,7 +171,7 @@ export function FeaturesSection() {
               snapshot evaluation, and payment reference without sensitive keys.
             </p>
             <div className="mt-4 rounded-md border border-[#E5E7EB] bg-[#F7F8FA] px-3 py-2.5 font-mono text-[11px] text-[#111827]">
-              /receipt/rcpt-142 · verified & archived
+              /receipt/[id] · verified & archived
             </div>
           </Reveal>
 

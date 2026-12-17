@@ -119,8 +119,8 @@ export function TrustFaqCtaFooter() {
                 </li>
                 <li>
                   • One Fiber hold invoice covers one fixed amount (no partial
-                  settlement), and this demo has no live mainnet, instant
-                  settlement, or automated refund guarantee.
+                  settlement), and this MVP targets Fiber testnet without mainnet
+                  support or automated refunds.
                 </li>
               </ul>
             </div>
@@ -140,7 +140,7 @@ export function TrustFaqCtaFooter() {
             </h2>
             <p className="mt-3 text-base text-[#667085]">
               Straightforward details on hold invoices, verification boundaries,
-              and what is implemented in this demo.
+              and testnet architecture.
             </p>
           </Reveal>
 
@@ -237,7 +237,7 @@ export function TrustFaqCtaFooter() {
               designed around Nervos Fiber hold invoices.
             </p>
             <p className="mt-3 font-mono text-xs text-[#667085]">
-              Local demo build · No live GitHub App or Fiber node connected.
+              Testnet MVP · GitHub OAuth &amp; Nervos Fiber CKB integration.
             </p>
           </div>
 
@@ -263,7 +263,7 @@ export function TrustFaqCtaFooter() {
               </li>
               <li>
                 <Link href="/app" className="hover:text-[#111827]">
-                  Demo workspace
+                  Workspace
                 </Link>
               </li>
             </ul>
@@ -280,8 +280,8 @@ export function TrustFaqCtaFooter() {
                 </Link>
               </li>
               <li>
-                <Link href="/receipt/rcpt-142" className="hover:text-[#111827]">
-                  Sample public receipt (rcpt-142)
+                <Link href="/app/receipts" className="hover:text-[#111827]">
+                  Evidence receipts
                 </Link>
               </li>
               <li>
@@ -311,7 +311,7 @@ export function TrustFaqCtaFooter() {
         </div>
         <div className="mx-auto mt-10 flex max-w-7xl flex-wrap items-center justify-between gap-4 border-t border-[#E5E7EB] px-4 pt-6 text-xs text-[#667085] sm:px-6 lg:px-8">
           <span>MergeMint — Fund the issue. Verify the merge. Release the reward.</span>
-          <span className="font-mono">Demo showcase · Illustrative fixtures</span>
+          <span className="font-mono">Testnet MVP · Native CKB</span>
         </div>
       </footer>
     </>

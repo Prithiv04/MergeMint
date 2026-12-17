@@ -70,9 +70,7 @@ export function AudienceAndFiberSection() {
               Who uses MergeMint?
             </h2>
             <p className="mt-3 text-sm text-[#667085]">
-              Explore both maintainer and contributor workflows inside the local
-              demo workspace. (Public marketplace matching is not live in this
-              demo.)
+              Built for maintainers funding priority GitHub issues and contributors building against clear acceptance checks.
             </p>
           </Reveal>
 

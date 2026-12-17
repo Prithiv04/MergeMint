@@ -65,8 +65,8 @@ export function Navbar() {
         className={cn(
           "sticky top-0 z-50 transition-all duration-300",
           scrolled
-              ? "border-b border-[#E5E7EB] bg-white/95 backdrop-blur-md"
-              : "border-b border-transparent bg-white/80"
+            ? "border-b border-[#E5E7EB] bg-white/95 backdrop-blur-md"
+            : "border-b border-transparent bg-white/80"
         )}
       >
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
@@ -90,8 +90,8 @@ export function Navbar() {
                   className={cn(
                     "relative rounded-md px-3.5 py-1.5 text-sm font-medium transition-colors",
                     active
-                        ? "text-[#111827]"
-                        : "text-[#667085] hover:text-[#111827]"
+                      ? "text-[#111827]"
+                      : "text-[#667085] hover:text-[#111827]"
                   )}
                 >
                   {active && (
@@ -153,27 +153,27 @@ export function Navbar() {
                     {item.label}
                   </a>
                 ))}
-                  <div className="mt-3 flex flex-col gap-2 border-t border-[#E5E7EB] pt-3">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setMobileOpen(false);
-                        setSignInOpen(true);
-                      }}
-                      className="rounded-md border border-[#D0D5DD] bg-white px-4 py-2 text-sm font-medium text-[#111827]"
-                    >
-                      Sign in
-                    </button>
-                    <Link
-                      href="/app"
-                      onClick={() => setMobileOpen(false)}
-                      className="inline-flex items-center justify-center gap-1.5 rounded-md bg-[#6385FF] px-4 py-2 text-sm font-semibold text-white hover:bg-[#5173F0]"
-                    >
-                      <span>Launch app</span>
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </Link>
-                  </div>
+                <div className="mt-3 flex flex-col gap-2 border-t border-[#E5E7EB] pt-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileOpen(false);
+                      setSignInOpen(true);
+                    }}
+                    className="rounded-md border border-[#D0D5DD] bg-white px-4 py-2 text-sm font-medium text-[#111827]"
+                  >
+                    Sign in
+                  </button>
+                  <Link
+                    href="/app"
+                    onClick={() => setMobileOpen(false)}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-md bg-[#6385FF] px-4 py-2 text-sm font-semibold text-white hover:bg-[#5173F0]"
+                  >
+                    <span>Launch app</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
                 </div>
+              </div>
             </motion.div>
           )}
         </AnimatePresence>
@@ -197,60 +197,60 @@ export function Navbar() {
             >
               <div className="flex items-start justify-between gap-4">
                 <div>
-                    <span className="inline-flex rounded border border-[#E5E7EB] bg-[#F7F8FA] px-2 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wider text-[#667085]">
-                      {oauthConfigured ? "GitHub OAuth" : "Demo Environment"}
-                    </span>
-                      <h3 className="mt-2 text-lg font-semibold text-[#111827]">
-                        {oauthConfigured
-                          ? "Sign in with GitHub"
-                          : "GitHub OAuth is not connected"}
-                      </h3>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setSignInOpen(false)}
-                      className="rounded-md p-1 text-[#667085] hover:bg-[#F7F8FA] hover:text-[#111827] cursor-pointer"
-                      aria-label="Close sign in dialog"
-                    >
-                      <X className="h-4 w-4" />
-                    </button>
-                </div>
-                  <p className="mt-3 text-sm leading-relaxed text-[#667085]">
+                  <span className="inline-flex rounded border border-[#E5E7EB] bg-[#F7F8FA] px-2 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wider text-[#667085]">
+                    {oauthConfigured ? "GitHub OAuth" : "GitHub OAuth Required"}
+                  </span>
+                  <h3 className="mt-2 text-lg font-semibold text-[#111827]">
                     {oauthConfigured
-                      ? "Continue with your GitHub account to create or manage live bounties, or enter the workspace in demo mode."
-                      : "This preview runs in local demo mode with sample maintainer and contributor data. No live GitHub account or Fiber wallet is required to explore the workspace."}
-                  </p>
-                  <div className="mt-5 flex flex-wrap items-center justify-end gap-2.5">
-                    <button
-                      type="button"
-                      onClick={() => setSignInOpen(false)}
-                      className="rounded-md border border-[#D0D5DD] bg-white px-4 py-2 text-sm font-medium text-[#111827] hover:bg-[#F7F8FA] cursor-pointer"
-                    >
-                      Stay on overview
-                    </button>
-                    {oauthConfigured ? (
-                      <a
-                        href="/api/auth/github"
-                        className="inline-flex items-center gap-1.5 rounded-md bg-[#111827] px-4 py-2 text-sm font-semibold text-white hover:bg-[#1F2937]"
-                      >
-                        <span>Continue with GitHub</span>
-                        <ArrowRight className="h-3.5 w-3.5" />
-                      </a>
-                    ) : (
-                      <Link
-                        href="/app"
-                        onClick={() => setSignInOpen(false)}
-                        className="inline-flex items-center gap-1.5 rounded-md bg-[#6385FF] px-4 py-2 text-sm font-semibold text-white hover:bg-[#5173F0]"
-                      >
-                        <span>Enter demo workspace</span>
-                        <ArrowRight className="h-3.5 w-3.5" />
-                      </Link>
-                    )}
-                  </div>
-                </motion.div>
+                      ? "Sign in with GitHub"
+                      : "GitHub OAuth is not connected"}
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSignInOpen(false)}
+                  className="rounded-md p-1 text-[#667085] hover:bg-[#F7F8FA] hover:text-[#111827] cursor-pointer"
+                  aria-label="Close sign in dialog"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <p className="mt-3 text-sm leading-relaxed text-[#667085]">
+                {oauthConfigured
+                ? "Sign in with your GitHub account to browse repositories, create bounties, and verify pull requests."
+                      : "Connect your GitHub account with repo permissions or configure GitHub OAuth credentials to create and manage bounties."}
+              </p>
+              <div className="mt-5 flex flex-wrap items-center justify-end gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setSignInOpen(false)}
+                  className="rounded-md border border-[#D0D5DD] bg-white px-4 py-2 text-sm font-medium text-[#111827] hover:bg-[#F7F8FA] cursor-pointer"
+                >
+                  Stay on overview
+                </button>
+                {oauthConfigured ? (
+                  <a
+                    href="/api/auth/github"
+                    className="inline-flex items-center gap-1.5 rounded-md bg-[#111827] px-4 py-2 text-sm font-semibold text-white hover:bg-[#1F2937]"
+                  >
+                    <span>Continue with GitHub</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </a>
+                ) : (
+                  <Link
+                    href="/app"
+                    onClick={() => setSignInOpen(false)}
+                    className="inline-flex items-center gap-1.5 rounded-md bg-[#6385FF] px-4 py-2 text-sm font-semibold text-white hover:bg-[#5173F0]"
+                  >
+                    <span>Open workspace</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                )}
+              </div>
             </motion.div>
+          </motion.div>
         )}
-          </AnimatePresence>
+      </AnimatePresence>
     </>
-      );
+  );
 }

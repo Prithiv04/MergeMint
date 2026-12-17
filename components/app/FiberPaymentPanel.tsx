@@ -6,7 +6,6 @@ import { formatCkbFromShannons } from "@/lib/ckb";
 import { invoiceStateLabel } from "@/lib/status";
 import type { FiberInvoice } from "@/lib/types";
 import { CopyButton } from "@/components/shared/CopyButton";
-import { DemoBadge } from "@/components/shared/DemoBadge";
 
 const lifecycleStages = [
   { key: "created", label: "Invoice created" },
@@ -28,7 +27,9 @@ export function FiberPaymentPanel({
           <h3 className="text-sm font-semibold text-[#F5F6FA]">
             Fiber Hold Invoice
           </h3>
-          <DemoBadge label="NOT CREATED" theme="dark" />
+          <span className="inline-flex items-center rounded-md border border-[#222936] bg-[#10141C] px-2 py-0.5 font-mono text-[10px] font-medium text-[#929BAA]">
+            Not created
+          </span>
         </div>
         <p className="mt-2 text-xs leading-relaxed text-[#929BAA]">
           No Fiber hold invoice has been generated for this bounty yet.
@@ -50,18 +51,9 @@ export function FiberPaymentPanel({
     <div className="rounded-lg border border-[#222936] bg-[#141821] p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <div className="flex items-center gap-2">
-            <h3 className="text-sm font-semibold text-[#F5F6FA]">
-              Fiber Hold Invoice Lifecycle
-            </h3>
-            {isLive ? (
-              <span className="inline-flex items-center rounded-md border border-[#6385FF]/25 bg-[#6385FF]/10 px-2 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wider text-[#9CB3FF]">
-                LIVE FIBER INVOICE
-              </span>
-            ) : (
-              <DemoBadge label="DEMO FIXTURE" theme="dark" />
-            )}
-          </div>
+          <h3 className="text-sm font-semibold text-[#F5F6FA]">
+            Fiber Hold Invoice
+          </h3>
           <p className="mt-0.5 text-xs text-[#929BAA]">
             Fixed-amount incoming hold invoice · Full-invoice settlement only
           </p>
@@ -85,9 +77,7 @@ export function FiberPaymentPanel({
           ) : (
             <WifiOff className="h-3 w-3" />
           )}
-          {isLive
-            ? invoice.rpcStatus || "Live node tracked"
-            : "Simulated fixture"}
+          {invoice.rpcStatus || invoiceStateLabel[invoice.state]}
         </span>
       </div>
 
@@ -157,9 +147,7 @@ export function FiberPaymentPanel({
         )}
 
         <div className="flex items-center justify-between gap-2 py-2.5 text-xs">
-          <dt className="text-[#929BAA]">
-            {isLive ? "Invoice state" : "Fixture state"}
-          </dt>
+          <dt className="text-[#929BAA]">Invoice state</dt>
           <dd className="font-mono text-[#F5F6FA]">
             {invoiceStateLabel[invoice.state]}
             {isLive && invoice.rpcStatus ? ` (RPC: ${invoice.rpcStatus})` : ""}
@@ -202,9 +190,7 @@ export function FiberPaymentPanel({
             ) : (
               <>
                 <Clock className="h-3.5 w-3.5 text-[#E9B65C]" />
-                <span>
-                  {isLive ? "Awaiting node confirmation" : "Not observed (demo mode)"}
-                </span>
+                <span>Awaiting node confirmation</span>
               </>
             )}
           </dd>

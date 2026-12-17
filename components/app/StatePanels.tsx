@@ -79,7 +79,7 @@ export function AppEmptyState({
 
 export function AppErrorState({
   title = "Unable to reach backend service",
-  description = "GitHub or Fiber RPC endpoints are not connected in this local demo workspace.",
+  description = "GitHub or Fiber RPC endpoints are currently unavailable.",
   onRetry,
   retryLabel = "Retry",
 }: {

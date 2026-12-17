@@ -57,38 +57,38 @@ export const timelineSteps: { key: TimelineKey; label: string }[] = [
 export function nextAction(bounty: Bounty) {
   switch (bounty.status) {
     case "draft":
-      return "Finish the draft. No Fiber invoice has been created.";
+      return "Complete the bounty configuration and generate a Fiber hold invoice to request funding.";
     case "awaiting_funding":
-      return "The sample invoice is waiting for funds. Funding has not been confirmed.";
+      return "Waiting for incoming Fiber hold-invoice payment confirmation from a maintainer wallet.";
     case "funded":
-      return "A contributor can claim this issue in the demo. No live hold was observed.";
+      return "Incoming hold invoice confirmed. Ready for a contributor to claim this issue.";
     case "claimed":
-      return "Next sample step: open a pull request that references the issue.";
+      return "Issue claimed. Submit a pull request referencing this issue against the base branch.";
     case "pr_submitted":
-      return "Verification stays incomplete until the pull request is merged.";
+      return "Pull request linked. Verification completes after the pull request is merged.";
     case "verifying":
-      return "Required checks are still incomplete. Settlement is not authorized.";
+      return "Evaluating merge state, required CI checks, and acceptance snapshot hashes.";
     case "ready_for_settlement":
-      return "The fixture marks verification as passed and settlement as authorized. No Fiber settlement was observed.";
+      return "All acceptance checks passed. Ready to settle the incoming Fiber hold invoice.";
     case "settled":
-      return "The fixture uses an illustrative settled invoice. This is not a payment confirmation.";
+      return "Incoming hold invoice settled. Outbound contributor payout proceeds separately after payout invoice submission.";
     case "cancellation_pending":
-      return "Cancellation was requested in the fixture. A refund has not been confirmed.";
+      return "Cancellation requested on the hold invoice. Awaiting Fiber node confirmation.";
     case "cancelled":
-      return "The fixture marks this cancellation as confirmed. This app did not observe a Fiber refund.";
+      return "Bounty cancelled and hold invoice closed.";
     case "expired":
-      return "The fixture marks this invoice as expired. Expiry was not observed from a Fiber node.";
+      return "Bounty deadline or hold invoice expired.";
     default:
-      return "Review the sample record.";
+      return "Inspect bounty details and verification status.";
   }
 }
 
 export const invoiceStateLabel = {
   not_created: "Not created",
   awaiting_funding: "Awaiting funding",
-  illustrative_held: "Illustrative hold",
-  illustrative_settled: "Illustrative settled",
+  illustrative_held: "Payment held",
+  illustrative_settled: "Settled",
   cancel_requested: "Cancellation requested",
-  illustrative_cancelled: "Illustrative cancelled",
-  illustrative_expired: "Illustrative expired",
+  illustrative_cancelled: "Cancelled",
+  illustrative_expired: "Expired",
 } as const;

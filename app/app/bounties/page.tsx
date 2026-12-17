@@ -3,7 +3,7 @@
 import React, { Suspense, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ArrowUpDown, FolderGit2, Plus, Search } from "lucide-react";
+import { ArrowUpDown, FolderGit2, Search } from "lucide-react";
 import { useDemoStore } from "@/hooks/use-demo-store";
 import { daysUntil, formatBountyReward, formatDate } from "@/lib/format";
 import { statusLabel, statusOrder } from "@/lib/status";
@@ -31,7 +31,12 @@ function BountiesContent() {
     activeWorkspace,
   } = useDemoStore();
 
+  const [trackedParam, setTrackedParam] = useState(initialQuery);
   const [query, setQuery] = useState(initialQuery);
+  if (trackedParam !== initialQuery) {
+    setTrackedParam(initialQuery);
+    setQuery(initialQuery);
+  }
   const [statusFilter, setStatusFilter] = useState<BountyStatus | "all">("all");
   const [repoFilter, setRepoFilter] = useState<string>(
     activeWorkspace.repo ?? "all"
@@ -90,23 +95,13 @@ function BountiesContent() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-sm text-[#929BAA]">
-            Filter bounties across lifecycle stages, inspect acceptance rules, or launch a new CKB bounty.{" "}
-            <span className="font-mono text-xs text-[#F5F6FA]">
-              ({filtered.length} of {bounties.length})
-            </span>
-          </p>
-        </div>
-
-        <Link
-          href="/app/bounties/new"
-          className="inline-flex items-center gap-1.5 self-start rounded-md bg-[#6385FF] px-4 py-2 text-xs font-semibold text-[#090B10] transition-colors hover:bg-[#7A98FF]"
-        >
-          <Plus className="h-3.5 w-3.5" />
-          <span>New Bounty</span>
-        </Link>
+      <div>
+        <p className="text-sm text-[#929BAA]">
+          Filter bounties across lifecycle stages, inspect acceptance rules, or track active progress.{" "}
+          <span className="font-mono text-xs text-[#F5F6FA]">
+            ({filtered.length} of {bounties.length})
+          </span>
+        </p>
       </div>
 
                 {/* Filters bar */}

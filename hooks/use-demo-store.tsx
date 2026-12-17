@@ -9,6 +9,11 @@ import React, {
   useState,
 } from "react";
 import {
+  dedupeBounties,
+  dedupeReceipts,
+  dedupeVerifications,
+} from "@/lib/dedupe";
+import {
   demoActivity,
   demoActivitySeries,
   demoBounties,
@@ -440,23 +445,27 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
     ]);
   };
 
-  const liveActivitySeries = useMemo(
-    () => buildLiveActivitySeries(liveBounties, liveVerifications),
-    [liveBounties, liveVerifications]
+  // Single coherent MVP view backed strictly by deduplicated SQLite records
+  const bounties = useMemo(() => dedupeBounties(liveBounties), [liveBounties]);
+  const verifications = useMemo(
+    () => dedupeVerifications(liveVerifications, liveBounties),
+    [liveVerifications, liveBounties]
+  );
+  const receipts = useMemo(
+    () => dedupeReceipts(liveReceipts, liveBounties),
+    [liveReceipts, liveBounties]
+  );
+  const activity = liveActivityListOrEmpty(liveActivity);
+  const activitySeries = useMemo(
+    () => buildLiveActivitySeries(bounties, verifications),
+    [bounties, verifications]
   );
 
-  // Single coherent MVP view backed strictly by persisted SQLite records
-  const bounties = liveBounties;
-  const verifications = liveVerifications;
-  const receipts = liveReceipts;
-  const activity = liveActivityListOrEmpty(liveActivity);
-  const activitySeries = liveActivitySeries;
-
   const getBountyById = (id: string) =>
-  liveBounties.find((b) => b.id === id);
+    liveBounties.find((b) => b.id === id);
 
   const getVerificationForBounty = (bountyId: string) =>
-  liveVerifications.find((v) => v.bountyId === bountyId);
+    liveVerifications.find((v) => v.bountyId === bountyId);
 
   const getReceiptBundle = (receiptId: string): ReceiptBundle | undefined => {
     const receipt = liveReceipts.find((r) => r.id === receiptId);
@@ -466,8 +475,8 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
     );
     if (!bounty) return undefined;
     const verification = receipt.verificationId
-        ? liveVerifications.find((v) => v.id === receipt.verificationId) ?? null
-        : null;
+      ? liveVerifications.find((v) => v.id === receipt.verificationId) ?? null
+      : null;
     return { receipt, bounty, verification };
   };
 

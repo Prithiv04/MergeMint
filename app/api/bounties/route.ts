@@ -7,6 +7,7 @@ import {
   createLiveBountyWithFiberStatus,
   ServiceError,
 } from "@/lib/server/bounty-service";
+import { dedupeBounties } from "@/lib/dedupe";
 import { listLiveBounties } from "@/lib/server/db";
 import {
   assertUserCanMaintainRepo,
@@ -18,7 +19,7 @@ import type { Person } from "@/lib/types";
 
 export async function GET() {
   try {
-    const bounties = listLiveBounties();
+    const bounties = dedupeBounties(listLiveBounties());
     return NextResponse.json({ bounties });
   } catch (err) {
     return handleApiError(err);

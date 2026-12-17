@@ -23,13 +23,13 @@ const steps = [
     icon: FilePlus2,
     mockup: (
       <div className="space-y-1.5 font-mono text-[11px]">
-        <div className="flex items-center justify-between text-[#F5F6FA]">
+        <div className="flex items-center justify-between text-[#111827]">
           <span>issue: #142</span>
-          <span className="rounded border border-[#6385FF]/25 bg-[#6385FF]/10 px-1.5 py-0.5 text-[10px] text-[#9CB3FF]">
+          <span className="rounded border border-[#6385FF]/25 bg-[#6385FF]/10 px-1.5 py-0.5 text-[10px] text-[#4F6FE8]">
             $100.00
           </span>
         </div>
-        <div className="text-[#929BAA]">checks: unit-tests, e2e</div>
+        <div className="text-[#667085]">checks: unit-tests, e2e</div>
       </div>
     ),
   },
@@ -41,11 +41,11 @@ const steps = [
     icon: CircleDollarSign,
     mockup: (
       <div className="space-y-1.5 font-mono text-[11px]">
-        <div className="flex items-center justify-between text-[#F5F6FA]">
+        <div className="flex items-center justify-between text-[#111827]">
           <span>inv-demo-142</span>
-          <span className="text-[#6385FF]">Hold active</span>
+          <span className="text-[#4F6FE8]">Hold active</span>
         </div>
-        <div className="truncate text-[#929BAA]">hash: 0x7f4a…2b3c</div>
+        <div className="truncate text-[#667085]">hash: 0x7f4a…2b3c</div>
       </div>
     ),
   },
@@ -57,11 +57,11 @@ const steps = [
     icon: UserCheck,
     mockup: (
       <div className="space-y-1.5 font-mono text-[11px]">
-        <div className="flex items-center justify-between text-[#F5F6FA]">
+        <div className="flex items-center justify-between text-[#111827]">
           <span>@sokafor</span>
-          <span className="text-[#6385FF]">Active claim</span>
+          <span className="text-[#4F6FE8]">Active claim</span>
         </div>
-        <div className="text-[#929BAA]">deadline: Dec 28</div>
+        <div className="text-[#667085]">deadline: Dec 28</div>
       </div>
     ),
   },
@@ -73,13 +73,13 @@ const steps = [
     icon: GitPullRequest,
     mockup: (
       <div className="space-y-1.5 font-mono text-[11px]">
-        <div className="flex items-center justify-between text-[#F5F6FA]">
+        <div className="flex items-center justify-between text-[#111827]">
           <span>PR #158</span>
-          <span className="rounded border border-[#222936] bg-[#141821] px-1.5 py-0.5 text-[10px] text-[#F5F6FA]">
+          <span className="rounded border border-[#E5E7EB] bg-white px-1.5 py-0.5 text-[10px] text-[#111827]">
             Linked #142
           </span>
         </div>
-        <div className="text-[#929BAA]">head: 4c92e1b7</div>
+        <div className="text-[#667085]">head: 4c92e1b7</div>
       </div>
     ),
   },
@@ -92,12 +92,12 @@ const steps = [
     icon: ShieldCheck,
     mockup: (
       <div className="space-y-1 font-mono text-[11px]">
-        <div className="flex items-center gap-1.5 text-[#F5F6FA]">
-          <CheckCircle2 className="h-3 w-3 text-[#20C997]" />
+        <div className="flex items-center gap-1.5 text-[#111827]">
+          <CheckCircle2 className="h-3 w-3 text-[#0F9F75]" />
           <span>PR merged · 9f3d41a8</span>
         </div>
-        <div className="flex items-center gap-1.5 text-[#F5F6FA]">
-          <CheckCircle2 className="h-3 w-3 text-[#20C997]" />
+        <div className="flex items-center gap-1.5 text-[#111827]">
+          <CheckCircle2 className="h-3 w-3 text-[#0F9F75]" />
           <span>CI & snapshot matched</span>
         </div>
       </div>
@@ -112,11 +112,11 @@ const steps = [
     icon: Zap,
     mockup: (
       <div className="space-y-1.5 font-mono text-[11px]">
-        <div className="flex items-center justify-between text-[#F5F6FA]">
+        <div className="flex items-center justify-between text-[#111827]">
           <span>preimage release</span>
-          <span className="text-[#20C997]">Authorized</span>
+          <span className="text-[#0F9F75]">Authorized</span>
         </div>
-        <div className="text-[#929BAA]">receipt: rcpt-142</div>
+        <div className="text-[#667085]">receipt: rcpt-142</div>
       </div>
     ),
   },
@@ -128,17 +128,17 @@ export function HowItWorksSection() {
   return (
     <section
       id="how-it-works"
-      className="border-t border-[#222936] bg-[#10141C] py-20 sm:py-24"
+      className="border-t border-[#E5E7EB] bg-[#F7F8FA] py-20 sm:py-24"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <Reveal className="max-w-2xl">
           <span className="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-[#6385FF]">
             Six-step lifecycle
           </span>
-          <h2 className="mt-3 text-3xl font-semibold tracking-tight text-[#F5F6FA] sm:text-4xl">
+          <h2 className="mt-3 text-3xl font-semibold tracking-tight text-[#111827] sm:text-4xl">
             From an open issue to a verified reward.
           </h2>
-          <p className="mt-3 text-base text-[#929BAA]">
+          <p className="mt-3 text-base text-[#667085]">
             Each bounty advances through explicit GitHub and Fiber milestones so
             maintainers and contributors share one deterministic record.
           </p>
@@ -154,13 +154,13 @@ export function HowItWorksSection() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 0.18 }}
                 transition={{ duration: 0.45, delay: idx * 0.06 }}
-                className="group relative flex flex-col justify-between rounded-lg border border-[#222936] bg-[#141821] p-5 transition-colors hover:border-[#323C4F]"
+                className="group relative flex flex-col justify-between rounded-lg border border-[#E5E7EB] bg-white p-5 transition-colors hover:border-[#D0D5DD]"
               >
                 {/* Connector indicator on desktop */}
                 {idx % 3 !== 2 && (
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute top-1/2 -right-3 hidden h-px w-5 bg-[#222936] lg:block"
+                    className="pointer-events-none absolute top-1/2 -right-3 hidden h-px w-5 bg-[#E5E7EB] lg:block"
                   />
                 )}
 
@@ -174,7 +174,7 @@ export function HowItWorksSection() {
                         {step.num}
                       </span>
                     </div>
-                    <span className="inline-flex items-center gap-1 rounded-md border border-[#222936] bg-[#10141C] px-2 py-0.5 font-mono text-[10px] font-medium text-[#F5F6FA]">
+                    <span className="inline-flex items-center gap-1 rounded-md border border-[#E5E7EB] bg-[#F7F8FA] px-2 py-0.5 font-mono text-[10px] font-medium text-[#111827]">
                       <span
                         className={`h-1.5 w-1.5 rounded-full ${
                           step.num === "05" || step.num === "06"
@@ -186,16 +186,16 @@ export function HowItWorksSection() {
                     </span>
                   </div>
 
-                  <h3 className="mt-4 text-lg font-semibold text-[#F5F6FA]">
+                  <h3 className="mt-4 text-lg font-semibold text-[#111827]">
                     {step.title}
                   </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-[#929BAA]">
+                  <p className="mt-2 text-sm leading-relaxed text-[#667085]">
                     {step.description}
                   </p>
                 </div>
 
                 {/* Miniature UI mockup */}
-                <div className="mt-5 rounded-md border border-[#222936] bg-[#10141C] p-3">
+                <div className="mt-5 rounded-md border border-[#E5E7EB] bg-[#F7F8FA] p-3">
                   {step.mockup}
                 </div>
               </motion.div>

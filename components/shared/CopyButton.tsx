@@ -35,7 +35,7 @@ export function CopyButton({
         "inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs font-medium transition-colors cursor-pointer",
         theme === "dark"
           ? "border-[#222936] bg-[#10141C] text-[#929BAA] hover:border-[#323C4F] hover:bg-[#181D27] hover:text-[#F5F6FA]"
-          : "border-[#222936] bg-[#10141C] text-[#929BAA] hover:border-[#323C4F] hover:bg-[#181D27] hover:text-[#F5F6FA]",
+          : "border-[#E5E7EB] bg-white text-[#667085] hover:border-[#D0D5DD] hover:bg-[#F7F8FA] hover:text-[#111827]",
         className
       )}
       aria-label={copied ? "Copied" : label}

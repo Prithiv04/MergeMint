@@ -139,17 +139,17 @@ export function InteractiveDemoSection() {
   const current = DEMO_STAGES[index];
 
   return (
-    <section className="bg-[#090B10] py-20 sm:py-24">
+    <section className="bg-white py-20 sm:py-24">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <Reveal className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="max-w-2xl">
             <div className="flex items-center gap-2.5">
-              <DemoBadge label="ILLUSTRATIVE SAMPLE BOUNTY" theme="dark" />
-              <span className="font-mono text-xs text-[#929BAA]">
+              <DemoBadge label="ILLUSTRATIVE SAMPLE BOUNTY" theme="light" />
+              <span className="font-mono text-xs text-[#667085]">
                 Simulated locally · no live payment
               </span>
             </div>
-            <h2 className="mt-3 text-3xl font-semibold tracking-tight text-[#F5F6FA] sm:text-4xl">
+            <h2 className="mt-3 text-3xl font-semibold tracking-tight text-[#111827] sm:text-4xl">
               Walk through a complete bounty lifecycle.
             </h2>
           </div>
@@ -157,7 +157,7 @@ export function InteractiveDemoSection() {
           <button
             type="button"
             onClick={handleReplay}
-            className="inline-flex items-center gap-2 self-start rounded-md bg-[#6385FF] px-5 py-3 text-sm font-semibold text-[#090B10] transition-colors hover:bg-[#7A98FF] cursor-pointer"
+            className="inline-flex items-center gap-2 self-start rounded-md bg-[#6385FF] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#5173F0] cursor-pointer"
           >
             {playing ? (
               <RotateCcw className="h-4 w-4" />
@@ -168,26 +168,26 @@ export function InteractiveDemoSection() {
           </button>
         </Reveal>
 
-        <div className="mt-10 rounded-lg border border-[#222936] bg-[#141821] p-5 sm:p-7">
+        <div className="mt-10 rounded-lg border border-[#E5E7EB] bg-white p-5 shadow-xs sm:p-7">
           {/* Sample bounty header */}
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#222936] pb-5">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E5E7EB] pb-5">
             <div>
-              <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-[#929BAA]">
-                <span className="rounded border border-[#222936] bg-[#10141C] px-2 py-0.5 font-medium text-[#F5F6FA]">
+              <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-[#667085]">
+                <span className="rounded border border-[#E5E7EB] bg-[#F7F8FA] px-2 py-0.5 font-medium text-[#111827]">
                   acme/payments
                 </span>
                 <span>#142 — Fix checkout timeout</span>
               </div>
-              <h3 className="mt-1.5 text-xl font-semibold text-[#F5F6FA]">
+              <h3 className="mt-1.5 text-xl font-semibold text-[#111827]">
                 Sample Bounty: #142 — Fix checkout timeout
               </h3>
             </div>
             <div className="flex items-center gap-3">
-              <div className="rounded-md border border-[#222936] bg-[#10141C] px-4 py-2 text-right">
-                <div className="text-[11px] font-medium uppercase tracking-wider text-[#929BAA]">
+              <div className="rounded-md border border-[#E5E7EB] bg-[#F7F8FA] px-4 py-2 text-right">
+                <div className="text-[11px] font-medium uppercase tracking-wider text-[#667085]">
                   Sample reward
                 </div>
-                <div className="font-mono text-lg font-semibold tabular-nums text-[#F5F6FA]">
+                <div className="font-mono text-lg font-semibold tabular-nums text-[#111827]">
                   $100.00
                 </div>
               </div>
@@ -210,10 +210,10 @@ export function InteractiveDemoSection() {
                   className={cn(
                     "flex flex-col justify-between rounded-md border p-2.5 text-left transition-all cursor-pointer",
                     active
-                      ? "border-[#6385FF]/45 bg-[#6385FF]/12"
+                      ? "border-[#6385FF]/50 bg-[#6385FF]/10"
                       : passed
-                        ? "border-[#222936] bg-[#10141C]"
-                        : "border-[#222936]/70 bg-[#10141C]/60 opacity-75 hover:opacity-100"
+                        ? "border-[#E5E7EB] bg-[#F7F8FA]"
+                        : "border-[#E5E7EB]/80 bg-[#F7F8FA]/60 opacity-80 hover:opacity-100"
                   )}
                 >
                   <div className="flex items-center justify-between">
@@ -221,10 +221,10 @@ export function InteractiveDemoSection() {
                       0{i + 1}
                     </span>
                     {passed && (
-                      <CheckCircle2 className="h-3.5 w-3.5 text-[#20C997]" />
+                      <CheckCircle2 className="h-3.5 w-3.5 text-[#0F9F75]" />
                     )}
                   </div>
-                  <span className="mt-1.5 text-xs font-medium leading-snug text-[#F5F6FA]">
+                  <span className="mt-1.5 text-xs font-medium leading-snug text-[#111827]">
                     {stage.label.replace(/^\d+\.\s*/, "")}
                   </span>
                 </button>
@@ -240,35 +240,35 @@ export function InteractiveDemoSection() {
               animate={{ opacity: 1, y: 0 }}
               exit={prefersReduced ? undefined : { opacity: 0, y: -6 }}
               transition={{ duration: 0.25 }}
-              className="mt-6 rounded-md border border-[#222936] bg-[#10141C] p-5"
+              className="mt-6 rounded-md border border-[#E5E7EB] bg-[#F7F8FA] p-5"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-mono text-xs font-semibold text-[#6385FF]">
+                <span className="font-mono text-xs font-semibold text-[#4F6FE8]">
                   {current.label}
                 </span>
-                <span className="font-mono text-[11px] text-[#929BAA]">
+                <span className="font-mono text-[11px] text-[#667085]">
                   Illustrative state transition — no live funds moved
                 </span>
               </div>
-              <p className="mt-2 text-sm font-medium text-[#F5F6FA] sm:text-base">
+              <p className="mt-2 text-sm font-medium text-[#111827] sm:text-base">
                 {current.summary}
               </p>
 
               <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                <div className="rounded-md border border-[#222936] bg-[#141821] p-3.5">
-                  <div className="flex items-center gap-2 text-xs font-semibold text-[#929BAA]">
+                <div className="rounded-md border border-[#E5E7EB] bg-white p-3.5">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-[#667085]">
                     <CircleDollarSign className="h-4 w-4 text-[#6385FF]" />
                     <span>Fiber invoice</span>
                   </div>
-                  <p className="mt-1.5 font-mono text-xs text-[#F5F6FA]">
+                  <p className="mt-1.5 font-mono text-xs text-[#111827]">
                     {current.invoiceState}
                   </p>
                 </div>
 
-                <div className="rounded-md border border-[#222936] bg-[#141821] p-3.5">
-                  <div className="flex items-center gap-2 text-xs font-semibold text-[#929BAA]">
+                <div className="rounded-md border border-[#E5E7EB] bg-white p-3.5">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-[#667085]">
                     {index >= 4 ? (
-                      <GitMerge className="h-4 w-4 text-[#20C997]" />
+                      <GitMerge className="h-4 w-4 text-[#0F9F75]" />
                     ) : index >= 3 ? (
                       <GitPullRequest className="h-4 w-4 text-[#6385FF]" />
                     ) : (
@@ -276,27 +276,27 @@ export function InteractiveDemoSection() {
                     )}
                     <span>GitHub workflow</span>
                   </div>
-                  <p className="mt-1.5 font-mono text-xs text-[#F5F6FA]">
+                  <p className="mt-1.5 font-mono text-xs text-[#111827]">
                     {current.githubState}
                   </p>
                 </div>
 
-                <div className="rounded-md border border-[#222936] bg-[#141821] p-3.5">
-                  <div className="flex items-center gap-2 text-xs font-semibold text-[#929BAA]">
-                    <ShieldCheck className="h-4 w-4 text-[#20C997]" />
+                <div className="rounded-md border border-[#E5E7EB] bg-white p-3.5">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-[#667085]">
+                    <ShieldCheck className="h-4 w-4 text-[#0F9F75]" />
                     <span>Verifier</span>
                   </div>
-                  <p className="mt-1.5 font-mono text-xs text-[#F5F6FA]">
+                  <p className="mt-1.5 font-mono text-xs text-[#111827]">
                     {current.verifierState}
                   </p>
                 </div>
 
-                <div className="rounded-md border border-[#222936] bg-[#141821] p-3.5">
-                  <div className="flex items-center gap-2 text-xs font-semibold text-[#929BAA]">
+                <div className="rounded-md border border-[#E5E7EB] bg-white p-3.5">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-[#667085]">
                     <ReceiptText className="h-4 w-4 text-[#6385FF]" />
                     <span>Evidence receipt</span>
                   </div>
-                  <p className="mt-1.5 font-mono text-xs text-[#F5F6FA]">
+                  <p className="mt-1.5 font-mono text-xs text-[#111827]">
                     {current.receiptState}
                   </p>
                 </div>
@@ -304,20 +304,20 @@ export function InteractiveDemoSection() {
 
               {index === DEMO_STAGES.length - 1 && (
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-[#20C997]/25 bg-[#20C997]/10 px-4 py-3">
-                  <span className="flex items-center gap-2 text-xs font-medium text-[#F5F6FA]">
-                    <FileCheck2 className="h-4 w-4 text-[#20C997]" />
+                  <span className="flex items-center gap-2 text-xs font-medium text-[#111827]">
+                    <FileCheck2 className="h-4 w-4 text-[#0F9F75]" />
                     Sample journey complete. Inspect the matching fixture in the workspace or public receipt viewer.
                   </span>
                   <div className="flex items-center gap-3">
                     <Link
                       href="/receipt/rcpt-142"
-                      className="text-xs font-semibold text-[#20C997] underline decoration-[#20C997]/40 underline-offset-2 hover:text-[#38D4A6]"
+                      className="text-xs font-semibold text-[#0F9F75] underline decoration-[#0F9F75]/40 underline-offset-2 hover:text-[#0B7D5B]"
                     >
                       Open sample receipt →
                     </Link>
                     <Link
                       href="/app/bounties/bty-142"
-                      className="text-xs font-semibold text-[#6385FF] hover:text-[#9CB3FF]"
+                      className="text-xs font-semibold text-[#4F6FE8] hover:text-[#3B5BDB]"
                     >
                       Open in app →
                     </Link>

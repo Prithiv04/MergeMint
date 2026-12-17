@@ -12,11 +12,11 @@ export function BrandTicker() {
   const repeated = [...items, ...items, ...items, ...items];
 
   return (
-    <div className="border-y border-[#222936] bg-[#10141C] py-4 overflow-hidden">
+    <div className="border-y border-[#E5E7EB] bg-[#F7F8FA] py-4 overflow-hidden">
       <div className="mm-marquee-track items-center gap-8">
         {repeated.map((label, idx) => (
           <div key={`${label}-${idx}`} className="flex items-center gap-8 shrink-0">
-            <span className="font-mono text-xs font-semibold tracking-[0.2em] text-[#929BAA]">
+            <span className="font-mono text-xs font-semibold tracking-[0.2em] text-[#667085]">
               {label}
             </span>
             <span

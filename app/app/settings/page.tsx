@@ -132,10 +132,12 @@ export default function SettingsPage() {
                                 <span>GitHub connection</span>
                               </div>
                               <span
-                                        ? "border-[#20C997]/25 bg-[#20C997]/10 text-[#20C997]"
-                                        : "border-[#E9B65C]/25 bg-[#E9B65C]/10 text-[#E9B65C]"
-                                    }`}
-            >
+                                className={`rounded-md border px-2 py-0.5 font-mono text-[10px] font-medium ${
+                                  githubConnected
+                                    ? "border-[#20C997]/25 bg-[#20C997]/10 text-[#20C997]"
+                                    : "border-[#E9B65C]/25 bg-[#E9B65C]/10 text-[#E9B65C]"
+                                }`}
+                              >
               {githubConnected ? "GitHub Connected" : "Disconnected"}
             </span>
           </div>
@@ -263,10 +265,10 @@ export default function SettingsPage() {
                               />
                           </div>
                         </section>
-                    </div>
+                    </div >
 
-                    {/* 5. Verification policies */}
-                        <section className="rounded-lg border border-[#222936] bg-[#141821] p-5 space-y-3">
+    {/* 5. Verification policies */ }
+    < section className = "rounded-lg border border-[#222936] bg-[#141821] p-5 space-y-3" >
                           <div className="flex items-center gap-2 text-sm font-semibold text-[#F5F6FA]">
                             <ShieldCheck className="h-4 w-4 text-[#6385FF]" />
                             <span>Verification policies</span>
@@ -280,10 +282,10 @@ export default function SettingsPage() {
                             }}
                             className="w-full rounded-md border border-[#222936] bg-[#10141C] p-3 text-xs text-[#F5F6FA] focus:border-[#6385FF] focus:outline-none"
                           />
-                        </section>
+                        </section >
 
-                        {/* 6. Notifications & 7. Theme & 8. Security */}
-                        <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+    {/* 6. Notifications & 7. Theme & 8. Security */ }
+    < div className = "grid grid-cols-1 gap-6 md:grid-cols-3" >
                               <section className="rounded-lg border border-[#222936] bg-[#141821] p-5 space-y-3">
                                 <div className="flex items-center gap-2 text-sm font-semibold text-[#F5F6FA]">
                                   <Bell className="h-4 w-4 text-[#6385FF]" />
@@ -353,7 +355,7 @@ export default function SettingsPage() {
                                                 demo fixtures.
                                               </p>
                                           </section>
-                                        </div>
-                                      </div>
+                                        </div >
+                                      </div >
                                       );
 }

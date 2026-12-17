@@ -138,3 +138,49 @@ export function verifySessionToken(token: string): SessionPayload | null {
     return null;
   }
 }
+
+export function shouldUseSecureCookie(
+  requestProtocol?: string | null,
+  appUrl?: string | null
+): boolean {
+  if (requestProtocol) {
+    return requestProtocol === "https:";
+  }
+  if (appUrl) {
+    return appUrl.startsWith("https://");
+  }
+  return process.env.NODE_ENV === "production";
+}
+
+export function getAuthCookieOptions(maxAge: number, secure: boolean) {
+  return {
+    httpOnly: true,
+    sameSite: "lax" as const,
+    path: "/",
+    maxAge,
+    secure,
+  };
+}
+
+export function encryptGitHubTokenCookie(accessToken: string): string {
+  const { sessionSecret } = getServerEnv();
+  if (!sessionSecret) {
+    throw new Error("SESSION_SECRET is required to encrypt OAuth token cookie.");
+  }
+  const cleanToken = accessToken.trim();
+  if (!cleanToken) {
+    throw new Error("GitHub OAuth access token cannot be empty.");
+  }
+  return encryptWithSecret(cleanToken, sessionSecret);
+}
+
+export function decryptGitHubTokenCookie(rawCookieValue: string): string | null {
+  const { sessionSecret } = getServerEnv();
+  if (!sessionSecret || !rawCookieValue) return null;
+  try {
+    const token = decryptWithSecret(rawCookieValue, sessionSecret).trim();
+    return token.length > 0 ? token : null;
+  } catch {
+    return null;
+  }
+}

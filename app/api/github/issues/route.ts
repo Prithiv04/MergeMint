@@ -2,13 +2,19 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   getGitHubAccessTokenFromCookie,
   requireAuthenticatedSession,
+  shouldUseSecureCookie,
 } from "@/lib/server/auth";
+import { getServerEnv } from "@/lib/server/env";
 import { ServiceError } from "@/lib/server/errors";
 import { fetchOpenIssuesForRepo } from "@/lib/server/github";
-import { handleApiError } from "@/lib/server/http";
+import { handleGitHubRouteError } from "@/lib/server/http";
 import { assertValidRepo } from "@/lib/server/validation";
 
 export async function GET(req: NextRequest) {
+  const secureCookie = shouldUseSecureCookie(
+    req.nextUrl.protocol,
+    getServerEnv().appUrl
+  );
   try {
     await requireAuthenticatedSession();
     const repoParam = req.nextUrl.searchParams.get("repo") || "";
@@ -17,15 +23,18 @@ export async function GET(req: NextRequest) {
     const token = await getGitHubAccessTokenFromCookie();
     if (!token) {
       throw new ServiceError(
-        "GitHub OAuth access token is not connected in this session.",
-        503,
+        "GitHub authorization is not connected in this session. Please connect GitHub.",
+        401,
         "GITHUB_TOKEN_UNAVAILABLE"
       );
     }
 
     const issues = await fetchOpenIssuesForRepo(token, repo);
-    return NextResponse.json({ issues });
+    return NextResponse.json(
+      { issues },
+      { headers: { "Cache-Control": "no-store" } }
+    );
   } catch (err) {
-    return handleApiError(err);
+    return handleGitHubRouteError(err, secureCookie);
   }
 }

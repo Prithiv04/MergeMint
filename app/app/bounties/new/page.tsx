@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -48,6 +48,10 @@ const wizardSteps = [
 export default function CreateBountyWizardPage() {
   const router = useRouter();
   const { integrations, refreshLiveData } = useDemoStore();
+  const refreshLiveDataRef = useRef(refreshLiveData);
+  useEffect(() => {
+    refreshLiveDataRef.current = refreshLiveData;
+  }, [refreshLiveData]);
 
   const [step, setStep] = useState(1);
   const [error, setError] = useState<string | null>(null);
@@ -93,6 +97,21 @@ export default function CreateBountyWizardPage() {
         `/api/github/issues?repo=${encodeURIComponent(repoFullName)}`,
         { cache: "no-store" }
       );
+      if (res.status === 401 || res.status === 503) {
+        const data = (await res.json().catch(() => null)) as {
+          error?: string;
+        } | null;
+        setReposStatus("unavailable");
+        setReposMessage(
+          data?.error ||
+            "Your GitHub authorization is invalid or expired. Please reconnect GitHub."
+        );
+        setGhRepos([]);
+        setGhIssues([]);
+        setIssuesStatus("idle");
+        void refreshLiveData();
+        return;
+      }
       if (!res.ok) {
         const data = (await res.json().catch(() => null)) as {
           error?: string;
@@ -117,24 +136,33 @@ export default function CreateBountyWizardPage() {
   const loadGitHubRepos = async () => {
     setReposLoading(true);
     setReposMessage(null);
-    await applyRepoFetch();
+    await applyRepoFetch(undefined, () => void refreshLiveData());
   };
 
-  async function applyRepoFetch(isCancelled?: () => boolean) {
+  async function applyRepoFetch(
+    isCancelled?: () => boolean,
+    onTokenInvalid?: () => void
+  ) {
     try {
       const res = await fetch("/api/github/repos", { cache: "no-store" });
       if (isCancelled?.()) return;
       if (res.status === 401 || res.status === 503) {
         const data = (await res.json().catch(() => null)) as {
           error?: string;
+          code?: string;
         } | null;
         if (isCancelled?.()) return;
         setReposStatus("unavailable");
         setReposMessage(
           data?.error ||
-          "Sign in with GitHub OAuth to browse accessible repositories."
+            "Sign in with GitHub OAuth to browse accessible repositories."
         );
         setGhRepos([]);
+        setGhIssues([]);
+        setIssuesStatus("idle");
+        if (res.status === 401 && data?.code === "GITHUB_TOKEN_INVALID") {
+          onTokenInvalid?.();
+        }
         return;
       }
       if (!res.ok) {
@@ -159,7 +187,20 @@ export default function CreateBountyWizardPage() {
           { cache: "no-store" }
         );
         if (isCancelled?.()) return;
-        if (issuesRes.ok) {
+        if (issuesRes.status === 401 || issuesRes.status === 503) {
+          const errJson = (await issuesRes.json().catch(() => null)) as {
+            error?: string;
+          } | null;
+          setReposStatus("unavailable");
+          setReposMessage(
+            errJson?.error ||
+              "Your GitHub authorization is invalid or expired. Please reconnect GitHub."
+          );
+          setGhRepos([]);
+          setGhIssues([]);
+          setIssuesStatus("idle");
+          onTokenInvalid?.();
+        } else if (issuesRes.ok) {
           const issuesData = (await issuesRes.json()) as { issues: IssueOption[] };
           if (isCancelled?.()) return;
           setGhIssues(issuesData.issues ?? []);
@@ -185,7 +226,10 @@ export default function CreateBountyWizardPage() {
 
   useEffect(() => {
     let cancelled = false;
-    void applyRepoFetch(() => cancelled);
+    void applyRepoFetch(
+      () => cancelled,
+      () => void refreshLiveDataRef.current()
+    );
     return () => {
       cancelled = true;
     };
@@ -452,10 +496,10 @@ export default function CreateBountyWizardPage() {
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#E9B65C]">
                       <span>{reposMessage} Manual entry remains active below.</span>
                       <a
-                        href="/api/auth/github"
+                        href="/api/auth/github?next=/app/bounties/new"
                         className="inline-flex items-center gap-1.5 rounded-md border border-[#222936] bg-transparent px-3 py-1.5 font-medium text-[#F5F6FA] hover:border-[#323C4F] hover:bg-[#141821] shrink-0 transition-colors"
                       >
-                        Connect GitHub
+                        Reconnect GitHub
                       </a>
                     </div>
                   ) : reposStatus === "error" ? (

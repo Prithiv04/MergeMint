@@ -1,7 +1,17 @@
 import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
+import {
+  getAuthCookieOptions,
+  shouldUseSecureCookie,
+} from "@/lib/server/auth";
 import { getServerEnv } from "@/lib/server/env";
 import { buildGitHubOAuthUrl } from "@/lib/server/github";
+
+function resolveSafeNextPath(raw: string | null): string | null {
+  if (!raw) return null;
+  if (!raw.startsWith("/app") || raw.startsWith("//")) return null;
+  return raw;
+}
 
 export async function GET(req: NextRequest) {
   const env = getServerEnv();
@@ -22,15 +32,22 @@ export async function GET(req: NextRequest) {
     );
   }
 
+  const secure = shouldUseSecureCookie(req.nextUrl.protocol, env.appUrl);
   const state = crypto.randomBytes(16).toString("hex");
   const url = buildGitHubOAuthUrl(state);
   const res = NextResponse.redirect(url);
-  res.cookies.set("mergemint_oauth_state", state, {
-    httpOnly: true,
-    sameSite: "lax",
-    path: "/",
-    maxAge: 600,
-    secure: process.env.NODE_ENV === "production",
-  });
+  res.cookies.set("mergemint_oauth_state", state, getAuthCookieOptions(600, secure));
+
+  const nextPath = resolveSafeNextPath(req.nextUrl.searchParams.get("next"));
+  if (nextPath) {
+    res.cookies.set(
+      "mergemint_oauth_next",
+      nextPath,
+      getAuthCookieOptions(600, secure)
+    );
+  } else {
+    res.cookies.set("mergemint_oauth_next", "", getAuthCookieOptions(0, secure));
+  }
+
   return res;
 }

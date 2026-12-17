@@ -101,11 +101,19 @@ async function githubFetch<T>(
   token: string,
   init?: RequestInit
 ): Promise<T> {
+  const cleanToken = token.trim();
+  if (!cleanToken) {
+    throw new GitHubIntegrationError(
+      "Your GitHub authorization is missing or invalid. Please reconnect GitHub.",
+      "UNAUTHORIZED"
+    );
+  }
+
   const res = await fetch(url, {
     ...init,
     headers: {
       Accept: "application/vnd.github+json",
-      Authorization: `Bearer ${token}`,
+      Authorization: `Bearer ${cleanToken}`,
       "X-GitHub-Api-Version": "2022-11-28",
       "User-Agent": "MergeMint-Server",
       ...(init?.headers ?? {}),
@@ -114,10 +122,31 @@ async function githubFetch<T>(
   });
 
   if (!res.ok) {
+    if (res.status === 401) {
+      throw new GitHubIntegrationError(
+        "Your GitHub authorization has expired or was revoked. Please reconnect GitHub.",
+        "UNAUTHORIZED"
+      );
+    }
     const body = await res.text().catch(() => "");
+    if (res.status === 403) {
+      const isRateLimit = body.toLowerCase().includes("rate limit");
+      throw new GitHubIntegrationError(
+        isRateLimit
+          ? "GitHub API rate limit exceeded. Please try again shortly."
+          : "GitHub permission denied for this resource. Ensure your OAuth connection has repository access.",
+        "FORBIDDEN"
+      );
+    }
+    if (res.status === 404) {
+      throw new GitHubIntegrationError(
+        "The requested GitHub repository or resource was not found.",
+        "NOT_FOUND"
+      );
+    }
     throw new GitHubIntegrationError(
-      `GitHub API ${res.status}: ${body || res.statusText}`,
-      res.status === 404 ? "NOT_FOUND" : "API_ERROR"
+        `GitHub API request failed (HTTP ${res.status}).`,
+      "API_ERROR"
     );
   }
 
@@ -398,12 +427,15 @@ export async function assertUserCanMaintainRepo(
       userAccessToken
     );
   } catch (err) {
+    if (err instanceof GitHubIntegrationError && err.code === "UNAUTHORIZED") {
+      throw err;
+    }
     if (
       err instanceof GitHubIntegrationError &&
       (err.code === "NOT_FOUND" ||
+        err.code === "FORBIDDEN" ||
         err.message.startsWith("GitHub API 404:") ||
-        err.message.startsWith("GitHub API 403:") ||
-        err.message.startsWith("GitHub API 401:"))
+        err.message.startsWith("GitHub API 403:"))
     ) {
       throw new GitHubIntegrationError(
         `You are not authorized to access repository '${cleanRepo}' on GitHub.`,
@@ -464,25 +496,58 @@ export async function exchangeOAuthCodeForUser(code: string) {
     access_token?: string;
     error?: string;
   };
-  if (!tokenJson.access_token) {
-    throw new GitHubIntegrationError(
-      tokenJson.error || "Missing OAuth access token.",
-      "OAUTH_FAIL"
-    );
-  }
+    const accessToken = tokenJson.access_token?.trim();
+    if (!accessToken) {
+      throw new GitHubIntegrationError(
+        tokenJson.error || "Missing OAuth access token.",
+        "OAUTH_FAIL"
+      );
+    }
 
-  const user = await githubFetch<{
-    id: number;
-    login: string;
-    name: string | null;
-    avatar_url: string;
-  }>("https://api.github.com/user", tokenJson.access_token);
+    const user = await githubFetch<{
+      id: number;
+      login: string;
+      name: string | null;
+      avatar_url: string;
+  }> ("https://api.github.com/user", accessToken);
 
   return {
     githubId: String(user.id),
     handle: user.login,
     name: user.name || user.login,
     avatarUrl: user.avatar_url,
-    accessToken: tokenJson.access_token,
+    accessToken,
+  };
+}
+
+export function mapGitHubIntegrationErrorPayload(err: GitHubIntegrationError): {
+  status: number;
+  error: string;
+  code: string;
+  clearTokenCookie: boolean;
+} {
+  if (err.code === "UNAUTHORIZED") {
+    return {
+      status: 401,
+      error: err.message,
+      code: "GITHUB_TOKEN_INVALID",
+      clearTokenCookie: true,
+    };
+  }
+  const status =
+    err.code === "NOT_CONFIGURED"
+      ? 503
+      : err.code === "FORBIDDEN"
+        ? 403
+        : err.code === "INVALID_REPO"
+          ? 400
+          : err.code === "NOT_FOUND"
+            ? 404
+            : 502;
+  return {
+    status,
+    error: err.message,
+    code: err.code,
+    clearTokenCookie: false,
   };
 }

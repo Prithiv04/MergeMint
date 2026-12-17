@@ -43,18 +43,18 @@ export default function SettingsPage() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <DemoBadge label="LOCAL SETTINGS" theme="light" />
+            <DemoBadge label="LOCAL SETTINGS" theme="dark" />
             {savedNotice && (
-              <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700">
+              <span className="inline-flex items-center gap-1 text-xs font-medium text-[#20C997]">
                 <CheckCircle2 className="h-3.5 w-3.5" />
                 Saved locally
               </span>
             )}
           </div>
-          <h2 className="mt-2 text-2xl font-semibold tracking-tight text-slate-900">
+          <h2 className="mt-2 text-2xl font-semibold tracking-tight text-[#F5F6FA]">
             Workspace settings
           </h2>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-sm text-[#929BAA]">
             Preferences persist in local demo state. Live GitHub OAuth and Fiber
             node credentials are managed strictly on the server.
           </p>
@@ -66,7 +66,7 @@ export default function SettingsPage() {
             resetDemoData();
             flashSaved();
           }}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 shadow-2xs hover:border-slate-300 hover:bg-slate-50 cursor-pointer transition-colors"
+          className="inline-flex items-center gap-1.5 rounded-md border border-[#222936] bg-[#141821] px-3.5 py-2 text-xs font-medium text-[#929BAA] hover:border-[#323C4F] hover:bg-[#181D27] hover:text-[#F5F6FA] cursor-pointer transition-colors"
         >
           <RotateCcw className="h-3.5 w-3.5" />
           <span>Reset demo data</span>
@@ -74,88 +74,86 @@ export default function SettingsPage() {
       </div>
 
       {/* 1. Profile & 2. Workspace */}
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-        <section className="rounded-xl border border-slate-200 bg-white p-5 space-y-3 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
-          <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-            <User className="h-4 w-4 text-[#2563EB]" />
-            <span>Profile</span>
-          </div>
-          <div>
-            <label className="block text-xs text-slate-500">
-              Demo display name
-            </label>
-            <input
-              type="text"
-              value={settings.displayName}
-              onChange={(e) => {
-                updateSettings({ displayName: e.target.value });
-                flashSaved();
-              }}
-              className="mt-1.5 h-9 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs text-slate-900 focus:border-[#2563EB] focus:bg-white focus:outline-none"
-            />
-          </div>
-        </section>
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+                  <section className="rounded-lg border border-[#222936] bg-[#141821] p-5 space-y-3">
+                    <div className="flex items-center gap-2 text-sm font-semibold text-[#F5F6FA]">
+                      <User className="h-4 w-4 text-[#6385FF]" />
+                      <span>Profile</span>
+                    </div>
+                    <div>
+                        <label className="block text-xs text-[#929BAA]">
+                          Demo display name
+                        </label>
+                        <input
+                          type="text"
+                          value={settings.displayName}
+                          onChange={(e) => {
+                            updateSettings({ displayName: e.target.value });
+                            flashSaved();
+                          }}
+                          className="mt-1.5 h-9 w-full rounded-md border border-[#222936] bg-[#10141C] px-3 text-xs text-[#F5F6FA] focus:border-[#6385FF] focus:outline-none"
+                        />
+                    </div>
+                  </section>
 
-        <section className="rounded-xl border border-slate-200 bg-white p-5 space-y-3 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
-          <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-            <GitBranch className="h-4 w-4 text-[#2563EB]" />
-            <span>Workspace</span>
-          </div>
-          <div>
-            <label className="block text-xs text-slate-500">
-              Active repository scope
-            </label>
-            <select
-              value={settings.workspaceId}
-              onChange={(e) => {
-                updateSettings({ workspaceId: e.target.value });
-                flashSaved();
-              }}
-              className="mt-1.5 h-9 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs text-slate-900 focus:border-[#2563EB] focus:bg-white focus:outline-none cursor-pointer"
-            >
-              {workspaces.map((ws) => (
-                <option key={ws.id} value={ws.id}>
-                  {ws.name}
-                </option>
-              ))}
-            </select>
-          </div>
-        </section>
-      </div>
+                      <section className="rounded-lg border border-[#222936] bg-[#141821] p-5 space-y-3">
+                        <div className="flex items-center gap-2 text-sm font-semibold text-[#F5F6FA]">
+                          <GitBranch className="h-4 w-4 text-[#6385FF]" />
+                          <span>Workspace</span>
+                        </div>
+                        <div>
+                            <label className="block text-xs text-[#929BAA]">
+                              Active repository scope
+                            </label>
+                            <select
+                              value={settings.workspaceId}
+                              onChange={(e) => {
+                                updateSettings({ workspaceId: e.target.value });
+                                flashSaved();
+                              }}
+                              className="mt-1.5 h-9 w-full rounded-md border border-[#222936] bg-[#10141C] px-3 text-xs text-[#F5F6FA] focus:border-[#6385FF] focus:outline-none cursor-pointer"
+                            >
+                              {workspaces.map((ws) => (
+                                <option key={ws.id} value={ws.id}>
+                                  {ws.name}
+                                </option>
+                              ))}
+                            </select>
+                        </div>
+                      </section>
+                    </div>
 
-      {/* 3. GitHub connection & 4. Fiber network */}
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-        <section className="rounded-xl border border-slate-200 bg-white p-5 space-y-3 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-              <GitBranch className="h-4 w-4 text-[#2563EB]" />
-              <span>GitHub connection</span>
-            </div>
-            <span
-              className={`rounded-md border px-2 py-0.5 font-mono text-[10px] font-medium ${
-                githubConnected
-                  ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                  : "border-amber-200 bg-amber-50 text-amber-800"
-              }`}
+                    {/* 3. GitHub connection & 4. Fiber network */}
+                    <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+                        <section className="rounded-lg border border-[#222936] bg-[#141821] p-5 space-y-3">
+                          <div className="flex items-center justify-between gap-2">
+                              <div className="flex items-center gap-2 text-sm font-semibold text-[#F5F6FA]">
+                                <GitBranch className="h-4 w-4 text-[#6385FF]" />
+                                <span>GitHub connection</span>
+                              </div>
+                              <span
+                                        ? "border-[#20C997]/25 bg-[#20C997]/10 text-[#20C997]"
+                                        : "border-[#E9B65C]/25 bg-[#E9B65C]/10 text-[#E9B65C]"
+                                    }`}
             >
               {githubConnected ? "GitHub Connected" : "Disconnected"}
             </span>
           </div>
 
           {githubConnected && authUser ? (
-            <div className="rounded-lg border border-emerald-200 bg-emerald-50/60 px-3 py-2.5 text-xs">
-              <div className="font-medium text-slate-900">
+            <div className="rounded-md border border-[#20C997]/25 bg-[#20C997]/10 px-3 py-2.5 text-xs">
+              <div className="font-medium text-[#F5F6FA]">
                 Signed in as{" "}
-                <span className="font-mono text-emerald-700">
+                <span className="font-mono text-[#20C997]">
                   @{authUser.handle}
                 </span>
               </div>
-              <div className="mt-0.5 text-[11px] text-slate-600">
-                Encrypted OAuth token stored server-side with <code className="font-mono">repo</code> scope.
+              <div className="mt-0.5 text-[11px] text-[#929BAA]">
+                Encrypted OAuth token stored server-side with <code className="font-mono text-[#F5F6FA]">repo</code> scope.
               </div>
             </div>
           ) : (
-            <p className="text-xs leading-relaxed text-slate-600">
+            <p className="text-xs leading-relaxed text-[#929BAA]">
               {oauthConfigured
                 ? "Connect your GitHub account to browse accessible repositories, import open issues, and perform live bounty actions."
                 : "GitHub OAuth is not configured on the server yet (missing GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, or 32+ char SESSION_SECRET)."}
@@ -163,13 +161,13 @@ export default function SettingsPage() {
           )}
 
           {integrations?.github.detail && (
-            <p className="text-[11px] text-slate-400">
+            <p className="text-[11px] text-[#929BAA]/80">
               App / Webhooks: {integrations.github.detail}
             </p>
           )}
 
           {ghError && (
-            <p className="text-xs text-rose-700">{ghError}</p>
+            <p className="text-xs text-[#F07878]">{ghError}</p>
           )}
 
           <div className="flex flex-wrap items-center gap-2 pt-1">
@@ -186,7 +184,7 @@ export default function SettingsPage() {
                   }
                   setGhBusy(false);
                 }}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-3.5 py-2 text-xs font-medium text-rose-700 hover:bg-rose-50 disabled:opacity-50 cursor-pointer transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-md border border-[#F07878]/30 bg-[#F07878]/10 px-3.5 py-2 text-xs font-medium text-[#F07878] hover:bg-[#F07878]/18 disabled:opacity-50 cursor-pointer transition-colors"
               >
                 {ghBusy ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -198,16 +196,16 @@ export default function SettingsPage() {
             ) : (
               <a
                 href="/api/auth/github"
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#1D4ED8] transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-md border border-[#222936] bg-transparent px-3.5 py-2 text-xs font-semibold text-[#F5F6FA] hover:border-[#323C4F] hover:bg-[#181D27] transition-colors"
               >
-                <GitBranch className="h-3.5 w-3.5" />
+                <GitBranch className="h-3.5 w-3.5 text-[#929BAA]" />
                 <span>Connect GitHub</span>
               </a>
             )}
           </div>
         </section>
 
-        <section className="rounded-xl border border-slate-200 bg-white p-5 space-y-3 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+        <section className="rounded-lg border border-[#222936] bg-[#141821] p-5 space-y-3">
           {(() => {
             const fiber = integrations?.fiber;
             const isFiberError =
@@ -219,144 +217,143 @@ export default function SettingsPage() {
             return (
               <>
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-                    <WifiOff className="h-4 w-4 text-slate-500" />
+                  <div className="flex items-center gap-2 text-sm font-semibold text-[#F5F6FA]">
+                    <WifiOff className="h-4 w-4 text-[#929BAA]" />
                     <span>Fiber network</span>
                   </div>
                   <span
-                    className={`rounded-md border px-2 py-0.5 font-mono text-[10px] font-medium ${
-                      fiber?.state === "connected"
-                        ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                        : isFiberError
-                          ? "border-rose-200 bg-rose-50 text-rose-700"
-                          : fiber?.state === "not_configured" || !fiber
-                            ? "border-slate-200 bg-slate-100 text-slate-600"
-                            : "border-amber-200 bg-amber-50 text-amber-800"
+                                className = {`rounded border px-2 py-0.5 font-mono text-[10px] font-medium ${fiber?.state === "connected"
+                                      ? "border-[#20C997]/25 bg-[#20C997]/10 text-[#20C997]"
+                                      : isFiberError
+                                          ? "border-[#F07878]/25 bg-[#F07878]/10 text-[#F07878]"
+                                          : fiber?.state === "not_configured" || !fiber
+                                              ? "border-[#222936] bg-[#10141C] text-[#929BAA]"
+                                              : "border-[#E9B65C]/25 bg-[#E9B65C]/10 text-[#E9B65C]"
                     }`}
                   >
-                    {fiber?.state === "connected"
-                      ? "Connected (Testnet)"
-                      : isFiberError
-                        ? "Error"
-                        : fiber?.state === "not_configured" || !fiber
-                          ? "Not configured"
-                          : "Offline"}
-                  </span>
-                </div>
-                <p className="text-xs leading-relaxed text-slate-600">
-                  {fiber?.detail ??
-                    "No Fiber node RPC is connected. Mainnet is not supported or tested."}
-                </p>
-              </>
-            );
+                              {fiber?.state === "connected"
+                                ? "Connected (Testnet)"
+                                : isFiberError
+                                  ? "Error"
+                                  : fiber?.state === "not_configured" || !fiber
+                                    ? "Not configured"
+                                    : "Offline"}
+                            </span>
+                          </div>
+                            <p className="text-xs leading-relaxed text-[#929BAA]">
+                              {fiber?.detail ??
+                                "No Fiber node RPC is connected. Mainnet is not supported or tested."}
+                            </p>
+                          </>
+                          );
           })()}
-          <div>
-            <label className="block text-xs text-slate-500">
-              Planned backend RPC endpoint (saved locally only)
-            </label>
-            <input
-              type="text"
-              value={settings.fiberEndpoint}
-              onChange={(e) => {
-                updateSettings({ fiberEndpoint: e.target.value });
-                flashSaved();
-              }}
-              placeholder="Not configured"
-              className="mt-1.5 h-9 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 font-mono text-xs text-slate-900 focus:border-[#2563EB] focus:bg-white focus:outline-none"
-            />
-          </div>
-        </section>
-      </div>
+                          <div>
+                              <label className="block text-xs text-[#929BAA]">
+                                Planned backend RPC endpoint (saved locally only)
+                              </label>
+                              <input
+                                type="text"
+                                value={settings.fiberEndpoint}
+                                onChange={(e) => {
+                                  updateSettings({ fiberEndpoint: e.target.value });
+                                  flashSaved();
+                                }}
+                                placeholder="Not configured"
+                                className="mt-1.5 h-9 w-full rounded-md border border-[#222936] bg-[#10141C] px-3 font-mono text-xs text-[#F5F6FA] focus:border-[#6385FF] focus:outline-none"
+                              />
+                          </div>
+                        </section>
+                    </div>
 
-      {/* 5. Verification policies */}
-      <section className="rounded-xl border border-slate-200 bg-white p-5 space-y-3 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
-        <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-          <ShieldCheck className="h-4 w-4 text-[#2563EB]" />
-          <span>Verification policies</span>
-        </div>
-        <textarea
-          rows={3}
-          value={settings.policyNote}
-          onChange={(e) => {
-            updateSettings({ policyNote: e.target.value });
-            flashSaved();
-          }}
-          className="w-full rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-900 focus:border-[#2563EB] focus:bg-white focus:outline-none"
-        />
-      </section>
+                    {/* 5. Verification policies */}
+                        <section className="rounded-lg border border-[#222936] bg-[#141821] p-5 space-y-3">
+                          <div className="flex items-center gap-2 text-sm font-semibold text-[#F5F6FA]">
+                            <ShieldCheck className="h-4 w-4 text-[#6385FF]" />
+                            <span>Verification policies</span>
+                          </div>
+                          <textarea
+                            rows={3}
+                            value={settings.policyNote}
+                            onChange={(e) => {
+                              updateSettings({ policyNote: e.target.value });
+                              flashSaved();
+                            }}
+                            className="w-full rounded-md border border-[#222936] bg-[#10141C] p-3 text-xs text-[#F5F6FA] focus:border-[#6385FF] focus:outline-none"
+                          />
+                        </section>
 
-      {/* 6. Notifications & 7. Theme & 8. Security */}
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-        <section className="rounded-xl border border-slate-200 bg-white p-5 space-y-3 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
-          <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-            <Bell className="h-4 w-4 text-[#2563EB]" />
-            <span>Notifications</span>
-          </div>
-          {[
-            { key: "notifyFunding", label: "Funding updates" },
-            { key: "notifyVerification", label: "Verification checks" },
-            { key: "notifySettlement", label: "Settlement notices" },
-          ].map((item) => {
-            const k = item.key as
-              | "notifyFunding"
-              | "notifyVerification"
-              | "notifySettlement";
-            return (
-              <label
-                key={item.key}
-                className="flex items-center justify-between text-xs text-slate-600 cursor-pointer"
-              >
-                <span>{item.label}</span>
-                <input
-                  type="checkbox"
-                  checked={settings[k]}
-                  onChange={(e) => {
-                    updateSettings({ [k]: e.target.checked });
-                    flashSaved();
-                  }}
-                  className="accent-[#2563EB]"
-                />
-              </label>
-            );
-          })}
-        </section>
+                        {/* 6. Notifications & 7. Theme & 8. Security */}
+                        <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+                              <section className="rounded-lg border border-[#222936] bg-[#141821] p-5 space-y-3">
+                                <div className="flex items-center gap-2 text-sm font-semibold text-[#F5F6FA]">
+                                  <Bell className="h-4 w-4 text-[#6385FF]" />
+                                  <span>Notifications</span>
+                                </div>
+                                {[
+                                  { key: "notifyFunding", label: "Funding updates" },
+                                  { key: "notifyVerification", label: "Verification checks" },
+                                  { key: "notifySettlement", label: "Settlement notices" },
+                                ].map((item) => {
+                                  const k = item.key as
+                                    | "notifyFunding"
+                                    | "notifyVerification"
+                                    | "notifySettlement";
+                                  return (
+                                    <label
+                                      key={item.key}
+                                      className="flex items-center justify-between text-xs text-[#929BAA] cursor-pointer"
+                                    >
+                                      <span>{item.label}</span>
+                                      <input
+                                        type="checkbox"
+                                        checked={settings[k]}
+                                        onChange={(e) => {
+                                          updateSettings({ [k]: e.target.checked });
+                                          flashSaved();
+                                        }}
+                                        className="accent-[#6385FF]"
+                                      />
+                                    </label>
+                                  );
+                                })}
+                              </section>
 
-        <section className="rounded-xl border border-slate-200 bg-white p-5 space-y-3 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
-          <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-            <Palette className="h-4 w-4 text-[#2563EB]" />
-            <span>Theme</span>
-          </div>
-          <p className="text-xs text-slate-600">
-            Workspace and public pages share MergeMint&apos;s unified light
-            fintech interface (#FFFFFF / #F8FAFC) with crisp charcoal
-            typography.
-          </p>
-          <label className="flex items-center justify-between text-xs text-slate-600 cursor-pointer">
-            <span>Prefer reduced motion</span>
-            <input
-              type="checkbox"
-              checked={settings.reducedMotion}
-              onChange={(e) => {
-                updateSettings({ reducedMotion: e.target.checked });
-                flashSaved();
-              }}
-              className="accent-[#2563EB]"
-            />
-          </label>
-        </section>
+                                  <section className="rounded-lg border border-[#222936] bg-[#141821] p-5 space-y-3">
+                                    <div className="flex items-center gap-2 text-sm font-semibold text-[#F5F6FA]">
+                                      <Palette className="h-4 w-4 text-[#6385FF]" />
+                                      <span>Theme</span>
+                                    </div>
+                                      <p className="text-xs text-[#929BAA]">
+                                        Workspace and public pages share MergeMint&apos;s dark financial
+                                        interface (#090B10 / #141821) with restrained multi-accent color
+                                        hierarchy.
+                                      </p>
+                                        <label className="flex items-center justify-between text-xs text-[#929BAA] cursor-pointer">
+                                          <span>Prefer reduced motion</span>
+                                          <input
+                                            type="checkbox"
+                                            checked={settings.reducedMotion}
+                                            onChange={(e) => {
+                                              updateSettings({ reducedMotion: e.target.checked });
+                                              flashSaved();
+                                            }}
+                                            className="accent-[#6385FF]"
+                                          />
+                                        </label>
+                                      </section>
 
-        <section className="rounded-xl border border-slate-200 bg-white p-5 space-y-3 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
-          <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-            <Lock className="h-4 w-4 text-[#2563EB]" />
-            <span>Security</span>
-          </div>
-          <p className="text-xs leading-relaxed text-slate-600">
-            Payment preimages and GitHub credentials are never stored or
-            exposed in frontend code. This browser only holds non-sensitive
-            demo fixtures.
-          </p>
-        </section>
-      </div>
-    </div>
-  );
+                                          <section className="rounded-lg border border-[#222936] bg-[#141821] p-5 space-y-3">
+                                            <div className="flex items-center gap-2 text-sm font-semibold text-[#F5F6FA]">
+                                              <Lock className="h-4 w-4 text-[#6385FF]" />
+                                              <span>Security</span>
+                                            </div>
+                                              <p className="text-xs leading-relaxed text-[#929BAA]">
+                                                Payment preimages and GitHub credentials are never stored or
+                                                exposed in frontend code. This browser only holds non-sensitive
+                                                demo fixtures.
+                                              </p>
+                                          </section>
+                                        </div>
+                                      </div>
+                                      );
 }

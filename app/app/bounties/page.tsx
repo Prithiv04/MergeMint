@@ -99,20 +99,20 @@ function BountiesContent() {
         <div>
           <div className="flex items-center gap-2">
             {dataMode === "live" ? (
-              <span className="inline-flex items-center rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-emerald-700">
+              <span className="inline-flex items-center rounded-md border border-[#20C997]/25 bg-[#20C997]/10 px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-[#20C997]">
                 LIVE BOUNTIES
               </span>
             ) : (
-              <DemoBadge label="DEMO BOUNTIES" theme="light" />
+              <DemoBadge label="DEMO BOUNTIES" theme="dark" />
             )}
-            <span className="font-mono text-xs text-slate-500">
+            <span className="font-mono text-xs text-[#929BAA]">
               {filtered.length} of {bounties.length} records
             </span>
           </div>
-          <h2 className="mt-2 text-2xl font-semibold tracking-tight text-slate-900">
+          <h2 className="mt-2 text-2xl font-semibold tracking-tight text-[#F5F6FA]">
             Bounty management
           </h2>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-sm text-[#929BAA]">
             {dataMode === "live"
               ? "Filter across persisted SQLite bounties, inspect acceptance criteria, or create a new native CKB bounty."
               : "Filter across all lifecycle states, inspect acceptance criteria, or draft a new sample bounty."}
@@ -124,14 +124,14 @@ function BountiesContent() {
             <button
               type="button"
               onClick={() => setSimulatedError((v) => !v)}
-              className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 shadow-2xs hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 cursor-pointer transition-colors"
+              className="rounded-md border border-[#222936] bg-[#141821] px-3 py-2 text-xs font-medium text-[#929BAA] hover:border-[#323C4F] hover:bg-[#181D27] hover:text-[#F5F6FA] cursor-pointer transition-colors"
             >
               {simulatedError ? "Clear preview error" : "Preview error state"}
             </button>
           )}
           <Link
             href="/app/bounties/new"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-[#1D4ED8]"
+            className="inline-flex items-center gap-1.5 rounded-md bg-[#6385FF] px-4 py-2 text-xs font-semibold text-[#090B10] transition-colors hover:bg-[#7A98FF]"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>Create bounty</span>
@@ -140,16 +140,16 @@ function BountiesContent() {
       </div>
 
       {/* Filters bar */}
-      <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-3 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+      <div className="rounded-lg border border-[#222936] bg-[#141821] p-4 space-y-3">
         <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
           <div className="relative md:col-span-4">
-            <Search className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-slate-400" />
+            <Search className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-[#929BAA]" />
             <input
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search issue #, title, repo, contributor..."
-              className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50 pr-3 pl-9 text-xs text-slate-900 placeholder-slate-400 focus:border-[#2563EB] focus:bg-white focus:outline-none transition-colors"
+              className="h-9 w-full rounded-md border border-[#222936] bg-[#10141C] pr-3 pl-9 text-xs text-[#F5F6FA] placeholder-[#929BAA]/70 focus:border-[#6385FF] focus:outline-none transition-colors"
             />
           </div>
 
@@ -158,7 +158,7 @@ function BountiesContent() {
               value={repoFilter}
               onChange={(e) => setRepoFilter(e.target.value)}
               aria-label="Filter by repository"
-              className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs text-slate-900 focus:border-[#2563EB] focus:bg-white focus:outline-none cursor-pointer transition-colors"
+              className="h-9 w-full rounded-md border border-[#222936] bg-[#10141C] px-3 text-xs text-[#F5F6FA] focus:border-[#6385FF] focus:outline-none cursor-pointer transition-colors"
             >
               <option value="all">All repositories</option>
               {repoOptions.map((r) => (
@@ -174,7 +174,7 @@ function BountiesContent() {
               value={dateFilter}
               onChange={(e) => setDateFilter(e.target.value as DateFilter)}
               aria-label="Filter by deadline"
-              className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs text-slate-900 focus:border-[#2563EB] focus:bg-white focus:outline-none cursor-pointer transition-colors"
+              className="h-9 w-full rounded-md border border-[#222936] bg-[#10141C] px-3 text-xs text-[#F5F6FA] focus:border-[#6385FF] focus:outline-none cursor-pointer transition-colors"
             >
               <option value="all">Any deadline</option>
               <option value="7d">Due in 7 days</option>
@@ -184,12 +184,12 @@ function BountiesContent() {
           </div>
 
           <div className="md:col-span-3 flex items-center gap-2">
-            <ArrowUpDown className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+            <ArrowUpDown className="h-3.5 w-3.5 shrink-0 text-[#929BAA]" />
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as SortKey)}
               aria-label="Sort bounties"
-              className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs text-slate-900 focus:border-[#2563EB] focus:bg-white focus:outline-none cursor-pointer transition-colors"
+              className="h-9 w-full rounded-md border border-[#222936] bg-[#10141C] px-3 text-xs text-[#F5F6FA] focus:border-[#6385FF] focus:outline-none cursor-pointer transition-colors"
             >
               <option value="updated_desc">Recently updated</option>
               <option value="reward_desc">Highest reward</option>
@@ -204,11 +204,10 @@ function BountiesContent() {
           <button
             type="button"
             onClick={() => setStatusFilter("all")}
-            className={`rounded-md border px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
-              statusFilter === "all"
-                ? "border-blue-200 bg-blue-50 text-blue-700"
-                : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900"
-            }`}
+            className={`rounded-md border px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer ${statusFilter === "all"
+              ? "border-[#6385FF]/35 bg-[#6385FF]/12 text-[#9CB3FF]"
+              : "border-[#222936] bg-[#10141C] text-[#929BAA] hover:border-[#323C4F] hover:text-[#F5F6FA]"
+              }`}
           >
             All statuses
           </button>
@@ -217,11 +216,10 @@ function BountiesContent() {
               key={st}
               type="button"
               onClick={() => setStatusFilter(st)}
-              className={`rounded-md border px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
-                statusFilter === st
-                  ? "border-blue-200 bg-blue-50 text-blue-700"
-                  : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900"
-              }`}
+              className={`rounded-md border px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer ${statusFilter === st
+                ? "border-[#6385FF]/35 bg-[#6385FF]/12 text-[#9CB3FF]"
+                : "border-[#222936] bg-[#10141C] text-[#929BAA] hover:border-[#323C4F] hover:text-[#F5F6FA]"
+                }`}
             >
               {statusLabel[st]}
             </button>
@@ -275,40 +273,40 @@ function BountiesContent() {
             <Link
               key={b.id}
               href={`/app/bounties/${b.id}`}
-              className="group block rounded-xl border border-slate-200 bg-white p-4 sm:p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-colors hover:border-blue-300"
+              className="group block rounded-lg border border-[#222936] bg-[#141821] p-4 sm:p-5 transition-colors hover:border-[#6385FF]/40"
             >
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-slate-500">
-                    <span className="font-medium text-blue-700">{b.repo}</span>
+                  <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-[#929BAA]">
+                    <span className="font-medium text-[#6385FF]">{b.repo}</span>
                     <span>·</span>
                     <span>Issue #{b.issueNumber}</span>
                     {b.localDraft && (
-                      <span className="rounded border border-slate-200 bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-600">
+                      <span className="rounded border border-[#222936] bg-[#10141C] px-1.5 py-0.5 text-[10px] text-[#929BAA]">
                         LOCAL DEMO
                       </span>
                     )}
                   </div>
-                  <h3 className="mt-1.5 text-base font-semibold text-slate-900 group-hover:text-[#2563EB] transition-colors">
+                  <h3 className="mt-1.5 text-base font-semibold text-[#F5F6FA] group-hover:text-[#6385FF] transition-colors">
                     {b.issueTitle}
                   </h3>
-                  <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
+                  <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#929BAA]">
                     <span>
                       Contributor:{" "}
-                      <span className="font-mono text-slate-800">
+                      <span className="font-mono text-[#F5F6FA]">
                         {b.contributor ? `@${b.contributor.handle}` : "Unclaimed"}
                       </span>
                     </span>
                     <span>
                       Deadline:{" "}
-                      <span className="font-mono text-slate-800">
+                      <span className="font-mono text-[#F5F6FA]">
                         {formatDate(b.deadline)}
                       </span>
                     </span>
                     {b.pullRequest && (
                       <span>
                         PR:{" "}
-                        <span className="font-mono text-blue-700">
+                        <span className="font-mono text-[#6385FF]">
                           #{b.pullRequest.number} ({b.pullRequest.state})
                         </span>
                       </span>
@@ -317,10 +315,10 @@ function BountiesContent() {
                 </div>
 
                 <div className="flex items-center justify-between gap-4 sm:flex-col sm:items-end">
-                  <div className="font-mono text-lg font-semibold tabular-nums text-slate-900">
+                  <div className="font-mono text-lg font-semibold tabular-nums text-[#F5F6FA]">
                     {formatBountyReward(b)}
                   </div>
-                  <StatusBadge status={b.status} theme="light" />
+                  <StatusBadge status={b.status} theme="dark" />
                 </div>
               </div>
             </Link>
@@ -336,8 +334,8 @@ export default function BountiesPage() {
     <Suspense
       fallback={
         <div className="space-y-3">
-          <div className="h-12 w-64 animate-pulse rounded-xl border border-slate-200 bg-white" />
-          <div className="h-32 animate-pulse rounded-xl border border-slate-200 bg-white" />
+          <div className="h-12 w-64 animate-pulse rounded-lg border border-[#222936] bg-[#141821]" />
+          <div className="h-32 animate-pulse rounded-lg border border-[#222936] bg-[#141821]" />
         </div>
       }
     >

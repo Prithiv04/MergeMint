@@ -7,7 +7,7 @@ import { cn } from "@/lib/cn";
 export function CopyButton({
   value,
   label = "Copy",
-  theme = "light",
+  theme = "dark",
   className,
 }: {
   value: string;
@@ -34,16 +34,16 @@ export function CopyButton({
       className={cn(
         "inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs font-medium transition-colors cursor-pointer",
         theme === "dark"
-          ? "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900"
-          : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900",
+          ? "border-[#222936] bg-[#10141C] text-[#929BAA] hover:border-[#323C4F] hover:bg-[#181D27] hover:text-[#F5F6FA]"
+          : "border-[#222936] bg-[#10141C] text-[#929BAA] hover:border-[#323C4F] hover:bg-[#181D27] hover:text-[#F5F6FA]",
         className
       )}
       aria-label={copied ? "Copied" : label}
     >
       {copied ? (
         <>
-          <Check className="h-3.5 w-3.5 text-emerald-600" />
-          <span>Copied</span>
+          <Check className="h-3.5 w-3.5 text-[#20C997]" />
+          <span className="text-[#20C997]">Copied</span>
         </>
       ) : (
         <>

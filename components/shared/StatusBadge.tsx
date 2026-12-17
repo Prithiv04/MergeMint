@@ -4,35 +4,28 @@ import { statusLabel, statusTone, type StatusTone } from "@/lib/status";
 import type { BountyStatus } from "@/lib/types";
 
 const darkToneClasses: Record<StatusTone, string> = {
-  neutral: "border-slate-200 bg-slate-100 text-slate-600",
-  blue: "border-blue-200 bg-blue-50 text-blue-700",
-  mint: "border-blue-200 bg-blue-50 text-blue-700",
-  emerald: "border-emerald-200 bg-emerald-50 text-emerald-700",
-  sand: "border-amber-200 bg-amber-50 text-amber-800",
-  rose: "border-rose-200 bg-rose-50 text-rose-700",
+  neutral: "border-[#222936] bg-[#181D27] text-[#929BAA]",
+  blue: "border-[#6385FF]/25 bg-[#6385FF]/10 text-[#9CB3FF]",
+  mint: "border-[#6385FF]/25 bg-[#6385FF]/10 text-[#9CB3FF]",
+  emerald: "border-[#20C997]/25 bg-[#20C997]/10 text-[#20C997]",
+  sand: "border-[#E9B65C]/25 bg-[#E9B65C]/10 text-[#E9B65C]",
+  rose: "border-[#F07878]/25 bg-[#F07878]/10 text-[#F07878]",
 };
 
-const lightToneClasses: Record<StatusTone, string> = {
-  neutral: "border-slate-200 bg-slate-100 text-slate-600",
-  blue: "border-blue-200 bg-blue-50 text-blue-700",
-  mint: "border-blue-200 bg-blue-50 text-blue-700",
-  emerald: "border-emerald-200 bg-emerald-50 text-emerald-700",
-  sand: "border-amber-200 bg-amber-50 text-amber-800",
-  rose: "border-rose-200 bg-rose-50 text-rose-700",
-};
+const lightToneClasses: Record<StatusTone, string> = darkToneClasses;
 
 const dotClasses: Record<StatusTone, string> = {
-  neutral: "bg-slate-400",
-  blue: "bg-blue-600",
-  mint: "bg-blue-600",
-  emerald: "bg-emerald-600",
-  sand: "bg-amber-500",
-  rose: "bg-rose-500",
+  neutral: "bg-[#929BAA]",
+  blue: "bg-[#6385FF]",
+  mint: "bg-[#6385FF]",
+  emerald: "bg-[#20C997]",
+  sand: "bg-[#E9B65C]",
+  rose: "bg-[#F07878]",
 };
 
 export function StatusBadge({
   status,
-  theme = "light",
+  theme = "dark",
   className,
 }: {
   status: BountyStatus;

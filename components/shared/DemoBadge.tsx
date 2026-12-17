@@ -3,7 +3,7 @@ import { cn } from "@/lib/cn";
 
 export function DemoBadge({
   label = "DEMO DATA",
-  theme = "light",
+  theme = "dark",
   className,
 }: {
   label?: string;
@@ -16,12 +16,12 @@ export function DemoBadge({
       className={cn(
         "inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wider whitespace-nowrap",
         theme === "dark"
-          ? "border-slate-200 bg-slate-100 text-slate-600"
-          : "border-slate-200 bg-slate-100 text-slate-600",
+          ? "border-[#222936] bg-[#181D27] text-[#929BAA]"
+          : "border-[#222936] bg-[#181D27] text-[#929BAA]",
         className
       )}
     >
-      <span className="h-1.5 w-1.5 rounded-full bg-slate-400" />
+      <span className="h-1.5 w-1.5 rounded-full bg-[#929BAA]" />
       {label}
     </span>
   );

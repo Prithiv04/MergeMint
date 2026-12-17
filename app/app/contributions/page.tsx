@@ -29,80 +29,80 @@ function ContributionCard({ bounty }: { bounty: Bounty }) {
   const totalChecks = bounty.acceptance.requiredChecks.length;
 
   return (
-    <div className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
-      <div>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="font-mono text-xs font-medium text-blue-700">
-            {bounty.repo} · #{bounty.issueNumber}
-          </span>
-          <StatusBadge status={bounty.status} theme="light" />
-        </div>
-
-        <h4 className="mt-2.5 text-base font-semibold text-slate-900">
-          {bounty.issueTitle}
-        </h4>
-
-        <div className="mt-3 grid grid-cols-2 gap-2.5 rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-xs">
-          <div>
-            <div className="text-[11px] text-slate-500">Reward</div>
-            <div className="mt-0.5 font-mono font-semibold tabular-nums text-slate-900">
-              {formatBountyReward(bounty)}
-            </div>
+      <div className="flex flex-col justify-between rounded-lg border border-[#222936] bg-[#141821] p-5">
+        <div>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-mono text-xs font-medium text-[#6385FF]">
+                {bounty.repo} · #{bounty.issueNumber}
+              </span>
+              <StatusBadge status={bounty.status} theme="dark" />
           </div>
-          <div>
-            <div className="text-[11px] text-slate-500">Payment status</div>
-            <div className="mt-0.5 font-mono text-slate-800">
-              {bounty.invoice
-                ? invoiceStateLabel[bounty.invoice.state]
-                : "Not created"}
-            </div>
-          </div>
-          <div>
-            <div className="text-[11px] text-slate-500">Pull request</div>
-            <div className="mt-0.5 font-mono text-slate-800">
-              {bounty.pullRequest
-                ? `PR #${bounty.pullRequest.number} (${bounty.pullRequest.state})`
-                : "Not submitted yet"}
-            </div>
-          </div>
-          <div>
-            <div className="text-[11px] text-slate-500">Verification</div>
-            <div className="mt-0.5 font-mono text-slate-800">
-              {ver ? `${passedCount}/${totalChecks} checks passed` : `0/${totalChecks} checks`}
-            </div>
-          </div>
-        </div>
 
-        <p className="mt-3 text-xs leading-relaxed text-slate-600">
-          <strong className="text-slate-900">What to do next:</strong>{" "}
-          {nextAction(bounty)}
-        </p>
-      </div>
+            <h4 className="mt-2.5 text-base font-semibold text-[#F5F6FA]">
+              {bounty.issueTitle}
+            </h4>
 
-      <div className="mt-4 flex items-center justify-between gap-2 border-t border-slate-100 pt-3">
-        <span className="font-mono text-[11px] text-slate-500">
-          {bounty.contributor ? `@${bounty.contributor.handle}` : "Demo contributor"}
-        </span>
-        <div className="flex items-center gap-3">
-          {bounty.receiptId && (
-            <Link
-              href={`/receipt/${bounty.receiptId}`}
-              className="text-xs font-medium text-emerald-700 hover:underline"
-            >
-              Receipt
-            </Link>
-          )}
-          <Link
-            href={`/app/bounties/${bounty.id}`}
-            className="inline-flex items-center gap-1 text-xs font-semibold text-[#2563EB] hover:text-[#1D4ED8]"
-          >
-            <span>Open</span>
-            <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
-        </div>
-      </div>
-    </div>
-  );
+              <div className="mt-3 grid grid-cols-2 gap-2.5 rounded-md border border-[#222936] bg-[#10141C] p-3 text-xs">
+                <div>
+                    <div className="text-[11px] text-[#929BAA]">Reward</div>
+                    <div className="mt-0.5 font-mono font-semibold tabular-nums text-[#F5F6FA]">
+                      {formatBountyReward(bounty)}
+                    </div>
+                  </div>
+                  <div>
+                      <div className="text-[11px] text-[#929BAA]">Payment status</div>
+                      <div className="mt-0.5 font-mono text-[#F5F6FA]">
+                        {bounty.invoice
+                          ? invoiceStateLabel[bounty.invoice.state]
+                          : "Not created"}
+                      </div>
+                    </div>
+                    <div>
+                        <div className="text-[11px] text-[#929BAA]">Pull request</div>
+                        <div className="mt-0.5 font-mono text-[#F5F6FA]">
+                          {bounty.pullRequest
+                            ? `PR #${bounty.pullRequest.number} (${bounty.pullRequest.state})`
+                            : "Not submitted yet"}
+                        </div>
+                      </div>
+                      <div>
+                          <div className="text-[11px] text-[#929BAA]">Verification</div>
+                          <div className="mt-0.5 font-mono text-[#F5F6FA]">
+                            {ver ? `${passedCount}/${totalChecks} checks passed` : `0/${totalChecks} checks`}
+                          </div>
+                        </div>
+                      </div>
+
+                        <p className="mt-3 text-xs leading-relaxed text-[#929BAA]">
+                          <strong className="text-[#F5F6FA]">What to do next:</strong>{" "}
+                          {nextAction(bounty)}
+                        </p>
+                    </div>
+
+                        <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#222936] pt-3">
+                          <span className="font-mono text-[11px] text-[#929BAA]">
+                            {bounty.contributor ? `@${bounty.contributor.handle}` : "Demo contributor"}
+                          </span>
+                          <div className="flex items-center gap-3">
+                            {bounty.receiptId && (
+                              <Link
+                                href={`/receipt/${bounty.receiptId}`}
+                                className="text-xs font-medium text-[#20C997] hover:underline"
+                              >
+                                Receipt
+                              </Link>
+                            )}
+                            <Link
+                              href={`/app/bounties/${bounty.id}`}
+                              className="inline-flex items-center gap-1 text-xs font-semibold text-[#6385FF] hover:text-[#7A98FF]"
+                            >
+                              <span>Open</span>
+                              <ArrowRight className="h-3.5 w-3.5" />
+                            </Link>
+                          </div>
+                        </div>
+                    </div>
+                    );
 }
 
                     export default function ContributionsPage() {
@@ -168,98 +168,98 @@ function ContributionCard({ bounty }: { bounty: Bounty }) {
                     ];
   }, [bounties, dataMode]);
 
-  return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <div className="flex items-center gap-2">
-            {dataMode === "live" ? (
-              <span className="inline-flex items-center rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-emerald-700">
-                LIVE CONTRIBUTIONS
-              </span>
-            ) : (
-              <DemoBadge label="DEMO CONTRIBUTIONS" theme="light" />
+                    return (
+                    <div className="space-y-6">
+                      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                        <div>
+                          <div className="flex items-center gap-2">
+                            {dataMode === "live" ? (
+                                <span className="inline-flex items-center rounded-md border border-[#20C997]/25 bg-[#20C997]/10 px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-[#20C997]">
+                                  LIVE CONTRIBUTIONS
+                                </span>
+                                ) : (
+                                <DemoBadge label="DEMO CONTRIBUTIONS" theme="dark" />
             )}
-            <span className="font-mono text-xs text-slate-500">
-              {dataMode === "live"
-                ? "Real SQLite contribution statuses"
-                : "Contributor view across sample issues"}
-            </span>
-          </div>
-          <h2 className="mt-2 text-2xl font-semibold tracking-tight text-slate-900">
-            Contributions
-          </h2>
-          <p className="mt-1 text-sm text-slate-500">
-            Track claimed issues, linked pull requests, CI verification progress,
-            and payment state.
-          </p>
-        </div>
-        <Link
-          href="/app/discover"
-          className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white shadow-2xs hover:bg-[#1D4ED8] transition-colors"
-        >
-          <span>Discover open issues</span>
-          <ArrowRight className="h-3.5 w-3.5" />
-        </Link>
-      </div>
+                                  <span className="font-mono text-xs text-[#929BAA]">
+                                    {dataMode === "live"
+                                      ? "Real SQLite contribution statuses"
+                                      : "Contributor view across sample issues"}
+                                  </span>
+                                </div>
+                                  <h2 className="mt-2 text-2xl font-semibold tracking-tight text-[#F5F6FA]">
+                                    Contributions
+                                  </h2>
+                                    <p className="mt-1 text-sm text-[#929BAA]">
+                                      Track claimed issues, linked pull requests, CI verification progress,
+                                      and payment state.
+                                    </p>
+                                  </div>
+                                  <Link
+                                    href="/app/discover"
+                                    className="inline-flex items-center gap-1.5 rounded-md bg-[#6385FF] px-4 py-2 text-xs font-semibold text-[#090B10] hover:bg-[#7A98FF] transition-colors"
+                                  >
+                                    <span>Discover open issues</span>
+                                    <ArrowRight className="h-3.5 w-3.5" />
+                                  </Link>
+                                </div>
 
-      {!hydrated || (dataMode === "live" && liveLoading && bounties.length === 0 && !liveError) ? (
-        <AppLoadingSkeleton rows={4} />
-      ) : dataMode === "live" && liveError ? (
-        <AppErrorState
-          title="Unable to load live contributions"
-          description={liveError}
-          onRetry={() => void refreshLiveData()}
-        />
-      ) : bounties.length === 0 ? (
-        <AppEmptyState
-          icon={GitPullRequest}
-          title="No contributions in this workspace yet"
-          description={
-            dataMode === "live"
-              ? "Claimed live bounties and linked pull requests will appear here once active."
-              : "Claim a funded issue from Discover or restore sample fixtures to inspect claimed, verifying, and settled contribution stages."
-          }
-          actionLabel="Discover issues"
-          actionHref="/app/discover"
-          secondaryLabel={dataMode === "demo" ? "Restore sample data" : undefined}
-          onSecondary={dataMode === "demo" ? resetDemoData : undefined}
-        />
-      ) : (
-        sections.map((section) => {
-          const Icon = section.icon;
-          return (
-            <section key={section.title} className="space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <Icon className="h-4 w-4 text-[#2563EB]" />
-                  <h3 className="text-base font-semibold text-slate-900">
-                    {section.title}
-                  </h3>
-                  <span className="rounded-md border border-slate-200 bg-white px-2 py-0.5 font-mono text-[11px] font-medium text-slate-700">
-                    {section.items.length}
-                  </span>
-                </div>
-                <span className="hidden text-xs text-slate-500 sm:inline">
-                  {section.subtitle}
-                </span>
-              </div>
+                                {!hydrated || (dataMode === "live" && liveLoading && bounties.length === 0 && !liveError) ? (
+                                  <AppLoadingSkeleton rows={4} />
+                                ) : dataMode === "live" && liveError ? (
+                                  <AppErrorState
+                                    title="Unable to load live contributions"
+                                    description={liveError}
+                                    onRetry={() => void refreshLiveData()}
+                                  />
+                                ) : bounties.length === 0 ? (
+                                  <AppEmptyState
+                                    icon={GitPullRequest}
+                                    title="No contributions in this workspace yet"
+                                    description={
+                                      dataMode === "live"
+                                        ? "Claimed live bounties and linked pull requests will appear here once active."
+                                        : "Claim a funded issue from Discover or restore sample fixtures to inspect claimed, verifying, and settled contribution stages."
+                                    }
+                                    actionLabel="Discover issues"
+                                    actionHref="/app/discover"
+                                    secondaryLabel={dataMode === "demo" ? "Restore sample data" : undefined}
+                                    onSecondary={dataMode === "demo" ? resetDemoData : undefined}
+                                  />
+                                ) : (
+                                  sections.map((section) => {
+                                    const Icon = section.icon;
+                                    return (
+                                      <section key={section.title} className="space-y-3">
+                                        <div className="flex items-center justify-between gap-2">
+                                          <div className="flex items-center gap-2">
+                                              <Icon className="h-4 w-4 text-[#6385FF]" />
+                                              <h3 className="text-base font-semibold text-[#F5F6FA]">
+                                                {section.title}
+                                              </h3>
+                                                <span className="rounded border border-[#222936] bg-[#141821] px-2 py-0.5 font-mono text-[11px] font-medium text-[#F5F6FA]">
+                                                  {section.items.length}
+                                                </span>
+                                              </div>
+                                                <span className="hidden text-xs text-[#929BAA] sm:inline">
+                                                  {section.subtitle}
+                                                </span>
+                                              </div>
 
-              {section.items.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-slate-200 bg-white/70 p-5 text-xs text-slate-500">
-                  No sample contributions currently in this stage.
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                  {section.items.map((b) => (
-                    <ContributionCard key={b.id} bounty={b} />
-                  ))}
-                </div>
+                                              {section.items.length === 0 ? (
+                                                  <div className="rounded-lg border border-dashed border-[#222936] bg-[#10141C] p-5 text-xs text-[#929BAA]">
+                                                    No sample contributions currently in this stage.
+                                                  </div>
+                                                  ) : (
+                                                  <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                                                    {section.items.map((b) => (
+                                                      <ContributionCard key={b.id} bounty={b} />
+                                                    ))}
+                                                  </div>
               )}
-            </section>
-          );
+                                                </section>
+                                              );
         })
       )}
-    </div>
-  );
+                                          </div>
+                                          );
 }

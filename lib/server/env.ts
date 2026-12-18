@@ -11,7 +11,9 @@ export function getServerEnv() {
   );
   const databasePath =
     process.env.DATABASE_PATH ||
-    path.join(process.cwd(), ".data", "mergemint.db");
+    (process.env.VERCEL
+      ? path.join("/tmp", ".data", "mergemint.db")
+      : path.join(process.cwd(), ".data", "mergemint.db"));
 
   const sessionSecret = process.env.SESSION_SECRET || "";
   const preimageEncryptionKey = process.env.PREIMAGE_ENCRYPTION_KEY || "";

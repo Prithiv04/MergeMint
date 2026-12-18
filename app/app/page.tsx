@@ -253,7 +253,10 @@ export default function DashboardOverviewPage() {
             {[
               {
                 label: "Total funded",
-                value: formatCkbFromShannons(stats.fundedShannons),
+                value:
+                  stats.fundedShannons === "0"
+                    ? "0 CKB"
+                    : formatCkbFromShannons(stats.fundedShannons),
                 note: "Active & settled CKB",
                 icon: CircleDollarSign,
                 accent: "emerald" as const,
@@ -274,7 +277,10 @@ export default function DashboardOverviewPage() {
               },
               {
                 label: "Rewards settled",
-                value: formatCkbFromShannons(stats.settledShannons),
+                value:
+                  stats.settledShannons === "0"
+                    ? "0 CKB"
+                    : formatCkbFromShannons(stats.settledShannons),
                 note: "Confirmed hold settlements",
                 icon: CheckCircle2,
                 accent: "emerald" as const,

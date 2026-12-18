@@ -9,6 +9,7 @@ import {
 } from "@/lib/server/bounty-service";
 import { dedupeBounties } from "@/lib/dedupe";
 import { listLiveBounties } from "@/lib/server/db";
+import { isPgEnabled, listPgBounties } from "@/lib/server/pg";
 import {
   assertUserCanMaintainRepo,
   GitHubIntegrationError,
@@ -19,7 +20,8 @@ import type { Person } from "@/lib/types";
 
 export async function GET() {
   try {
-    const bounties = dedupeBounties(listLiveBounties());
+    const raw = isPgEnabled() ? await listPgBounties() : listLiveBounties();
+    const bounties = dedupeBounties(raw);
     return NextResponse.json({ bounties });
   } catch (err) {
     return handleApiError(err);

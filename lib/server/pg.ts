@@ -370,3 +370,88 @@ export async function recordPgWebhookDelivery(
   `) as Array<Record<string, unknown>>;
   return rows.length > 0;
 }
+
+export async function upsertPgUser(user: Person, githubId?: string | null): Promise<void> {
+  await ensurePgSchema();
+  const sql = getSql();
+  await sql`
+    INSERT INTO users (id, github_id, handle, name, avatar_url, created_at)
+    VALUES (${user.id}, ${githubId ?? null}, ${user.handle}, ${user.name}, ${null}, ${new Date().toISOString()})
+    ON CONFLICT (id) DO UPDATE SET
+      handle = EXCLUDED.handle,
+      name = EXCLUDED.name,
+      avatar_url = EXCLUDED.avatar_url
+  `;
+}
+
+export async function logPgActivityEvent(input: {
+  id: string;
+  timestamp: string;
+  category: ActivityCategory;
+  title: string;
+  detail: string;
+  bountyId?: string | null;
+  statusLabel: string;
+}): Promise<void> {
+  await ensurePgSchema();
+  const sql = getSql();
+  await sql`
+    INSERT INTO activity_events (id, timestamp, category, title, detail, bounty_id, status_label)
+    VALUES (${input.id}, ${input.timestamp}, ${input.category}, ${input.title}, ${input.detail}, ${input.bountyId ?? null}, ${input.statusLabel})
+    ON CONFLICT (id) DO NOTHING
+  `;
+}
+
+export async function recordPgPaymentEvent(input: {
+  id: string;
+  bountyId: string;
+  eventType: string;
+  status: string;
+  referenceId?: string | null;
+  detail: string;
+  createdAt: string;
+}): Promise<void> {
+  await ensurePgSchema();
+  const sql = getSql();
+  await sql`
+    INSERT INTO payment_events (id, bounty_id, event_type, status, reference_id, detail, created_at)
+    VALUES (${input.id}, ${input.bountyId}, ${input.eventType}, ${input.status}, ${input.referenceId ?? null}, ${input.detail}, ${input.createdAt})
+    ON CONFLICT (id) DO NOTHING
+  `;
+}
+
+export async function claimPgBounty(
+  bountyId: string,
+  contributor: Person,
+  timeline: BountyTimeline,
+  updatedAt: string
+): Promise<boolean> {
+  await ensurePgSchema();
+  const sql = getSql();
+  const rows = (await sql`
+    UPDATE bounties
+    SET status = 'claimed',
+        contributor_json = ${JSON.stringify(contributor)},
+        timeline_json = ${JSON.stringify(timeline)},
+        updated_at = ${updatedAt}
+    WHERE id = ${bountyId} AND status = 'funded' AND contributor_json IS NULL
+    RETURNING id
+  `) as Array<Record<string, unknown>>;
+  return rows.length > 0;
+}
+
+export async function updatePgBountyPullRequest(
+  bountyId: string,
+  pr: PullRequest,
+  updatedAt: string
+): Promise<void> {
+  await ensurePgSchema();
+  const sql = getSql();
+  await sql`
+    UPDATE bounties
+    SET pull_request_json = ${JSON.stringify(pr)},
+        status = CASE WHEN status IN ('funded', 'claimed') THEN 'pr_submitted' ELSE status END,
+        updated_at = ${updatedAt}
+    WHERE id = ${bountyId}
+  `;
+}

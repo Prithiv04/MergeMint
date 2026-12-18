@@ -87,6 +87,7 @@ export default function BountyDetailPage() {
   const [actionBusy, setActionBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
+  const [confirmCancelOpen, setConfirmCancelOpen] = useState(false);
   const [payout, setPayout] = useState<ContributorPayout | null>(null);
   const [paymentEvents, setPaymentEvents] = useState<BountyPaymentEventRow[]>([]);
   const [payoutLoading, setPayoutLoading] = useState(false);
@@ -1003,14 +1004,50 @@ export default function BountyDetailPage() {
                   </button>
                   {!bounty.invoice.settlementObserved &&
                     bounty.status !== "settled" && (
-                      <button
-                        type="button"
-                        disabled={actionBusy}
-                        onClick={() => void runLiveEndpoint("cancel")}
-                        className="w-full rounded-md border border-[#F07878]/30 bg-[#F07878]/10 px-4 py-2.5 text-xs font-medium text-[#F07878] hover:bg-[#F07878]/18 disabled:opacity-50 cursor-pointer transition-colors"
-                      >
-                        Request invoice cancellation
-                      </button>
+                      <>
+                        {!confirmCancelOpen ? (
+                          <button
+                            type="button"
+                            disabled={actionBusy}
+                            onClick={() => setConfirmCancelOpen(true)}
+                            className="w-full rounded-md border border-[#F07878]/30 bg-[#F07878]/10 px-4 py-2.5 text-xs font-medium text-[#F07878] hover:bg-[#F07878]/18 disabled:opacity-50 cursor-pointer transition-colors"
+                          >
+                            Request invoice cancellation
+                          </button>
+                        ) : (
+                          <div className="space-y-2.5 rounded-md border border-[#F07878]/30 bg-[#F07878]/10 p-3 text-xs">
+                            <p className="text-[#F5F6FA]">
+                              Cancel{" "}
+                              <span className="font-semibold">
+                                {bounty.repo} #{bounty.issueNumber}
+                              </span>{" "}
+                              ({bounty.displayCkb} CKB)? This cancels the Fiber
+                              hold invoice and cannot be undone.
+                            </p>
+                            <div className="flex gap-2">
+                              <button
+                                type="button"
+                                disabled={actionBusy}
+                                onClick={() => setConfirmCancelOpen(false)}
+                                className="flex-1 rounded-md border border-[#222936] bg-[#10141C] px-3 py-2 text-xs font-medium text-[#F5F6FA] hover:bg-[#181D27] disabled:opacity-50 cursor-pointer transition-colors"
+                              >
+                                Keep bounty
+                              </button>
+                              <button
+                                type="button"
+                                disabled={actionBusy}
+                                onClick={() => {
+                                  setConfirmCancelOpen(false);
+                                  void runLiveEndpoint("cancel");
+                                }}
+                                className="flex-1 rounded-md bg-[#F07878] px-3 py-2 text-xs font-semibold text-[#090B10] hover:bg-[#F49090] disabled:opacity-50 cursor-pointer transition-colors"
+                              >
+                                Confirm cancellation
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </>
                     )}
                 </>
               )}

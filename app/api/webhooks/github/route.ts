@@ -4,6 +4,7 @@ import { verifyGitHubWebhookSignature } from "@/lib/server/crypto";
 import { getDb, listLiveBounties, logActivityEvent } from "@/lib/server/db";
 import { getServerEnv } from "@/lib/server/env";
 import { handleApiError } from "@/lib/server/http";
+import { isPgEnabled, recordPgWebhookDelivery } from "@/lib/server/pg";
 
 export async function POST(req: NextRequest) {
   try {
@@ -42,15 +43,20 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const db = getDb();
-    // Atomic idempotent delivery registration
-    const insertDelivery = db
-      .prepare(
-        "INSERT OR IGNORE INTO webhook_deliveries (delivery_id, event_name, received_at) VALUES (?, ?, ?)"
-      )
-      .run(deliveryId, eventName, new Date().toISOString());
+    let inserted = false;
+    if (isPgEnabled()) {
+      inserted = await recordPgWebhookDelivery(deliveryId, eventName);
+    } else {
+      const db = getDb();
+      const insertDelivery = db
+        .prepare(
+          "INSERT OR IGNORE INTO webhook_deliveries (delivery_id, event_name, received_at) VALUES (?, ?, ?)"
+        )
+        .run(deliveryId, eventName, new Date().toISOString());
+      inserted = insertDelivery.changes > 0;
+    }
 
-    if (insertDelivery.changes === 0) {
+    if (!inserted) {
       return NextResponse.json({ ok: true, deduplicated: true });
     }
 
@@ -84,6 +90,7 @@ export async function POST(req: NextRequest) {
     );
 
     if (eventName === "pull_request" && payload.pull_request) {
+      const db = getDb();
       const pr = payload.pull_request;
       const bodyText = `${pr.title}\n${pr.body ?? ""}`;
       const matched = liveBounties.filter(

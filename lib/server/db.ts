@@ -312,6 +312,11 @@ function applyMigrations(db: DatabaseSync) {
 }
 
 export function getDb(): DatabaseSync {
+  if (process.env.VERCEL && !process.env.DATABASE_URL) {
+    throw new Error(
+      "DATABASE_URL must be configured in Vercel production; SQLite fallback is disabled."
+    );
+  }
   const { databasePath } = getServerEnv();
   if (dbInstance && dbPathLoaded === databasePath) return dbInstance;
   if (dbInstance) {

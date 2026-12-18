@@ -141,6 +141,45 @@ test(
       assert.equal(fetched?.repo, "Prithiv04/MergeMint");
       const dup = await insertPgBountyWithOptionalInvoice({ idempotencyKey: idemKey, bounty: { ...created, id: `${createId}-dup` } });
       assert.equal(dup.id, createId);
+
+      // Verify idempotent hold invoice attachment on Neon
+      const { randomBytes } = await import("node:crypto");
+      const { insertPgHoldInvoice } = await import("@/lib/server/pg");
+      const invId = `inv-pg-test-${Date.now()}`;
+      await insertPgHoldInvoice({
+        id: invId,
+        bountyId: createId,
+        paymentHash: `0x${randomBytes(32).toString("hex")}`,
+        encryptedPreimage: "enc:test",
+        amountShannons: "1000000000",
+        displayCkb: "10",
+        invoiceString: "fibt1000test",
+        rpcStatus: "Open",
+        fixtureState: "awaiting_funding",
+        network: "testnet",
+        note: "Test hold invoice",
+        createdAt: now,
+        expiresAt: "2027-01-01T00:00:00.000Z",
+      });
+      await insertPgHoldInvoice({
+        id: `${invId}-dup`,
+        bountyId: createId,
+        paymentHash: `0x${"cd".repeat(32)}`,
+        encryptedPreimage: "enc:test2",
+        amountShannons: "1000000000",
+        displayCkb: "10",
+        invoiceString: "fibt1000test2",
+        rpcStatus: "Open",
+        fixtureState: "awaiting_funding",
+        network: "testnet",
+        note: "Duplicate hold invoice",
+        createdAt: now,
+        expiresAt: "2027-01-01T00:00:00.000Z",
+      });
+      const withInvoice = await getPgBountyById(createId);
+      assert.equal(withInvoice?.invoice?.id, invId);
+
+      await sql`DELETE FROM hold_invoices WHERE bounty_id = ${createId}`;
       await sql`DELETE FROM bounties WHERE id = ${createId}`;
     } finally {
       if (prev === undefined) {

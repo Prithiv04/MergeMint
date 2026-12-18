@@ -13,7 +13,7 @@ import type {
   VerificationRecord,
 } from "@/lib/types";
 
-let schemaInitialized = false;
+let schemaPromise: Promise<void> | null = null;
 
 export function isPgEnabled(): boolean {
   return Boolean(process.env.DATABASE_URL);
@@ -28,8 +28,9 @@ function getSql() {
 }
 
 export async function ensurePgSchema(): Promise<void> {
-  if (schemaInitialized) return;
-  const sql = getSql();
+  if (!schemaPromise) {
+    schemaPromise = (async () => {
+      const sql = getSql();
   await sql`
     CREATE TABLE IF NOT EXISTS users (
       id TEXT PRIMARY KEY,
@@ -164,7 +165,17 @@ export async function ensurePgSchema(): Promise<void> {
       paid_at TEXT
     )
   `;
-  schemaInitialized = true;
+      await sql`CREATE INDEX IF NOT EXISTS idx_bounties_status ON bounties(status)`;
+      await sql`CREATE INDEX IF NOT EXISTS idx_bounties_repo ON bounties(repo)`;
+      await sql`CREATE INDEX IF NOT EXISTS idx_hold_invoices_bounty_id ON hold_invoices(bounty_id)`;
+      await sql`CREATE INDEX IF NOT EXISTS idx_hold_invoices_payment_hash ON hold_invoices(payment_hash)`;
+      await sql`CREATE INDEX IF NOT EXISTS idx_verifications_bounty_id ON verifications(bounty_id)`;
+      await sql`CREATE INDEX IF NOT EXISTS idx_payment_events_bounty_id ON payment_events(bounty_id)`;
+      await sql`CREATE INDEX IF NOT EXISTS idx_contributor_payouts_bounty_id ON contributor_payouts(bounty_id)`;
+      await sql`CREATE INDEX IF NOT EXISTS idx_activity_events_bounty_id ON activity_events(bounty_id)`;
+    })();
+  }
+  return schemaPromise;
 }
 
 export async function listPgBounties(): Promise<Bounty[]> {
@@ -333,4 +344,29 @@ export async function listPgActivityEvents(): Promise<ActivityEvent[]> {
     bountyId: row.bounty_id ? String(row.bounty_id) : null,
     statusLabel: String(row.status_label),
   }));
+}
+
+export async function getPgBountyById(id: string): Promise<Bounty | null> {
+  const all = await listPgBounties();
+  return all.find((b) => b.id === id) ?? null;
+}
+
+export async function getPgReceiptById(id: string): Promise<Receipt | null> {
+  const all = await listPgReceipts();
+  return all.find((r) => r.id === id) ?? null;
+}
+
+export async function recordPgWebhookDelivery(
+  deliveryId: string,
+  eventName: string
+): Promise<boolean> {
+  await ensurePgSchema();
+  const sql = getSql();
+  const rows = (await sql`
+    INSERT INTO webhook_deliveries (delivery_id, event_name, received_at)
+    VALUES (${deliveryId}, ${eventName}, ${new Date().toISOString()})
+    ON CONFLICT (delivery_id) DO NOTHING
+    RETURNING delivery_id
+  `) as Array<Record<string, unknown>>;
+  return rows.length > 0;
 }

@@ -948,8 +948,8 @@ export default function BountyDetailPage() {
                   <div className="space-y-2 rounded-md border border-[#E9B65C]/25 bg-[#E9B65C]/10 p-3 text-xs text-[#E9B65C]">
                     <div>
                       {integrations?.fiber.state === "connected"
-                        ? "This bounty is persisted in SQLite and ready for a Fiber testnet hold invoice."
-                        : "FIBER_RPC_URL is not configured yet. This bounty is safely preserved in SQLite without a fabricated invoice."}
+                        ? "This bounty is persisted and ready for a Fiber testnet hold invoice."
+                        : "FIBER_RPC_URL is not configured yet. This bounty is safely preserved without a fabricated invoice."}
                     </div>
                     <button
                       type="button"

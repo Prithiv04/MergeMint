@@ -9,7 +9,13 @@ import {
 } from "@/lib/server/bounty-service";
 import { dedupeBounties } from "@/lib/dedupe";
 import { listLiveBounties } from "@/lib/server/db";
-import { isPgEnabled, listPgBounties } from "@/lib/server/pg";
+import {
+  insertPgBountyWithOptionalInvoice,
+  isPgEnabled,
+  listPgBounties,
+  logPgActivityEvent,
+} from "@/lib/server/pg";
+import { parseCkbToShannons, shannonsToCkbString } from "@/lib/ckb";
 import {
   assertUserCanMaintainRepo,
   GitHubIntegrationError,
@@ -100,6 +106,86 @@ export async function POST(req: NextRequest) {
       initials: session.name.slice(0, 2).toUpperCase(),
     };
 
+    const idempotencyKey =
+      typeof body.idempotencyKey === "string" ? body.idempotencyKey : undefined;
+
+    if (isPgEnabled()) {
+      const amountShannons = parseCkbToShannons(body.amountCkb);
+      const displayCkb = shannonsToCkbString(amountShannons);
+      const now = new Date().toISOString();
+      const bountyId = `bty-live-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+      const status =
+        body.mode === "awaiting_funding" ? "awaiting_funding" : "draft";
+      const bounty = await insertPgBountyWithOptionalInvoice({
+        idempotencyKey,
+        bounty: {
+          id: bountyId,
+          source: "live",
+          localDraft: false,
+          repo: cleanRepo,
+          issueNumber: body.issueNumber,
+          issueTitle: body.issueTitle,
+          issueUrl: body.issueUrl ?? null,
+          issueBody: body.issueBody || "",
+          rewardCents: 0,
+          amountShannons,
+          displayCkb,
+          currency: "CKB",
+          deadline: body.deadline,
+          status,
+          maintainer,
+          contributor: null,
+          createdAt: now,
+          updatedAt: now,
+          acceptance: {
+            requireMerge: body.requireMerge ?? true,
+            baseBranch: body.baseBranch || "main",
+            requiredChecks: Array.isArray(body.requiredChecks)
+              ? body.requiredChecks.map(String)
+              : [],
+            protectedPaths: Array.isArray(body.protectedPaths)
+              ? body.protectedPaths.map(String)
+              : [],
+            snapshotNote: body.snapshotNote || "",
+            maintainerNotes: body.maintainerNotes || "",
+          },
+          pullRequest: null,
+          invoice: null,
+          verificationId: null,
+          receiptId: null,
+          timeline: {
+            reached: ["created"],
+            current: "created",
+            terminal: null,
+            terminalNote: null,
+          },
+          terminalConfirmed: false,
+        },
+      });
+      await logPgActivityEvent({
+        id: `act-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+        timestamp: now,
+        category: "bounty",
+        title: `Bounty created for ${cleanRepo} #${body.issueNumber}`,
+        detail: `Saved ${status} (${displayCkb} CKB / ${amountShannons} Shannons).`,
+        bountyId: bounty.id,
+        statusLabel: status === "awaiting_funding" ? "Awaiting funding" : "Draft",
+      });
+      return NextResponse.json(
+        {
+          bounty,
+          fiber: {
+            configured: false,
+            invoiceCreated: false,
+            network: "testnet",
+            code: "FIBER_NOT_CONFIGURED",
+            message: "Bounty persisted to Neon PostgreSQL.",
+          },
+        },
+        { status: 201 }
+      );
+    }
+
     const result = await createLiveBountyWithFiberStatus({
       repo: cleanRepo,
       issueNumber: body.issueNumber,
@@ -120,10 +206,7 @@ export async function POST(req: NextRequest) {
       maintainerNotes: body.maintainerNotes || "",
       mode: body.mode === "awaiting_funding" ? "awaiting_funding" : "draft",
       maintainer,
-      idempotencyKey:
-        typeof body.idempotencyKey === "string"
-          ? body.idempotencyKey
-          : undefined,
+      idempotencyKey,
     });
 
     return NextResponse.json(result, { status: 201 });

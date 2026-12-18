@@ -5,7 +5,12 @@ export const MIN_SECRET_LENGTH = 32;
 export type FiberNetwork = "testnet" | "devnet";
 
 export function getServerEnv() {
-  const appUrl = (process.env.APP_URL || "http://localhost:3000").replace(
+  const vercelFallback = process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+    : process.env.VERCEL_URL
+      ? `https://${process.env.VERCEL_URL}`
+      : "http://localhost:3000";
+  const appUrl = (process.env.APP_URL || vercelFallback).replace(
     /\/+$/,
     ""
   );

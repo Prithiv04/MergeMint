@@ -455,3 +455,64 @@ export async function updatePgBountyPullRequest(
     WHERE id = ${bountyId}
   `;
 }
+
+export async function insertPgBountyWithOptionalInvoice(input: {
+  bounty: Bounty;
+  idempotencyKey?: string;
+  encryptedPreimage?: string | null;
+}): Promise<Bounty> {
+  await ensurePgSchema();
+  const sql = getSql();
+  const { bounty, idempotencyKey, encryptedPreimage } = input;
+
+  if (idempotencyKey) {
+    const existing = (await sql`
+      SELECT id FROM bounties WHERE idempotency_key = ${idempotencyKey} LIMIT 1
+    `) as Array<{ id: string }>;
+    if (existing.length > 0) {
+      const found = await getPgBountyById(existing[0].id);
+      if (found) return found;
+    }
+  }
+
+  await upsertPgUser(bounty.maintainer);
+
+  await sql`
+    INSERT INTO bounties (
+      id, repo, issue_number, issue_title, issue_url, issue_body,
+      amount_shannons, display_ckb, deadline, status,
+      maintainer_json, contributor_json, acceptance_json, pull_request_json,
+      timeline_json, terminal_confirmed, idempotency_key, created_at, updated_at
+    ) VALUES (
+      ${bounty.id}, ${bounty.repo}, ${bounty.issueNumber}, ${bounty.issueTitle},
+      ${bounty.issueUrl}, ${bounty.issueBody}, ${bounty.amountShannons},
+      ${bounty.displayCkb}, ${bounty.deadline}, ${bounty.status},
+      ${JSON.stringify(bounty.maintainer)}, ${bounty.contributor ? JSON.stringify(bounty.contributor) : null},
+      ${JSON.stringify(bounty.acceptance)}, ${bounty.pullRequest ? JSON.stringify(bounty.pullRequest) : null},
+      ${JSON.stringify(bounty.timeline)}, ${bounty.terminalConfirmed ? 1 : 0},
+      ${idempotencyKey ?? null}, ${bounty.createdAt}, ${bounty.updatedAt}
+    )
+  `;
+
+  if (bounty.invoice && encryptedPreimage) {
+    await sql`
+      INSERT INTO hold_invoices (
+        id, bounty_id, payment_hash, encrypted_preimage, amount_shannons,
+        display_ckb, invoice_string, rpc_status, fixture_state, network,
+        funding_confirmed, settlement_observed, note, created_at, expires_at,
+        settled_at, cancelled_at
+      ) VALUES (
+        ${bounty.invoice.id}, ${bounty.id}, ${bounty.invoice.paymentHash},
+        ${encryptedPreimage}, ${bounty.invoice.amountShannons},
+        ${bounty.invoice.displayCkb}, ${bounty.invoice.invoiceString},
+        ${bounty.invoice.rpcStatus}, ${bounty.invoice.state},
+        ${bounty.invoice.network}, ${bounty.invoice.fundingConfirmed ? 1 : 0},
+        ${bounty.invoice.settlementObserved ? 1 : 0}, ${bounty.invoice.note},
+        ${bounty.invoice.createdAt}, ${bounty.invoice.expiresAt},
+        ${null}, ${null}
+      )
+    `;
+  }
+
+  return (await getPgBountyById(bounty.id)) ?? bounty;
+}

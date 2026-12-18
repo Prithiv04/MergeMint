@@ -5,6 +5,8 @@ import path from "node:path";
 import {
   claimPgBounty,
   ensurePgSchema,
+  getPgBountyById,
+  insertPgBountyWithOptionalInvoice,
   listPgActivityEvents,
   listPgBounties,
   listPgReceipts,
@@ -100,6 +102,46 @@ test(
       ]);
       assert.equal([c1, c2].filter(Boolean).length, 1);
       await sql`DELETE FROM bounties WHERE id = ${testBountyId}`;
+
+      // Bounty creation + idempotency test against real Neon PostgreSQL
+      const createId = `bty-pg-create-${Date.now()}`;
+      const idemKey = `idem-pg-${Date.now()}`;
+      const created = await insertPgBountyWithOptionalInvoice({
+        idempotencyKey: idemKey,
+        bounty: {
+          id: createId,
+          source: "live",
+          localDraft: false,
+          repo: "Prithiv04/MergeMint",
+          issueNumber: 888,
+          issueTitle: "PG Create Test",
+          issueUrl: null,
+          issueBody: "Test body",
+          rewardCents: 0,
+          amountShannons: "100000000",
+          displayCkb: "1",
+          currency: "CKB",
+          deadline: "2027-01-18",
+          status: "awaiting_funding",
+          maintainer: { id: "usr-m", name: "M", handle: "m", role: "Maintainer", initials: "M" },
+          contributor: null,
+          createdAt: now,
+          updatedAt: now,
+          acceptance: { requireMerge: true, baseBranch: "main", requiredChecks: [], protectedPaths: [], snapshotNote: "", maintainerNotes: "" },
+          pullRequest: null,
+          invoice: null,
+          verificationId: null,
+          receiptId: null,
+          timeline: { reached: ["created"], current: "created", terminal: null, terminalNote: null },
+          terminalConfirmed: false,
+        },
+      });
+      assert.equal(created.id, createId);
+      const fetched = await getPgBountyById(createId);
+      assert.equal(fetched?.repo, "Prithiv04/MergeMint");
+      const dup = await insertPgBountyWithOptionalInvoice({ idempotencyKey: idemKey, bounty: { ...created, id: `${createId}-dup` } });
+      assert.equal(dup.id, createId);
+      await sql`DELETE FROM bounties WHERE id = ${createId}`;
     } finally {
       if (prev === undefined) {
         delete process.env.DATABASE_URL;

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import {
+  claimPgBounty,
   ensurePgSchema,
   listPgActivityEvents,
   listPgBounties,
@@ -12,6 +13,7 @@ import {
   recordPgWebhookDelivery,
   upsertPgUser,
 } from "@/lib/server/pg";
+import { neon } from "@neondatabase/serverless";
 
 function loadTestDatabaseUrl(): string | null {
   if (process.env.TEST_DATABASE_URL) return process.env.TEST_DATABASE_URL;
@@ -69,6 +71,35 @@ test(
       assert.ok(Array.isArray(verifications));
       assert.ok(Array.isArray(receipts));
       assert.ok(activity.some((a) => a.id === actId));
+
+      // Concurrent claim test against real Neon PostgreSQL
+      const sql = neon(testDbUrl!);
+      const testBountyId = `bty-pg-conc-${Date.now()}`;
+      const now = new Date().toISOString();
+      await sql`
+        INSERT INTO bounties (
+          id, repo, issue_number, issue_title, issue_url, issue_body,
+          amount_shannons, display_ckb, deadline, status,
+          maintainer_json, contributor_json, acceptance_json, pull_request_json,
+          timeline_json, terminal_confirmed, idempotency_key, created_at, updated_at
+        ) VALUES (
+          ${testBountyId}, 'Prithiv04/MergeMint', 999, 'Concurrent Claim Test', null, 'Test',
+          '100000000', '1', '2027-01-18', 'funded',
+          ${JSON.stringify({ id: "usr-m", name: "M", handle: "m", role: "Maintainer", initials: "M" })},
+          null,
+          ${JSON.stringify({ requireMerge: true, baseBranch: "main", requiredChecks: [], protectedPaths: [], snapshotNote: "", maintainerNotes: "" })},
+          null,
+          ${JSON.stringify({ reached: ["created", "funded"], current: "funded" })},
+          0, ${testBountyId}, ${now}, ${now}
+        )
+      `;
+      const timeline = { reached: ["created", "funded", "claimed"] as ("created" | "funded" | "claimed")[], current: "claimed" as const, terminal: null, terminalNote: null };
+      const [c1, c2] = await Promise.all([
+        claimPgBounty(testBountyId, { id: "usr-c1", name: "C1", handle: "c1", role: "Contributor", initials: "C1" }, timeline, now),
+        claimPgBounty(testBountyId, { id: "usr-c2", name: "C2", handle: "c2", role: "Contributor", initials: "C2" }, timeline, now),
+      ]);
+      assert.equal([c1, c2].filter(Boolean).length, 1);
+      await sql`DELETE FROM bounties WHERE id = ${testBountyId}`;
     } finally {
       if (prev === undefined) {
         delete process.env.DATABASE_URL;

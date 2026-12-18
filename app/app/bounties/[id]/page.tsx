@@ -86,6 +86,7 @@ export default function BountyDetailPage() {
   } = useDemoStore();
   const [actionBusy, setActionBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [actionMessage, setActionMessage] = useState<string | null>(null);
   const [payout, setPayout] = useState<ContributorPayout | null>(null);
   const [paymentEvents, setPaymentEvents] = useState<BountyPaymentEventRow[]>([]);
   const [payoutLoading, setPayoutLoading] = useState(false);
@@ -231,6 +232,7 @@ export default function BountyDetailPage() {
     if (!bounty) return;
     setActionBusy(true);
     setActionError(null);
+    setActionMessage(null);
     try {
       const res = await fetch(`/api/bounties/${bounty.id}/${endpoint}`, {
         method: "POST",
@@ -242,7 +244,16 @@ export default function BountyDetailPage() {
         setActionError(data?.error || `Request failed (HTTP ${res.status}).`);
         return;
       }
+      const data = (await res.json().catch(() => null)) as {
+        bounty?: { invoice?: { rpcStatus?: string; state?: string } };
+      } | null;
       await Promise.all([refreshLiveData(), fetchPayoutDetails()]);
+      if (endpoint === "sync-invoice") {
+        const rpcStatus = data?.bounty?.invoice?.rpcStatus ?? "Open";
+        setActionMessage(
+          `Synced with Fiber node: invoice status is ${rpcStatus}.`
+        );
+      }
     } catch {
       setActionError("Network error while contacting backend API.");
     } finally {
@@ -961,8 +972,15 @@ export default function BountyDetailPage() {
                     onClick={() => void runLiveEndpoint("sync-invoice")}
                     className="w-full rounded-md border border-[#222936] bg-[#10141C] px-4 py-2.5 text-xs font-medium text-[#F5F6FA] hover:border-[#323C4F] hover:bg-[#181D27] disabled:opacity-50 cursor-pointer transition-colors"
                   >
-                    Sync Fiber invoice status
+                    {actionBusy
+                      ? "Syncing Fiber invoice..."
+                      : "Sync Fiber invoice status"}
                   </button>
+                  {actionMessage && (
+                    <div className="rounded-md border border-[#20C997]/25 bg-[#20C997]/10 px-3 py-2 text-[11px] text-[#20C997]">
+                      {actionMessage}
+                    </div>
+                  )}
                   {bounty.status === "ready_for_settlement" &&
                     bounty.invoice.fundingConfirmed &&
                     !bounty.invoice.settlementObserved && (

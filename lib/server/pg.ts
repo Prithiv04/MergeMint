@@ -633,3 +633,36 @@ export async function upsertPgContributorPayout(input: {
       paid_at = COALESCE(EXCLUDED.paid_at, contributor_payouts.paid_at)
   `;
 }
+
+export async function insertPgHoldInvoice(input: {
+  id: string;
+  bountyId: string;
+  paymentHash: string;
+  encryptedPreimage: string;
+  amountShannons: string;
+  displayCkb: string;
+  invoiceString: string;
+  rpcStatus: string;
+  fixtureState: string;
+  network: string;
+  note: string;
+  createdAt: string;
+  expiresAt: string;
+}): Promise<void> {
+  await ensurePgSchema();
+  const sql = getSql();
+  await sql`
+    INSERT INTO hold_invoices (
+      id, bounty_id, payment_hash, encrypted_preimage, amount_shannons,
+      display_ckb, invoice_string, rpc_status, fixture_state, network,
+      funding_confirmed, settlement_observed, note, created_at, expires_at,
+      settled_at, cancelled_at
+    ) VALUES (
+      ${input.id}, ${input.bountyId}, ${input.paymentHash}, ${input.encryptedPreimage},
+      ${input.amountShannons}, ${input.displayCkb}, ${input.invoiceString},
+      ${input.rpcStatus}, ${input.fixtureState}, ${input.network},
+      0, 0, ${input.note}, ${input.createdAt}, ${input.expiresAt}, NULL, NULL
+    )
+    ON CONFLICT (bounty_id) DO NOTHING
+  `;
+}

@@ -5,7 +5,12 @@ import {
   listPaymentEvents,
 } from "@/lib/server/db";
 import { handleApiError } from "@/lib/server/http";
-import { getPgBountyById, isPgEnabled } from "@/lib/server/pg";
+import {
+  getPgBountyById,
+  getPgContributorPayout,
+  isPgEnabled,
+  listPgPaymentEvents,
+} from "@/lib/server/pg";
 import { assertValidId } from "@/lib/server/validation";
 
 export async function GET(
@@ -20,8 +25,12 @@ export async function GET(
     if (!bounty) {
       return NextResponse.json({ error: "Bounty not found." }, { status: 404 });
     }
-    const payout = pg ? null : getContributorPayout(id);
-    const paymentEvents = pg ? [] : listPaymentEvents(id);
+    const [payout, paymentEvents] = pg
+      ? await Promise.all([
+          getPgContributorPayout(id),
+          listPgPaymentEvents(id),
+        ])
+      : [getContributorPayout(id), listPaymentEvents(id)];
     return NextResponse.json({ bounty, payout, paymentEvents });
   } catch (err) {
     return handleApiError(err);

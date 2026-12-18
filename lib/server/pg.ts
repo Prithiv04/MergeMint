@@ -516,3 +516,120 @@ export async function insertPgBountyWithOptionalInvoice(input: {
 
   return (await getPgBountyById(bounty.id)) ?? bounty;
 }
+
+export async function updatePgBountyStatus(
+  bountyId: string,
+  status: BountyStatus,
+  timeline: BountyTimeline,
+  updatedAt: string
+): Promise<void> {
+  await ensurePgSchema();
+  const sql = getSql();
+  await sql`
+    UPDATE bounties
+    SET status = ${status},
+        timeline_json = ${JSON.stringify(timeline)},
+        updated_at = ${updatedAt}
+    WHERE id = ${bountyId}
+  `;
+}
+
+export async function updatePgHoldInvoiceStatus(input: {
+  bountyId: string;
+  rpcStatus: string;
+  fixtureState: string;
+  fundingConfirmed: boolean;
+  settlementObserved: boolean;
+  note: string;
+  settledAt?: string | null;
+  cancelledAt?: string | null;
+}): Promise<void> {
+  await ensurePgSchema();
+  const sql = getSql();
+  await sql`
+    UPDATE hold_invoices
+    SET rpc_status = ${input.rpcStatus},
+        fixture_state = ${input.fixtureState},
+        funding_confirmed = ${input.fundingConfirmed ? 1 : 0},
+        settlement_observed = ${input.settlementObserved ? 1 : 0},
+        note = ${input.note},
+        settled_at = COALESCE(${input.settledAt ?? null}, settled_at),
+        cancelled_at = COALESCE(${input.cancelledAt ?? null}, cancelled_at)
+    WHERE bounty_id = ${input.bountyId}
+  `;
+}
+
+export async function insertPgVerification(v: VerificationRecord): Promise<void> {
+  await ensurePgSchema();
+  const sql = getSql();
+  await sql`
+    INSERT INTO verifications (
+      id, bounty_id, pr_number, pr_title, outcome, timestamp,
+      steps_json, checks_json, snapshot_json, summary
+    ) VALUES (
+      ${v.id}, ${v.bountyId}, ${v.prNumber}, ${v.prTitle}, ${v.outcome}, ${v.timestamp},
+      ${JSON.stringify(v.steps)}, ${JSON.stringify(v.checks)},
+      ${JSON.stringify(v.snapshot)}, ${v.failureSummary ?? v.outcome}
+    )
+    ON CONFLICT (id) DO NOTHING
+  `;
+}
+
+export async function listPgPaymentEvents(bountyId: string) {
+  await ensurePgSchema();
+  const sql = getSql();
+  return (await sql`
+    SELECT id, bounty_id, event_type, status, reference_id, detail, created_at
+    FROM payment_events
+    WHERE bounty_id = ${bountyId}
+    ORDER BY created_at DESC
+  `) as Array<Record<string, unknown>>;
+}
+
+export async function getPgContributorPayout(bountyId: string) {
+  await ensurePgSchema();
+  const sql = getSql();
+  const rows = (await sql`
+    SELECT * FROM contributor_payouts WHERE bounty_id = ${bountyId} LIMIT 1
+  `) as Array<Record<string, unknown>>;
+  return rows[0] ?? null;
+}
+
+export async function upsertPgContributorPayout(input: {
+  id: string;
+  bountyId: string;
+  contributorId: string;
+  contributorHandle: string;
+  payoutInvoice: string;
+  paymentHash: string;
+  amountShannons: string;
+  network: string;
+  status: string;
+  idempotencyKey: string;
+  failureReason?: string | null;
+  createdAt: string;
+  updatedAt: string;
+  paidAt?: string | null;
+}): Promise<void> {
+  await ensurePgSchema();
+  const sql = getSql();
+  await sql`
+    INSERT INTO contributor_payouts (
+      id, bounty_id, contributor_id, contributor_handle, payout_invoice,
+      payment_hash, amount_shannons, network, status, idempotency_key,
+      failure_reason, created_at, updated_at, paid_at
+    ) VALUES (
+      ${input.id}, ${input.bountyId}, ${input.contributorId}, ${input.contributorHandle},
+      ${input.payoutInvoice}, ${input.paymentHash}, ${input.amountShannons},
+      ${input.network}, ${input.status}, ${input.idempotencyKey},
+      ${input.failureReason ?? null}, ${input.createdAt}, ${input.updatedAt}, ${input.paidAt ?? null}
+    )
+    ON CONFLICT (bounty_id) DO UPDATE SET
+      payout_invoice = EXCLUDED.payout_invoice,
+      payment_hash = EXCLUDED.payment_hash,
+      status = EXCLUDED.status,
+      failure_reason = EXCLUDED.failure_reason,
+      updated_at = EXCLUDED.updated_at,
+      paid_at = COALESCE(EXCLUDED.paid_at, contributor_payouts.paid_at)
+  `;
+}

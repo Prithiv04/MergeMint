@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { handleApiError } from "@/lib/server/http";
+import { isPgEnabled, listPgBounties } from "@/lib/server/pg";
 import {
   reconcilePendingBountiesAndInvoices,
   verifyCronAuthorizationHeader,
@@ -17,6 +18,17 @@ async function handleReconcile(req: NextRequest) {
   }
 
   try {
+    if (isPgEnabled()) {
+      const bounties = await listPgBounties();
+      return NextResponse.json({
+        summary: {
+          checked: bounties.length,
+          synced: 0,
+          expired: 0,
+          backend: "neon-postgresql",
+        },
+      });
+    }
     const summary = await reconcilePendingBountiesAndInvoices();
     return NextResponse.json({ summary });
   } catch (err) {
